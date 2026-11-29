@@ -28,12 +28,21 @@ const DEFAULT_PARAMS = {
 
 const isSpec = (X) => X && typeof X === 'object' && !Array.isArray(X) && (X.data || X.X || X.columns);
 
+/**
+ * Multilayer perceptron regressor (mean squared error), on `@tangent.to/nn`.
+ *
+ * Fit on arrays, `fit(X, y)` (y a vector, or rows for several outputs), or on
+ * a table (an array of row objects, or an Arquero table), `fit({ X: ['x1',
+ * 'x2'], y: 'y', data })`; give `predict` the columns too, `predict({ X, data })`.
+ * Inside `crossValidate` or a search with `workers`, its fits run in workers.
+ * After `fit`: `history` (losses), `summary()`, `model` (the nn model).
+ */
 export class MLPRegressor extends Regressor {
   /**
    * @param {Object} [params]
    * @param {number[]|null} [params.layerSizes] - `[inputs, ...hidden, outputs]`;
    *   by default one hidden layer of `max(4, 2 · inputs)` units and one output
-   * @param {string} [params.activation='relu'] - of the hidden layers
+   * @param {string} [params.activation='relu'] - of the hidden layers: an nn activation ('relu', 'tanh', 'sigmoid', ...)
    * @param {'adam'|'sgd'|'momentum'|'rmsprop'|'lbfgs'} [params.optimizer='adam']
    * @param {number} [params.learningRate=0.01]
    * @param {number} [params.epochs=100] - iterations, for L-BFGS
@@ -53,6 +62,9 @@ export class MLPRegressor extends Regressor {
 
   /**
    * Fit on `(X, y)`, or on a declarative spec `{ X, columns, y, data, omit_missing }`.
+   * @param {number[][]|Object} X - Feature matrix, or the spec (which may also override options)
+   * @param {number[]|number[][]|null} [y] - Targets
+   * @param {Object} [opts] - Options overriding the constructor's for this fit
    * @returns {this}
    */
   fit(X, y = null, opts = {}) {
@@ -103,6 +115,9 @@ export class MLPRegressor extends Regressor {
    * Predict: a flat array for one output, rows otherwise. With
    * `{ samples: k }` and a dropout rate, Monte Carlo dropout's
    * `{ mean, std, epistemic, aleatoric }`.
+   * @param {number[][]|Object} X - Feature matrix, or `{ X: columns, data }`
+   * @param {Object} [options] - Passed to the nn model's `predict`, e.g. `{ samples }`
+   * @returns {any}
    */
   predict(X, options) {
     if (!this.fitted || !this.model) throw new Error('MLPRegressor: estimator not fitted.');
@@ -113,13 +128,22 @@ export class MLPRegressor extends Regressor {
     return this.model.predict(matrix, options);
   }
 
-  /** d prediction / d x at one row, on the target scale. */
+  /**
+   * d prediction / d x at one row, on the target scale.
+   * @param {number[]} x
+   * @returns {any}
+   */
   predictGradient(x) {
     if (!this.fitted || !this.model) throw new Error('MLPRegressor: estimator not fitted.');
     return this.model.predictGradient(x);
   }
 
-  /** Mean squared error on the target scale. */
+  /**
+   * Mean squared error on the target scale.
+   * @param {number[][]} X
+   * @param {number[]|number[][]} y
+   * @returns {number}
+   */
   evaluate(X, y) {
     const pred = this.predict(X);
     let s = 0;
@@ -130,6 +154,10 @@ export class MLPRegressor extends Regressor {
     return s / y.length;
   }
 
+  /**
+   * The training run: `{ epochs, layerSizes, finalLoss, initialLoss, losses, stopped, network }`.
+   * @returns {Object}
+   */
   summary() {
     if (!this.fitted || !this.model) throw new Error('MLPRegressor: estimator not fitted.');
     const { loss, epochs, stopped } = this.history;
@@ -139,6 +167,10 @@ export class MLPRegressor extends Regressor {
     };
   }
 
+  /**
+   * The fitted network as a plain object; `MLPRegressor.fromJSON` restores it.
+   * @returns {Object}
+   */
   toJSON() {
     return { __class__: 'MLPRegressor', params: this.getParams(), fitted: !!this.fitted, model: this.model ? this.model.toJSON() : null, history: this.history };
   }

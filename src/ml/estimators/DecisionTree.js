@@ -534,7 +534,25 @@ class DecisionTreeBase extends Estimator {
   }
 }
 
+/**
+ * CART classification tree (binary splits on numeric features).
+ *
+ * Fit on arrays, `fit(X, y)`, or on a table (an array of row objects, or an
+ * Arquero table), `fit({ X: ['x1', 'x2'], y: 'label', data })`; string labels
+ * are encoded and decoded. `score(yTrue, yPred)` gives the accuracy.
+ */
 export class DecisionTreeClassifier extends Classifier {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.maxDepth=10]
+   * @param {number} [opts.minSamplesSplit=2] - Smallest node that is split
+   * @param {number} [opts.minSamplesLeaf=1] - Smallest leaf
+   * @param {number} [opts.minGain=1e-7] - Smallest impurity decrease for a split
+   * @param {number|null} [opts.maxLeafNodes=null]
+   * @param {'gini'|'entropy'|'classification_error'|Function} [opts.criterion='gini']
+   * @param {number|null} [opts.maxFeatures=null] - Features drawn at random per split (null: all)
+   * @param {() => number} [opts.random=Math.random] - Generator for `maxFeatures`
+   */
   constructor(opts = {}) {
     super(opts);
     this.tree = new DecisionTreeBase({ ...opts, task: "classification" });
@@ -577,6 +595,12 @@ export class DecisionTreeClassifier extends Classifier {
     return this._decodeLabels(predictions);
   }
 
+  /**
+   * Class distribution of each row's leaf.
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data, X }`
+   * @returns {Array<Object<string, number>>} One object per row, keyed by index into `classes_`; classes absent
+   *   from the leaf are left out
+   */
   predictProba(X) {
     this._ensureFitted('predict');
     const data = preparePredictInput(X, this.tree.columns);
@@ -593,17 +617,17 @@ export class DecisionTreeClassifier extends Classifier {
     });
   }
 
-  /** Get feature importances */
+  /** Impurity-decrease importance of each feature, summing to 1. */
   get featureImportances() {
     return this.tree.featureImportances;
   }
 
-  /** Apply tree to X, return leaf indices */
+  /** Leaf index of each row. */
   apply(X) {
     return this.tree.apply(X);
   }
 
-  /** Return decision path */
+  /** Nodes each row passes through. */
   decisionPath(X) {
     return this.tree.decisionPath(X);
   }
@@ -629,7 +653,24 @@ export class DecisionTreeClassifier extends Classifier {
   }
 }
 
+/**
+ * CART regression tree (binary splits on numeric features, leaf means).
+ *
+ * Fit on arrays, `fit(X, y)`, or on a table, `fit({ X: ['x1', 'x2'], y: 'y', data })`.
+ * `score(yTrue, yPred)` or `score({ X, y, data })` gives R².
+ */
 export class DecisionTreeRegressor extends Regressor {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.maxDepth=10]
+   * @param {number} [opts.minSamplesSplit=2] - Smallest node that is split
+   * @param {number} [opts.minSamplesLeaf=1] - Smallest leaf
+   * @param {number} [opts.minGain=1e-7] - Smallest impurity decrease for a split
+   * @param {number|null} [opts.maxLeafNodes=null]
+   * @param {'mse'|'variance'|'mae'|Function} [opts.criterion='mse']
+   * @param {number|null} [opts.maxFeatures=null] - Features drawn at random per split (null: all)
+   * @param {() => number} [opts.random=Math.random] - Generator for `maxFeatures`
+   */
   constructor(opts = {}) {
     super(opts);
     this.tree = new DecisionTreeBase({ ...opts, task: "regression" });
@@ -656,17 +697,17 @@ export class DecisionTreeRegressor extends Regressor {
     return this.tree.predict(X);
   }
 
-  /** Get feature importances */
+  /** Impurity-decrease importance of each feature, summing to 1. */
   get featureImportances() {
     return this.tree.featureImportances;
   }
 
-  /** Apply tree to X, return leaf indices */
+  /** Leaf index of each row. */
   apply(X) {
     return this.tree.apply(X);
   }
 
-  /** Return decision path */
+  /** Nodes each row passes through. */
   decisionPath(X) {
     return this.tree.decisionPath(X);
   }

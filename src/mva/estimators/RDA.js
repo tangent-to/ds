@@ -54,7 +54,26 @@ function prepareMatricesFromTable({
   };
 }
 
+/**
+ * Redundancy analysis: PCA of the responses' fitted values on the predictors,
+ * as vegan's `rda(Y ~ X)`, with its permutation test (`anova.cca`).
+ *
+ * Fit a table with `fit({ data, response: ['sp1', 'sp2'], predictors: ['pH',
+ * 'temp'] })` (rows with a missing value dropped) or matrices with
+ * `fit(Y, X)`. After `fit`, `rda.model` holds `scores` (`{ rda1, ... }` per
+ * row), `loadings` (responses, `{ variable, rda1, ... }`), `constraintScores`
+ * (predictors), `eigenvalues`, `varianceExplained` (share of the constrained
+ * variance per axis), `constrainedVariance` (proportion of the total
+ * explained by the predictors) and `coefficients`; pass it to `plot.ordiplot`.
+ */
 export class RDA extends Transformer {
+  /**
+   * @param {Object} [params]
+   * @param {boolean} [params.scale=false] - Standardize the responses
+   * @param {1|2} [params.scaling=2] - Biplot scaling, as `PCA`'s
+   * @param {boolean} [params.constrained=true] - Ordinate the fitted values (RDA); `false` the residuals
+   * @param {boolean} [params.omit_missing=true] - Drop rows with a missing value (table fits)
+   */
   constructor(params = {}) {
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
@@ -63,17 +82,12 @@ export class RDA extends Transformer {
   }
 
   /**
-   * Fit the RDA model, constraining the response table Y by the predictor table X.
-   *
-   * Accepts a positional numeric call (`fit(Y, X[, opts])`) or a declarative
-   * `{ data, response, predictors }` object.
-   * @param {Array<Array<number>>|Object} Y - Response matrix (n samples × q responses), or a declarative `{ data, response, predictors }` object
-   * @param {Array<Array<number>>} [X] - Predictor/explanatory matrix (n samples × p predictors), for the positional call form
-   * @param {Object} [opts] - Fitting options
-   * @param {boolean} [opts.scale] - Whether to scale columns to unit variance
-   * @param {number} [opts.scaling] - Ordination scaling convention
-   * @param {boolean} [opts.constrained] - Whether to fit the constrained (RDA) rather than unconstrained ordination
-   * @param {boolean} [opts.omit_missing] - Whether to drop rows with missing values (declarative inputs)
+   * Fit RDA: `fit({ data, response, predictors })` on a table, or `fit(Y, X, opts)` on matrices.
+   * @param {number[][]|{data: Array<Object>|Object, response: string|string[], predictors: string|string[],
+   *   scale?: boolean, scaling?: 1|2, constrained?: boolean, omit_missing?: boolean}} Y - Response matrix
+   *   (n samples × q responses), or `{ data, response, predictors }`
+   * @param {number[][]|null} [X] - Predictor matrix (n samples × p predictors), with a response matrix
+   * @param {{scale?: boolean, scaling?: 1|2, constrained?: boolean}} [opts] - The constructor's options, with matrices
    * @returns {this} The fitted estimator (for chaining)
    */
   fit(Y, X = null, opts = {}) {
@@ -139,12 +153,9 @@ export class RDA extends Transformer {
   }
 
   /**
-   * Transform new data into RDA canonical (site) scores using the fitted model.
-   *
-   * Accepts positional numeric matrices (`transform(Y, X)`) or a declarative
-   * `{ data, response, predictors }` object.
-   * @param {Array<Array<number>>|Object} Y - Response matrix (n samples × q responses), or a declarative `{ data, response, predictors }` object
-   * @param {Array<Array<number>>} [X] - Predictor/explanatory matrix (n samples × p predictors), for the positional call form
+   * Site scores of new data: `transform({ data, response, predictors })` or `transform(Y, X)`.
+   * @param {number[][]|Object} Y - Response matrix, or `{ data, response, predictors }`
+   * @param {number[][]} [X] - Predictor matrix, with a response matrix
    * @param {Object} [opts] - Transform options
    * @param {boolean} [opts.omit_missing] - Whether to drop rows with missing values (declarative inputs)
    * @returns {Array<Object>} Canonical score objects, one per row (keyed `rda1`, `rda2`, ...)
@@ -175,6 +186,11 @@ export class RDA extends Transformer {
     return rda.transform(this.model, Y, X);
   }
 
+  /**
+   * The fit in brief.
+   * @returns {Object} `{ constrainedVariance, eigenvalues, varianceExplained, samples, predictors, responses,
+   *   scaling, constrained }`
+   */
   summary() {
     if (!this.fitted || !this.model) {
       throw new Error('RDA: estimator not fitted.');
@@ -206,7 +222,8 @@ export class RDA extends Transformer {
    * @param {Object} [options]
    * @param {number} [options.permutations=999]
    * @param {number} [options.seed=42]
-   * @returns {Object} pseudo-F, permutation p-value, df and inertia decomposition.
+   * @returns {Object} `{ pseudoF, pValue, permutations, dfModel, dfResidual, constrainedInertia,
+   *   residualInertia, totalInertia, constrainedProportion, eigenvalues }`
    */
   permutationTest(options = {}) {
     if (!this.fitted || !this.model) {
@@ -215,15 +232,19 @@ export class RDA extends Transformer {
     return rda.permutationTest(this.model, options);
   }
 
-  /** Alias for {@link RDA#permutationTest} mirroring R's `anova(rda_model)`. */
+  /**
+   * Alias for {@link RDA#permutationTest} mirroring R's `anova(rda_model)`.
+   * @param {{permutations?: number, seed?: number}} [options]
+   */
   anova(options = {}) {
     return this.permutationTest(options);
   }
 
   /**
    * Retrieve site (scores), response loadings, or predictor constraint scores.
-   * @param {'sites'|'samples'|'responses'|'variables'|'loadings'|'constraints'|'predictors'} type
+   * @param {'sites'|'samples'|'responses'|'variables'|'loadings'|'constraints'|'predictors'} [type='sites']
    * @param {boolean} [scaled=true]
+   * @returns {Array<Object>}
    */
   getScores(type = 'sites', scaled = true) {
     if (!this.fitted || !this.model) {
@@ -260,6 +281,10 @@ export class RDA extends Transformer {
     throw new Error(`Unknown score type "${type}". Expected "sites", "responses", or "constraints".`);
   }
 
+  /**
+   * The fitted estimator as a plain object; `RDA.fromJSON` restores it.
+   * @returns {Object}
+   */
   toJSON() {
     return {
       __class__: 'RDA',
@@ -269,6 +294,11 @@ export class RDA extends Transformer {
     };
   }
 
+  /**
+   * Restore an instance from JSON produced by toJSON().
+   * @param {Object} [obj]
+   * @returns {RDA}
+   */
   static fromJSON(obj = {}) {
     const inst = new RDA(obj.params || {});
     if (obj.model) {

@@ -8,10 +8,15 @@
 import { chi2 } from '@tangent.to/proba';
 
 /**
- * Compare multiple models with information criteria
- * @param {Array<Object>} models - Array of fitted GLM models with optional names
- * @param {Object} options - Comparison options
- * @returns {Object} Comparison table and best model info
+ * Compare fitted `stats.GLM` models by AIC and BIC (warns when they were fitted
+ * to different numbers of rows).
+ * @param {Array<Object>} models - Fitted GLMs, named by their formula
+ * @param {Object} [options]
+ * @param {'aic'|'bic'|'both'} [options.criterion='aic'] - Sort key and best model (`'both'` sorts by AIC)
+ * @param {boolean} [options.sort=true]
+ * @returns {{comparison: Array<Object>, warning: string|null, best: {name: string, criterion: string, value: number},
+ *   table: Array<Object>}} `comparison`: per model `name`, `formula`, `family`, `n`, `df`, `logLik`, `aic`, `bic`,
+ *   `deviance`, `pseudoR2`, `deltaAIC`, `deltaBIC`, `aicWeight` (unnormalized); `table`: the same as display rows
  */
 export function compareModels(models, options = {}) {
   const {
@@ -118,11 +123,14 @@ function formatComparisonTable(comparison, _criterion) {
 }
 
 /**
- * Perform likelihood ratio test for nested models
- * @param {Object} model1 - Smaller (nested) model
- * @param {Object} model2 - Larger model
- * @param {Object} options - Test options
- * @returns {Object} Test results
+ * Likelihood ratio test of two nested fitted `stats.GLM` models: twice the
+ * log-likelihood difference against chi-squared (refuses different numbers of rows).
+ * @param {Object} model1 - The smaller (nested) model
+ * @param {Object} model2 - The larger model
+ * @param {Object} [_options]
+ * @returns {{statistic: number, df: number, pValue: number, significant: boolean,
+ *   model1: {name: string, logLik: number, df: number}, model2: {name: string, logLik: number, df: number},
+ *   summary: string}} `significant` is `pValue < 0.05`; `summary` is printable text
  */
 export function likelihoodRatioTest(model1, model2, _options = {}) {
   if (!model1.fitted || !model2.fitted) {
@@ -190,10 +198,12 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 }
 
 /**
- * Compare multiple models and perform pairwise LRT
- * @param {Array<Object>} models - Array of fitted models (should be nested)
- * @param {Object} options - Options
- * @returns {Object} Matrix of pairwise comparisons
+ * Likelihood ratio tests between every pair of fitted `stats.GLM` models,
+ * skipping pairs that cannot be tested.
+ * @param {Array<Object>} models - Fitted GLMs, at least two
+ * @param {Object} [_options]
+ * @returns {{results: Array<Object>, table: Array<Object>}} `results`: `likelihoodRatioTest`'s output with the
+ *   indices `model1`, `model2`, `nested`, `full`
  */
 export function pairwiseLRT(models, _options = {}) {
   if (!Array.isArray(models) || models.length < 2) {
@@ -258,10 +268,14 @@ function formatPairwiseTable(results, models) {
 }
 
 /**
- * Generate model selection plot specification
- * @param {Array<Object>} models - Array of fitted models
- * @param {Object} options - Plot options
- * @returns {Object} Observable Plot specification
+ * Bar-chart specifications of the models' AIC or BIC and of their difference from the best.
+ * @param {Array<Object>} models - Fitted `stats.GLM` models
+ * @param {Object} [options]
+ * @param {'aic'|'bic'} [options.criterion='aic']
+ * @param {number} [options.width=640]
+ * @param {number} [options.height=400]
+ * @returns {{criterion: Object, delta: Object, data: Array<Object>, best: Object}} Two plot specifications
+ *   (`{ marks: [{ mark: 'barY', ... }], ... }`), their data and `compareModels`'s best
  */
 export function modelSelectionPlot(models, options = {}) {
   const {
@@ -343,10 +357,12 @@ export function modelSelectionPlot(models, options = {}) {
 }
 
 /**
- * Generate AIC weight visualization
- * @param {Array<Object>} models - Array of fitted models
- * @param {Object} options - Plot options
- * @returns {Object} Observable Plot specification
+ * Bar-chart specification of the models' normalized Akaike weights.
+ * @param {Array<Object>} models - Fitted `stats.GLM` models
+ * @param {Object} [options]
+ * @param {number} [options.width=640]
+ * @param {number} [options.height=300]
+ * @returns {Object} Plot specification (`{ marks: [{ mark: 'barY', ... }], ... }`)
  */
 export function aicWeightPlot(models, options = {}) {
   const { width = 640, height = 300 } = options;
@@ -380,10 +396,12 @@ export function aicWeightPlot(models, options = {}) {
 }
 
 /**
- * Generate coefficient comparison plot across models
- * @param {Array<Object>} models - Array of fitted models
- * @param {Object} options - Plot options
- * @returns {Object} Observable Plot specification
+ * Dot-and-interval plot specification comparing coefficients across models.
+ * @param {Array<Object>} models - Fitted models
+ * @param {Object} [options]
+ * @param {number} [options.width=640]
+ * @param {number} [options.height=400]
+ * @returns {Object} Plot specification (`{ marks, ... }`)
  */
 export function coefficientComparisonPlot(models, options = {}) {
   const { width = 640, height = 400 } = options;
@@ -476,12 +494,19 @@ function buildStatsFolds(n, k = 5, shuffle = true, seed = null) {
 }
 
 /**
- * K-fold cross-validation for model selection
- * @param {Function} modelFactory - Function that creates and returns a model
- * @param {Array} X - Predictor matrix
- * @param {Array} y - Response variable
- * @param {Object} options - CV options
- * @returns {Object} Cross-validation results
+ * K-fold prediction error (lower is better) of `modelFactory()`'s models,
+ * fitted with `fit(X, y)`; `ml.validation.crossValidate` takes any score.
+ * @param {() => {fit: Function, predict: Function}} modelFactory - Returns a new unfitted model, such as `() => new stats.GLM()`
+ * @param {any[][]} X - Predictor matrix
+ * @param {number[]} y - Response
+ * @param {Object} [options]
+ * @param {number} [options.k=5] - Folds
+ * @param {boolean} [options.shuffle=true]
+ * @param {number|null} [options.seed=null]
+ * @param {'mse'|'mae'|'rmse'|'deviance'} [options.metric='mse'] - `'deviance'` is the sum of squared errors
+ * @param {Array<number[]|{trainIndices: number[], testIndices: number[]}>} [options.folds] - Folds to use
+ *   instead (an array of test indices, or index pairs)
+ * @returns {{scores: number[], mean: number, std: number, metric: string, k: number}}
  */
 export function crossValidate(modelFactory, X, y, options = {}) {
   const {
@@ -544,12 +569,13 @@ export function crossValidate(modelFactory, X, y, options = {}) {
 }
 
 /**
- * Compare models using cross-validation
- * @param {Array<Function>} modelFactories - Array of model factory functions
- * @param {Array} X - Predictor matrix
- * @param {Array} y - Response variable
- * @param {Object} options - CV options
- * @returns {Object} CV comparison results
+ * `crossValidate` for several models on the same folds, sorted by mean score (lowest first).
+ * @param {Array<() => {fit: Function, predict: Function}>} modelFactories
+ * @param {any[][]} X
+ * @param {number[]} y
+ * @param {Object} [options] - As `crossValidate`'s
+ * @returns {{results: Array<Object>, best: Object, table: Array<Object>}} `results`: `crossValidate`'s output
+ *   with `model` ('Model 1', ...)
  */
 export function crossValidateModels(modelFactories, X, y, options = {}) {
   const {

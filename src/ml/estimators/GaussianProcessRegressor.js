@@ -232,34 +232,36 @@ function _patternSearch(hypers, evalNeg) {
 }
 
 /**
- * Gaussian process regression: posterior mean, standard deviation, covariance
- * and samples, with optional hyperparameter fitting by maximum marginal
- * likelihood.
+ * Gaussian process regression, scikit-learn style: posterior mean, standard
+ * deviation, covariance and samples, with the kernel's hyperparameters
+ * optionally fitted by maximum marginal likelihood.
+ *
+ * Kernels: `RBF`, `Matern`, `RationalQuadratic`, `Periodic`, `DotProduct`,
+ * `ConstantKernel`, `WhiteKernel` (noise to estimate), summed with
+ * `SumKernel`. `alpha` is known noise, never tuned.
  *
  * @example
- * const gp = new GaussianProcessRegressor({ kernel: 'rbf', lengthScale: 1, optimize: true });
- * gp.fit(XTrain, yTrain);
- * const { mean, std } = gp.predict(XTest, { returnStd: true });
- * const draws = gp.sample(XTest, 5, 42);
+ * const gp = new ml.GaussianProcessRegressor({ kernel: 'rbf', optimize: true });
+ * gp.fit([[0], [1], [2], [3]], [0, 0.8, 0.9, 0.1]);
+ * gp.predict([[1.5]], { returnStd: true }); // { mean: [1.007], std: [0.033] }
+ * gp.kernel.getParams();                    // { lengthScale: 1.195, variance: 0.394 }
  */
 export class GaussianProcessRegressor extends Regressor {
   /**
-   * @param {Object} [opts] - Options
-   * @param {Kernel|string} [opts.kernel] - Kernel instance, or one of
-   *   'rbf' (default), 'periodic', 'rational_quadratic', 'matern', 'constant'
-   * @param {number} [opts.lengthScale] - Length scale of a kernel built from a string (default 1)
-   * @param {number} [opts.variance] - Signal variance of a kernel built from a string (default 1)
-   * @param {number} [opts.period] - Period, 'periodic' kernel (default 1)
-   * @param {number} [opts.nu] - Smoothness, 'matern' kernel (default 1.5)
-   * @param {number|Array<number>} [opts.alpha] - Known noise variance added
-   *   to the diagonal of K (default 1e-10): a scalar, or one value per observation. Never
-   *   optimized; to estimate the noise, add a `WhiteKernel`. Alias: `noiseLevel`.
-   * @param {boolean} [opts.normalizeY] - Standardize y before fitting;
-   *   outputs are back-transformed (default false). Alias: `normalize_y`.
-   * @param {boolean} [opts.optimize] - Fit kernel hyperparameters by
-   *   maximizing the log marginal likelihood (default false).
-   * @param {number} [opts.nRestarts] - Random restarts of the optimizer (default 0)
-   * @param {number} [opts.randomState] - Seed for the restarts (default 42)
+   * @param {Object} [opts]
+   * @param {Kernel|'rbf'|'matern'|'periodic'|'rational_quadratic'|'constant'} [opts.kernel='rbf'] - A kernel, or a
+   *   name built with the options below
+   * @param {number} [opts.lengthScale=1] - Named kernel: length scale
+   * @param {number} [opts.variance=1] - Named kernel: signal variance (alias `amplitude`)
+   * @param {number} [opts.period=1] - `'periodic'`: period
+   * @param {number} [opts.nu=1.5] - `'matern'`: 0.5, 1.5, 2.5 or Infinity
+   * @param {number|Array<number>} [opts.alpha=1e-10] - Known noise variance on the diagonal of K, a scalar or one
+   *   per observation (alias `noiseLevel`); a scalar is also `'rational_quadratic'`'s alpha
+   * @param {boolean} [opts.normalizeY=false] - Standardize y for the fit; outputs on y's scale (alias `normalize_y`)
+   * @param {boolean} [opts.optimize=false] - Fit the kernel's hyperparameters (also `optimizer` set to anything
+   *   but false/null)
+   * @param {number} [opts.nRestarts=0] - Random restarts of the optimizer (alias `nRestartsOptimizer`)
+   * @param {number} [opts.randomState=42] - Seed of the restarts (alias `seed`)
    */
   constructor(opts = {}) {
     super(opts);
@@ -338,14 +340,12 @@ export class GaussianProcessRegressor extends Regressor {
   }
 
   /**
-   * Fit the GP to training data
-   * @param {Array<Array<number>>|Object} X - Training inputs (n samples × d
-   *   features), or a declarative spec `{ X, columns, y, data, omit_missing, alpha }`
-   * @param {Array<number>} [y] - Training targets (n)
-   * @param {Object} [opts] - Options
-   * @param {number|Array<number>} [opts.alpha] - Known noise variance,
-   *   overriding the constructor's: a scalar, or one value per observation.
-   * @returns {this} The fitted estimator (for chaining)
+   * Fit to `X` (n × d) and `y`, or to a table `{ X: columns, y: column, data }`.
+   * @param {number[][]|Object} X
+   * @param {number[]|null} [y]
+   * @param {Object} [opts]
+   * @param {number|Array<number>} [opts.alpha] - Known noise variance, replacing the constructor's
+   * @returns {this}
    */
   fit(X, y = null, opts = {}) {
     // Handle declarative input
@@ -443,9 +443,8 @@ export class GaussianProcessRegressor extends Regressor {
   }
 
   /**
-   * Log marginal likelihood of the training data under the current
-   * hyperparameters: log p(y|X) = -½ yᵀK⁻¹y - ½ log|K| - n/2 log(2π).
-   * Requires the model to have seen training data (via fit).
+   * Log marginal likelihood of the training data at the current
+   * hyperparameters (after `fit`), `log p(y | X)`.
    * @returns {number}
    */
   logMarginalLikelihood() {
@@ -770,13 +769,13 @@ export class GaussianProcessRegressor extends Regressor {
   }
 
   /**
-   * Predict at test points
-   * @param {Array<Array<number>>} X - Test inputs (m samples × d features)
-   * @param {Object} [opts] - Options
-   * @param {boolean} [opts.returnStd] - Return per-point standard deviations
-   * @param {boolean} [opts.returnCov] - Return the full posterior covariance
+   * Posterior mean at `X` (m × d), with standard deviations or covariance on request.
+   * @param {number[][]} X
+   * @param {Object} [opts]
+   * @param {boolean} [opts.returnStd=false]
+   * @param {boolean} [opts.returnCov=false] - The m × m posterior covariance
    * @returns {Array<number>|{mean: Array<number>, std?: Array<number>, covariance?: Array<Array<number>>}}
-   *   Predicted means, or an object with mean and std/covariance when requested
+   *   The means, or `{ mean, std, covariance }` when either option is set
    */
   predict(X, opts = {}) {
     this._ensureFitted('predict');
@@ -859,11 +858,11 @@ export class GaussianProcessRegressor extends Regressor {
   }
 
   /**
-   * Sample from the posterior distribution
-   * @param {Array} X - Test inputs
-   * @param {number} nSamples - Number of samples
-   * @param {number} [seed] - Random seed for reproducibility
-   * @returns {Array<Array>} Array of samples
+   * Draws from the posterior at `X`.
+   * @param {number[][]} X
+   * @param {number} [nSamples=1]
+   * @param {number|null} [seed] - Seed; `Math.random` without one
+   * @returns {number[][]} `nSamples` arrays, one value per row of `X`
    */
   sample(X, nSamples = 1, seed = null) {
     this._ensureFitted('sample');
@@ -896,11 +895,11 @@ export class GaussianProcessRegressor extends Regressor {
   }
 
   /**
-   * Sample from the prior (unfitted GP)
-   * @param {Array} X - Input points
-   * @param {number} nSamples - Number of samples
-   * @param {number} [seed] - Random seed for reproducibility
-   * @returns {Array<Array>} Array of samples
+   * Draws from the prior (the kernel alone, no fit needed) at `X`.
+   * @param {number[][]} X
+   * @param {number} [nSamples=1]
+   * @param {number|null} [seed]
+   * @returns {number[][]} `nSamples` arrays, one value per row of `X`
    */
   samplePrior(X, nSamples = 1, seed = null) {
     const rng = seed !== null ? mulberry32(seed) : Math.random;
@@ -1039,7 +1038,7 @@ export class GaussianProcessRegressor extends Regressor {
   }
 
   /**
-   * Rebuild a regressor from `toJSON()` output.
+   * Rebuild a regressor from `toJSON()` output (RBF, Periodic and RationalQuadratic kernels only).
    * @param {Object} json
    * @returns {GaussianProcessRegressor}
    */

@@ -14,11 +14,19 @@ import { Estimator } from '../../core/estimators/estimator.js';
 import * as dbscanFn from '../dbscan.js';
 import { prepareX } from '../../core/table.js';
 
+/**
+ * Density-based clustering (DBSCAN, Euclidean distance): noise is labelled -1.
+ *
+ * Fit on numeric rows, `fit(X)`, or on a table (an array of row objects, or an
+ * Arquero table), `fit({ data, columns })`. After `fit`: `labels`,
+ * `nClusters`, `nNoise`, `coreSampleIndices`, `coreSampleMask`, `components`
+ * (the core points).
+ */
 export class DBSCAN extends Estimator {
   /**
-   * @param {Object} params - { eps, minSamples }
-   * @param {number} params.eps - Maximum distance between two points for neighborhood (default: 0.5)
-   * @param {number} params.minSamples - Minimum number of points to form a dense region (default: 5)
+   * @param {Object} [params]
+   * @param {number} [params.eps=0.5] - Neighbourhood radius
+   * @param {number} [params.minSamples=5] - Points within `eps` (the point included) that make a core point
    */
   constructor({ eps = 0.5, minSamples = 5 } = {}) {
     super({ eps, minSamples });
@@ -32,18 +40,11 @@ export class DBSCAN extends Estimator {
   }
 
   /**
-   * Fit the DBSCAN model.
-   *
-   * Accepts:
-   *  - numeric input: fit(Xarray, { eps, minSamples })
-   *  - declarative input: fit({ data: tableLike, columns: ['c1','c2'], eps, ... })
-   *
-   * Returns this.
-   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or a declarative options object ({ data, columns, eps, ... }).
-   * @param {Object} [opts] - Optional fitting overrides for the positional numeric form.
-   * @param {number} [opts.eps] - Maximum distance between two points for them to be neighbors.
-   * @param {number} [opts.minSamples] - Minimum number of points to form a dense region.
-   * @returns {this} The fitted estimator (for chaining).
+   * Fit the model: `fit(X)` on numeric rows, or `fit({ data, columns })` on a table
+   * (rows missing a value in `columns` are dropped).
+   * @param {Array<Array<number>>|Object} X - Numeric rows, or `{ data, columns }` (may also override `eps`, `minSamples`)
+   * @param {{eps?: number, minSamples?: number}} [opts] - Overrides, with numeric rows
+   * @returns {this}
    */
   fit(X, opts = {}) {
     // If invoked with a single options-object that contains `data` or `columns`,
@@ -98,17 +99,10 @@ export class DBSCAN extends Estimator {
   }
 
   /**
-   * Predict cluster labels for new data.
-   *
-   * Note: DBSCAN doesn't naturally support prediction on new points.
-   * This assigns new points to the cluster of their nearest core point
-   * if within eps distance, otherwise marks as noise (-1).
-   *
-   * Accepts:
-   *  - numeric array: predict([[x1,x2], [x1,x2], ...])
-   *  - declarative: predict({ data: tableLike, columns: ['c1','c2'], omit_missing: true })
-   * @param {Array<Array<number>>|Object} X - Feature matrix to assign, or a declarative options object ({ data, columns, ... }).
-   * @returns {Array<number>} Predicted cluster labels (cluster id >= 0, or -1 for noise) for each sample.
+   * Assign new points to the cluster of their nearest core point within `eps`,
+   * else noise (-1).
+   * @param {Array<Array<number>>|Object} X - Numeric rows, or `{ data, columns }`
+   * @returns {Array<number>} Cluster labels, -1 for noise
    */
   predict(X) {
     if (!this.fitted || !this.model) {
@@ -130,7 +124,8 @@ export class DBSCAN extends Estimator {
   }
 
   /**
-   * Get core sample mask (boolean array indicating which samples are core points)
+   * Per training row, whether it is a core point.
+   * @type {boolean[]}
    */
   get coreSampleMask() {
     this._ensureFitted('coreSampleMask');
@@ -142,7 +137,8 @@ export class DBSCAN extends Estimator {
   }
 
   /**
-   * Get components (core samples) - returns array of core sample data points
+   * The core points' rows.
+   * @type {number[][]}
    */
   get components() {
     this._ensureFitted('components');
@@ -150,7 +146,9 @@ export class DBSCAN extends Estimator {
   }
 
   /**
-   * Convenience: return summary stats for fitted model
+   * Counts of the fit.
+   * @returns {{eps: number, minSamples: number, nClusters: number, nNoise: number, nSamples: number, nCore: number,
+   *   noiseRatio: number, coreRatio: number}}
    */
   summary() {
     if (!this.fitted || !this.model) {
@@ -173,7 +171,8 @@ export class DBSCAN extends Estimator {
   }
 
   /**
-   * Serialization helper
+   * The fitted model, training rows included, as a plain object; `DBSCAN.fromJSON` restores it.
+   * @returns {Object}
    */
   toJSON() {
     return {

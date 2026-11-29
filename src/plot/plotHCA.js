@@ -6,9 +6,10 @@
 import { attachTreeShow } from './show.js';
 
 /**
- * Generate dendrogram data structure
- * @param {Object} result - HCA result from ml.hca.fit()
- * @returns {Object} Dendrogram tree structure
+ * Dendrogram specification of a hierarchical clustering; render it with
+ * `.show(createD3DendrogramRenderer(d3))`.
+ * @param {Object} result - `ml.HCA`'s `.model`, or `ml.hca.fit()`'s result
+ * @returns {Object} `{ type: 'dendrogram', data: { nodes, merges }, config }` with a `show(renderer)` method
  */
 export function plotHCA(result) {
   const { dendrogram, n } = result;
@@ -51,10 +52,10 @@ export function plotHCA(result) {
 }
 
 /**
- * Convert dendrogram to layout coordinates
+ * x/y coordinates of a `plotHCA` dendrogram's nodes and links, for drawing it yourself.
  * @param {Object} dendrogramData - Result from plotHCA
- * @param {Object} options - {width, height, orientation}
- * @returns {Object} Layout with coordinates
+ * @param {{width?: number, height?: number}} [options] - Defaults 640 × 400
+ * @returns {{nodes: Array<Object>, links: Array<Object>}}
  */
 export function dendrogramLayout(dendrogramData, { 
   width = 640, 

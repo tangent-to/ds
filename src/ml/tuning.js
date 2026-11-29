@@ -16,22 +16,35 @@ function resolveSearchFolds(dataX, dataY, k, shuffle, providedFolds) {
 }
 
 /**
- * Grid Search Cross-Validation
+ * What `GridSearchCV` and `RandomSearchCV` return: the best parameters, their
+ * mean score, the model refit on all the data with them, and each candidate's
+ * fold scores (a failed one has `meanScore: -Infinity` and `error`).
+ * @typedef {{bestParams: Object|null, bestScore: number, bestModel: any, results: Array<{params: Object,
+ *   meanScore: number, stdScore: number, scores?: number[], error?: string}>}} SearchResult
+ */
+
+/**
+ * Grid search: cross-validates every combination of `paramGrid` on the same
+ * folds and refits the best (highest mean score) on all the data.
  *
  * With `workers` (an integer above 1, or 'auto') it returns a Promise of the
- * same result: every candidate's nn-backed fold fits (MLPRegressor, also in a
- * Pipeline) run in parallel through `nn.fitMany` (nn 0.2 or later; with an
- * older nn, one after another here), each bit for bit the sequential fit, and
- * the best candidate is refit once on all the data. Other estimators fit in
- * this thread as before; `workers: 1` or none is the synchronous path.
+ * same result, and MLPRegressor fold fits (also in a Pipeline) run in parallel
+ * through `nn.fitMany` (nn 0.2 or later), bit for bit the sequential fits;
+ * other estimators fit in this thread.
  *
- * @param {Function} fitFn - Function (X, y, params) => model
- * @param {Function} scoreFn - Function (model, X, y) => score
- * @param {Array} X - Feature matrix
- * @param {Array} y - Target values
- * @param {Object} paramGrid - Parameter grid {param1: [values], param2: [values]}
- * @param {Object} options - {k, shuffle, seed, folds, verbose, workers}
- * @returns {Object|Promise<Object>} {bestParams, bestScore, bestModel, results}
+ * @param {(X: any[], y: any[], params: Object) => any} fitFn - Fits and returns a model
+ * @param {(model: any, X: any[], y: any[]) => number} scoreFn - Higher is better
+ * @param {any[][]|{data: Array<Object>, X: string[], y: string}} X - Feature matrix, or a table (then `y` is null)
+ * @param {any[]|null} y - Targets
+ * @param {Object<string, any[]>} paramGrid - `{ name: [values] }`
+ * @param {Object} [options]
+ * @param {number} [options.k=5] - Folds
+ * @param {boolean} [options.shuffle=true]
+ * @param {number|null} [options.seed=null] - Seeds the fold shuffle (and the random draws)
+ * @param {Array<{trainIndices: number[], testIndices: number[]}>} [options.folds] - Folds to use instead
+ * @param {boolean} [options.verbose=true] - Log progress to the console
+ * @param {number|'auto'} [options.workers=1] - Above 1 or 'auto': returns a Promise
+ * @returns {SearchResult|Promise<SearchResult>}
  */
 export function GridSearchCV(fitFn, scoreFn, X, y, paramGrid, options = {}) {
   const {
@@ -68,17 +81,25 @@ export function GridSearchCV(fitFn, scoreFn, X, y, paramGrid, options = {}) {
 }
 
 /**
- * Random Search Cross-Validation
+ * Random search: cross-validates `nIter` parameter sets drawn from
+ * `paramDistributions` on the same folds and refits the best (highest mean
+ * score) on all the data; `workers` as for `GridSearchCV`.
  *
- * `workers` as for GridSearchCV.
- *
- * @param {Function} fitFn - Function (X, y, params) => model
- * @param {Function} scoreFn - Function (model, X, y) => score
- * @param {Array} X - Feature matrix
- * @param {Array} y - Target values
- * @param {Object} paramDistributions - Parameter distributions
- * @param {Object} options - {nIter, k, shuffle, seed, folds, verbose, workers}
- * @returns {Object|Promise<Object>} {bestParams, bestScore, bestModel, results}
+ * @param {(X: any[], y: any[], params: Object) => any} fitFn - Fits and returns a model
+ * @param {(model: any, X: any[], y: any[]) => number} scoreFn - Higher is better
+ * @param {any[][]|{data: Array<Object>, X: string[], y: string}} X - Feature matrix, or a table (then `y` is null)
+ * @param {any[]|null} y - Targets
+ * @param {Object<string, any[]|{type: string}>} paramDistributions - `{ name: [values] }` (drawn uniformly) or
+ *   `{ name: distributions.loguniform(1e-4, 1e-1) }`
+ * @param {Object} [options]
+ * @param {number} [options.nIter=20] - Parameter sets to try
+ * @param {number} [options.k=5] - Folds
+ * @param {boolean} [options.shuffle=true]
+ * @param {number|null} [options.seed=null] - Seeds the fold shuffle (and the random draws)
+ * @param {Array<{trainIndices: number[], testIndices: number[]}>} [options.folds] - Folds to use instead
+ * @param {boolean} [options.verbose=true] - Log progress to the console
+ * @param {number|'auto'} [options.workers=1] - Above 1 or 'auto': returns a Promise
+ * @returns {SearchResult|Promise<SearchResult>}
  */
 export function RandomSearchCV(fitFn, scoreFn, X, y, paramDistributions, options = {}) {
   const {
@@ -350,38 +371,16 @@ function sampleFromDistribution(distribution) {
 }
 
 /**
- * Create parameter distribution objects
+ * Parameter distributions for `RandomSearchCV`: `uniform(low, high)`,
+ * `loguniform(low, high)`, `randint(low, high)` (an integer, `high` excluded)
+ * and `choice(options)`.
+ * @type {{uniform: (low: number, high: number) => Object, loguniform: (low: number, high: number) => Object,
+ *   randint: (low: number, high: number) => Object, choice: (options: any[]) => Object}}
  */
 export const distributions = {
-  /**
-   * Uniform distribution
-   * @param {number} low
-   * @param {number} high
-   * @returns {Object}
-   */
   uniform: (low, high) => ({ type: 'uniform', low, high }),
-
-  /**
-   * Log-uniform distribution (for learning rates, etc.)
-   * @param {number} low
-   * @param {number} high
-   * @returns {Object}
-   */
   loguniform: (low, high) => ({ type: 'loguniform', low, high }),
-
-  /**
-   * Random integer
-   * @param {number} low
-   * @param {number} high
-   * @returns {Object}
-   */
   randint: (low, high) => ({ type: 'randint', low, high }),
-
-  /**
-   * Choice from options
-   * @param {Array} options
-   * @returns {Object}
-   */
   choice: (options) => ({ type: 'choice', options }),
 };
 

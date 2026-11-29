@@ -15,7 +15,12 @@ import { guardPositive, guardProbability } from '../core/math.js';
 // ============= Normal Distribution =============
 
 /**
- * Normal distribution
+ * Normal distribution's `pdf`, `cdf` and `quantile`, with parameters `{ mean = 0, sd = 1 }`; computed by
+ * `@tangent.to/proba`.
+ * @example
+ * stats.normal.quantile(0.975); // 1.959963984540054
+ * @type {{pdf: (x: number, params?: {mean?: number, sd?: number}) => number, cdf: (x: number, params?: {mean?: number, sd?: number}) => number,
+ *   quantile: (p: number, params?: {mean?: number, sd?: number}) => number}}
  */
 export const normal = {
   /**
@@ -55,6 +60,12 @@ export const normal = {
 
 // ============= Uniform Distribution =============
 
+/**
+ * Uniform distribution's `pdf`, `cdf` and `quantile`, with parameters `{ min = 0, max = 1 }`; computed by
+ * `@tangent.to/proba`.
+ * @type {{pdf: (x: number, params?: {min?: number, max?: number}) => number, cdf: (x: number, params?: {min?: number, max?: number}) => number,
+ *   quantile: (p: number, params?: {min?: number, max?: number}) => number}}
+ */
 export const uniform = {
   /**
    * Probability density function
@@ -114,6 +125,13 @@ function gammaScale({ scale, rate }) {
   return s;
 }
 
+/**
+ * Gamma distribution's `pdf`, `cdf` and `quantile`, with parameters `{ shape = 1, scale = 1 }` or
+ * `{ shape, rate }` (R's convention); computed by
+ * `@tangent.to/proba`.
+ * @type {{pdf: (x: number, params?: {shape?: number, scale?: number, rate?: number}) => number, cdf: (x: number, params?: {shape?: number, scale?: number, rate?: number}) => number,
+ *   quantile: (p: number, params?: {shape?: number, scale?: number, rate?: number}) => number}}
+ */
 export const gamma = {
   /**
    * Probability density function
@@ -152,6 +170,12 @@ export const gamma = {
 
 // ============= Beta Distribution =============
 
+/**
+ * Beta distribution's `pdf`, `cdf` and `quantile`, with parameters `{ alpha = 1, beta = 1 }`; computed by
+ * `@tangent.to/proba`.
+ * @type {{pdf: (x: number, params?: {alpha?: number, beta?: number}) => number, cdf: (x: number, params?: {alpha?: number, beta?: number}) => number,
+ *   quantile: (p: number, params?: {alpha?: number, beta?: number}) => number}}
+ */
 export const beta = {
   /**
    * Probability density function
@@ -193,6 +217,12 @@ export const beta = {
 
 // ============= Chi-square Distribution =============
 
+/**
+ * Chi-square distribution's `pdf`, `cdf` and `quantile`, with parameter `{ df = 1 }`; computed by
+ * `@tangent.to/proba`.
+ * @type {{pdf: (x: number, params?: {df?: number}) => number, cdf: (x: number, params?: {df?: number}) => number,
+ *   quantile: (p: number, params?: {df?: number}) => number}}
+ */
 export const chisq = {
   /**
    * Probability density function

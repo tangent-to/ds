@@ -12,7 +12,21 @@ const DEFAULT_PARAMS = {
   omit_missing: true
 };
 
+/**
+ * Polynomial regression of y on one predictor: least squares on x, x², ..., x^degree.
+ *
+ * Fit on arrays, `fit(x, y)` (x a vector or one-column rows), or on a table,
+ * `fit({ X: ['x'], y: 'y', data })`; give `predict` the column too,
+ * `predict({ X: ['x'], data })`. After `fit`: `coef` (intercept first) and
+ * `model` (`{ coefficients, degree, fitted, residuals, rSquared, adjRSquared, se }`).
+ */
 export class PolynomialRegressor extends Regressor {
+  /**
+   * @param {Object} [params]
+   * @param {number} [params.degree=2]
+   * @param {boolean} [params.intercept=true]
+   * @param {boolean} [params.omit_missing=true] - Table fits: drop rows with a missing value
+   */
   constructor(params = {}) {
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
@@ -112,11 +126,19 @@ export class PolynomialRegressor extends Regressor {
     );
   }
 
+  /**
+   * A copy of `model`.
+   * @returns {Object}
+   */
   summary() {
     this._ensureFitted('summary');
     return { ...this.model };
   }
 
+  /**
+   * The fitted model as a plain object; `PolynomialRegressor.fromJSON` restores it.
+   * @returns {Object}
+   */
   toJSON() {
     return {
       __class__: 'PolynomialRegressor',

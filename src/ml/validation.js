@@ -558,30 +558,28 @@ export function shuffleSplit(X, y, options = {}) {
 }
 
 /**
- * Execute cross-validation with a model.
+ * Cross-validate a model: fit on each fold's training rows, score on its test
+ * rows (5 unshuffled folds by default).
  *
- * Array API:
- *   crossValidate(fitFn, scoreFn, X, y, folds?, options?)
- *   crossValidate(fitFn, scoreFn, X, y, { folds?, workers? })
+ * Call it as `crossValidate(fitFn, scoreFn, X, y, folds?, options?)` on
+ * arrays, or `crossValidate(fitFn, scoreFn, { data, X, y }, { k, shuffle,
+ * folds, workers })` on a table (then `metadata` and `tableFolds` carry the
+ * encoders and per-fold rows).
  *
- * Declarative table API:
- *   crossValidate(fitFn, scoreFn, { data, X, y, encoders? }, options?)
- * Options can include { k, shuffle, folds, workers } when using descriptors.
+ * With `workers` (an integer above 1, or 'auto') it returns a Promise of the
+ * same result: MLPRegressor fold fits (also inside a Pipeline) run in parallel
+ * through `nn.fitMany` (nn 0.2 or later), bit for bit the sequential results;
+ * other estimators fit in this thread.
  *
- * With `workers` (an integer above 1, or 'auto'), crossValidate returns a
- * Promise of the same result: the folds' nn-backed fits (MLPRegressor, also
- * inside a Pipeline) run in parallel through `nn.fitMany` (nn 0.2 or later;
- * with an older nn they run one after another here). Each fold's model and
- * score are bit for bit those of the sequential path. Other estimators fit in
- * this thread as before. `workers: 1` or none is the synchronous path.
+ * @example
+ * const fit = (X, y) => new ml.KNNRegressor({ k: 3 }).fit(X, y);
+ * const score = (model, X, y) => ml.metrics.r2(y, model.predict(X));
+ * const cv = ml.validation.crossValidate(fit, score, { data: rows, X: ['x1', 'x2'], y: 'y' }, { k: 4, shuffle: true });
+ * cv.scores;      // 4 R² values, one per fold
+ * cv.meanScore;   // their mean; cv.stdScore their population sd
  *
- * Returns:
- *   { scores, meanScore, stdScore, nFolds, metadata?, tableFolds? }
- * When invoked with a descriptor, metadata/tableFolds include the training encoders
- * and per-fold table views for further inspection.
- *
- * @param {Function} fitFn - Fits a model given (XTrain, yTrain) and returns the model
- * @param {Function} scoreFn - Scores a model given (model, XTest, yTest) and returns a number
+ * @param {(XTrain: any[], yTrain: any[]) => any} fitFn - Fits a model given (XTrain, yTrain) and returns the model
+ * @param {(model: any, XTest: any[], yTest: any[]) => number} scoreFn - Scores a model given (model, XTest, yTest) and returns a number
  * @param {Array<Array<number>>|Object} X - Design matrix (n × p) or a table descriptor ({ data, X, y, encoders? })
  * @param {Array<number>|Array<string>|Object|null} y - Response vector, or options object when X is a table descriptor
  * @param {Array<Object>|Object|null} folds - Optional fold definitions (each with trainIndices/testIndices), or options; defaults to k-fold

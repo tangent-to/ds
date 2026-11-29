@@ -425,6 +425,18 @@ class GradientBoostingBase extends Estimator {
  * const predictions = gbr.predict(Xnew);
  */
 export class GradientBoostingRegressor extends Regressor {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.nEstimators=100] - Boosting stages
+   * @param {number} [opts.learningRate=0.1] - Shrinkage of each stage
+   * @param {number} [opts.maxDepth=3] - Depth of each tree
+   * @param {number} [opts.minSamplesSplit=2]
+   * @param {number} [opts.minSamplesLeaf=1]
+   * @param {number} [opts.minGain=0] - Smallest impurity decrease for a split
+   * @param {number} [opts.subsample=1] - Fraction of rows drawn, without replacement, per stage
+   * @param {number|null} [opts.maxFeatures=null] - Features drawn per split (null: all)
+   * @param {number|null} [opts.seed=null] - Seed; `null` uses `Math.random`
+   */
   constructor(opts = {}) {
     super(opts);
     this.gb = new GradientBoostingBase({ ...opts, task: "regression" });
@@ -432,7 +444,7 @@ export class GradientBoostingRegressor extends Regressor {
 
   /**
    * Fit the regressor on training data.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or `{ X, y, data }`
    * @param {Array<number>} [y] - Target values
    * @returns {this} The fitted estimator (for chaining)
    */
@@ -444,7 +456,7 @@ export class GradientBoostingRegressor extends Regressor {
 
   /**
    * Predict target values for samples in X.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @returns {Array<number>} Predicted target values
    */
   predict(X) {
@@ -470,6 +482,18 @@ export class GradientBoostingRegressor extends Regressor {
  * const labels = gbc.predict({ data: newData });
  */
 export class GradientBoostingClassifier extends Classifier {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.nEstimators=100] - Boosting stages
+   * @param {number} [opts.learningRate=0.1] - Shrinkage of each stage
+   * @param {number} [opts.maxDepth=3] - Depth of each tree
+   * @param {number} [opts.minSamplesSplit=2]
+   * @param {number} [opts.minSamplesLeaf=1]
+   * @param {number} [opts.minGain=0] - Smallest impurity decrease for a split
+   * @param {number} [opts.subsample=1] - Fraction of rows drawn, without replacement, per stage
+   * @param {number|null} [opts.maxFeatures=null] - Features drawn per split (null: all)
+   * @param {number|null} [opts.seed=null] - Seed; `null` uses `Math.random`
+   */
   constructor(opts = {}) {
     super(opts);
     this.gb = new GradientBoostingBase({ ...opts, task: "classification" });
@@ -477,7 +501,7 @@ export class GradientBoostingClassifier extends Classifier {
 
   /**
    * Fit the classifier on training data.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or `{ X, y, data }`
    * @param {Array<number>|Array<string>} [y] - Class labels
    * @returns {this} The fitted estimator (for chaining)
    */
@@ -505,7 +529,7 @@ export class GradientBoostingClassifier extends Classifier {
 
   /**
    * Predict class labels for samples in X.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @returns {Array<number>|Array<string>} Predicted class labels
    */
   predict(X) {
@@ -516,6 +540,7 @@ export class GradientBoostingClassifier extends Classifier {
 
   /**
    * Predict class probabilities
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @returns {Array<Object>} One object per row keyed by class label
    */
   predictProba(X) {

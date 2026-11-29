@@ -8,7 +8,8 @@
 import { toMatrix } from '../../core/linalg.js';
 
 /**
- * Abstract base class for GP kernels
+ * Base class of the Gaussian-process kernels: `call(X1, X2)` gives the
+ * covariance matrix; subclasses implement `compute(x1, x2)`.
  */
 export class Kernel {
   /**

@@ -299,27 +299,33 @@ function normalQuantile(p) {
  * smoothing parameters (GCV or REML), edf, Bayesian covariance Vp and
  * smooth-term p-values (Wood 2013).
  *
+ * Each feature is a smooth `s(x)` unless listed in `linear`. Data: `fit(X, y)`
+ * with numeric arrays, or `fit({ data, X: ['x1', 'x2'], y: 'y' })` with a
+ * table (array of row objects or Arquero table; incomplete rows dropped).
+ * Without `smoothMethod` or `lambda` the smooths are unpenalized.
+ *
  * @example
- * const gam = new GAMRegressor({ nSplines: 10, smoothMethod: 'REML' });
- * gam.fit({ data, X: ['x1', 'x2'], y: 'y' });
- * gam.summary().smoothTerms; // edf, refDf, F, pValue per smooth
+ * const gam = new ml.GAMRegressor({ nSplines: 10, smoothMethod: 'REML', linear: ['z'] });
+ * gam.fit({ data: rows, X: ['x', 'z'], y: 'y' });
+ * gam.summary().smoothTerms;  // [{ term: 's(x)', edf: 8.62, refDf: 8.96, F: 232.3, pValue: 0, sp: 0.519, ... }]
+ * gam.predict({ data: rows }); // one number per row
  */
 export class GAMRegressor extends Regressor {
   /**
    * @param {Object} [opts]
-   * @param {number|Array<number>} [opts.nSplines] - Basis dimension k of each smooth, mgcv's
-   *   `k` (default 4; one smooth then has k - 1 coefficients, after centring). One value or one per feature.
-   * @param {string|Array<string>} [opts.basis] - 'cr' (cubic regression spline, default), 'ps'
-   *   (P-spline) or 'bs' (B-spline), as mgcv's `bs`.
-   * @param {string|null} [opts.smoothMethod] - 'GCV' (GCV, UBRE for the binomial: mgcv's
-   *   "GCV.Cp"), 'REML', or null for unpenalized smooths (mgcv's `fx = TRUE`; default).
-   * @param {number|Array<number>|null} [opts.lambda] - Fixed smoothing parameters, mgcv's `sp`
-   *   (penalties scaled as mgcv's), one value or one per smooth; overrides smoothMethod.
-   * @param {number} [opts.penaltyOrder] - 'ps': difference order; 'bs': derivative order (default 2).
-   * @param {string} [opts.knotPlacement] - 'cr' knots: 'quantile' (mgcv's, default) or 'uniform'.
-   * @param {Array<number|string>} [opts.linear] - Features entered as linear (parametric) terms,
-   *   by index or column name, as `y ~ z + s(x)`.
-   * @param {number} [opts.maxIter] - Maximum P-IRLS / Newton iterations of a classifier fit (default 100).
+   * @param {number|Array<number>} [opts.nSplines=4] - Basis dimension of each smooth, mgcv's `k` (a smooth
+   *   then has k - 1 coefficients); one value or one per feature
+   * @param {'cr'|'ps'|'bs'|Array<'cr'|'ps'|'bs'>} [opts.basis='cr'] - mgcv's `bs`: cubic regression spline,
+   *   P-spline or B-spline; `'tp'` throws (ds has no thin-plate spline)
+   * @param {'GCV'|'REML'|null} [opts.smoothMethod=null] - Smoothing parameters by GCV (UBRE for the binomial,
+   *   mgcv's "GCV.Cp") or REML; null: unpenalized smooths (mgcv's `fx = TRUE`) unless `lambda` is set
+   * @param {number|Array<number>|null} [opts.lambda=null] - Fixed smoothing parameters on mgcv's `sp` scale,
+   *   one value or one per smooth; overrides `smoothMethod`
+   * @param {number} [opts.penaltyOrder=2] - 'ps': difference order; 'bs': derivative order; 'cr': 2 only
+   * @param {'quantile'|'uniform'} [opts.knotPlacement='quantile'] - 'cr' knots (mgcv: quantiles)
+   * @param {Array<number|string>} [opts.linear=[]] - Features entered as linear terms, by index or column name,
+   *   as `y ~ z + s(x)`
+   * @param {number} [opts.maxIter=100] - Maximum P-IRLS / Newton iterations
    */
   constructor(opts = {}) {
     super(opts);
@@ -328,11 +334,11 @@ export class GAMRegressor extends Regressor {
   }
 
   /**
-   * Fit the additive regression model on training data, as mgcv's
-   * `gam(y ~ s(x1) + ..., family = gaussian)`.
-   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or a declarative options object ({ data, X/columns, y, ... }).
-   * @param {Array<number>} [y] - Continuous target values; omitted when using the declarative form.
-   * @returns {this} The fitted estimator (for chaining).
+   * Fit, as mgcv's `gam(y ~ s(x1) + ..., family = gaussian)`.
+   * @param {number[][]|{data: Array<Object>|{objects: () => Array<Object>}, X: string[], y: string}} X - Feature
+   *   matrix, or a table with feature and response column names (`columns` is an alias of `X`)
+   * @param {number[]|null} [y] - Response, with a matrix
+   * @returns {this}
    */
   fit(X, y = null) {
     const prepared = prepareDataset(X, y);
@@ -354,9 +360,10 @@ export class GAMRegressor extends Regressor {
   }
 
   /**
-   * Predict continuous target values for each sample.
-   * @param {Array<Array<number>>|Object} X - Feature matrix, or a declarative options object ({ data, X/columns, ... }).
-   * @returns {Array<number>} Predicted values (one per sample).
+   * Predicted mean for each row.
+   * @param {number[][]|{data: Array<Object>|{objects: () => Array<Object>}, X?: string[]}} X - Feature matrix,
+   *   or `{ data }` (the fit's columns; incomplete rows dropped)
+   * @returns {number[]}
    */
   predict(X) {
     this._ensureFitted('predict');
@@ -368,9 +375,9 @@ export class GAMRegressor extends Regressor {
   /**
    * Predictions with standard errors from the Bayesian covariance Vp (as
    * mgcv's `predict.gam(se.fit = TRUE)`) and normal confidence bands.
-   * @param {Array} X - Input data
-   * @param {number} level - Confidence level (default: 0.95)
-   * @returns {Array<Object>} Array of { fitted, se, lower, upper } for each observation
+   * @param {number[][]|{data: Array<Object>|{objects: () => Array<Object>}, X?: string[]}} X - As `predict`
+   * @param {number} [level=0.95] - Confidence level
+   * @returns {Array<{fitted: number, se: number, lower: number, upper: number}>}
    */
   predictWithInterval(X, level = 0.95) {
     this._ensureFitted('predict');
@@ -391,11 +398,12 @@ export class GAMRegressor extends Regressor {
   }
 
   /**
-   * Summary as mgcv's summary.gam: parametric coefficients with t tests,
-   * smooth terms with edf, Ref.df, F and p-value, R-sq.(adj), deviance
-   * explained and the scale estimate.
-   * @returns {Object} { parametricTerms, smoothTerms, sp, criterion, scale,
-   *   residualStdError, rSquared, adjRSquared, devExplained, edf, residualDf, n, ... }
+   * Summary as mgcv's summary.gam, as an object: parametric coefficients
+   * with t tests, smooth terms with edf, Ref.df, F and p-value, R-sq.(adj),
+   * deviance explained and the scale estimate.
+   * @returns {Object} `{ parametricTerms: [{ term, estimate, se, tValue, pValue }], smoothTerms: [{ term, edf,
+   *   refDf, F, pValue, sp, nBasis, basis }], sp, criterion, scale, residualStdError, rSquared, adjRSquared,
+   *   devExplained, edf, residualDf, n }`
    */
   summary() {
     this._ensureFitted('summary');
@@ -441,20 +449,8 @@ export class GAMRegressor extends Regressor {
  */
 export class GAMClassifier extends Classifier {
   /**
-   * @param {Object} [opts]
-   * @param {number|Array<number>} [opts.nSplines] - Basis dimension k of each smooth, mgcv's
-   *   `k` (default 4; one smooth then has k - 1 coefficients, after centring). One value or one per feature.
-   * @param {string|Array<string>} [opts.basis] - 'cr' (cubic regression spline, default), 'ps'
-   *   (P-spline) or 'bs' (B-spline), as mgcv's `bs`.
-   * @param {string|null} [opts.smoothMethod] - 'GCV' (GCV, UBRE for the binomial: mgcv's
-   *   "GCV.Cp"), 'REML', or null for unpenalized smooths (mgcv's `fx = TRUE`; default).
-   * @param {number|Array<number>|null} [opts.lambda] - Fixed smoothing parameters, mgcv's `sp`
-   *   (penalties scaled as mgcv's), one value or one per smooth; overrides smoothMethod.
-   * @param {number} [opts.penaltyOrder] - 'ps': difference order; 'bs': derivative order (default 2).
-   * @param {string} [opts.knotPlacement] - 'cr' knots: 'quantile' (mgcv's, default) or 'uniform'.
-   * @param {Array<number|string>} [opts.linear] - Features entered as linear (parametric) terms,
-   *   by index or column name, as `y ~ z + s(x)`.
-   * @param {number} [opts.maxIter] - Maximum P-IRLS / Newton iterations of a classifier fit (default 100).
+   * @param {ConstructorParameters<typeof GAMRegressor>[0]} [opts] - The options of `GAMRegressor`; with more than
+   *   two classes, `lambda` may also give one value per smooth and class
    */
   constructor(opts = {}) {
     super(opts);
@@ -467,9 +463,10 @@ export class GAMClassifier extends Classifier {
    * classes, as mgcv's `gam(..., family = binomial)`; for K > 2 classes the
    * multinomial logit of mgcv's `multinom(K - 1)` with the first class as
    * reference, every smooth repeated in each of the K - 1 linear predictors.
-   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or a declarative options object ({ data, X/columns, y, ... }).
-   * @param {Array<number>|Array<string>} [y] - Class labels; omitted when using the declarative form.
-   * @returns {this} The fitted estimator (for chaining).
+   * @param {number[][]|{data: Array<Object>|{objects: () => Array<Object>}, X: string[], y: string}} X - Feature
+   *   matrix, or a table with feature and label column names
+   * @param {Array<number|string>|null} [y] - Class labels, with a matrix
+   * @returns {this}
    */
   fit(X, y = null) {
     const prepared = prepareDataset(X, y);
@@ -538,9 +535,9 @@ export class GAMClassifier extends Classifier {
   }
 
   /**
-   * Class probabilities for each sample.
-   * @param {Array<Array<number>>|Object} X - Feature matrix, or a declarative options object.
-   * @returns {Array<Object>} One { class: probability } object per sample.
+   * Class probabilities for each row.
+   * @param {number[][]|{data: Array<Object>|{objects: () => Array<Object>}, X?: string[]}} X - As `predict`
+   * @returns {Array<Object<string, number>>} One `{ [class]: probability }` per row
    */
   predictProba(X) {
     this._ensureFitted('predict');
@@ -561,9 +558,10 @@ export class GAMClassifier extends Classifier {
   }
 
   /**
-   * Predict class labels for each sample.
-   * @param {Array<Array<number>>|Object} X - Feature matrix, or a declarative options object ({ data, X/columns, ... }).
-   * @returns {Array<number>|Array<string>} Predicted class labels (the highest-probability class per sample).
+   * The most probable class of each row.
+   * @param {number[][]|{data: Array<Object>|{objects: () => Array<Object>}, X?: string[]}} X - Feature matrix,
+   *   or `{ data }` (the fit's columns; incomplete rows dropped)
+   * @returns {Array<number|string>}
    */
   predict(X) {
     const probs = this.predictProba(X);

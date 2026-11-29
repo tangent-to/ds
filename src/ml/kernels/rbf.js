@@ -1,37 +1,20 @@
-/**
- * Radial Basis Function (RBF) Kernel
- * 
- * Also known as Squared Exponential or Gaussian kernel.
- * k(x1, x2) = variance * exp(-||x1 - x2||² / (2 * lengthScale²))
- * 
- * Properties:
- * - Infinitely differentiable (very smooth functions)
- * - lengthScale controls how quickly correlation decays with distance
- * - variance (amplitude) controls the amplitude of the function
- */
-
 import { Kernel, checkBlocks } from './base.js';
 
+/**
+ * Radial basis function (squared exponential) kernel for
+ * `GaussianProcessRegressor`: `variance * exp(-||x1 - x2||² / (2 lengthScale²))`.
+ *
+ * @example
+ * new RBF(1.0, 1.0)                               // lengthScale, variance
+ * new RBF({ lengthScale: [1, 2], variance: 0.5 }) // one length scale per input (ARD)
+ */
 export class RBF extends Kernel {
   /**
-   * @param {number|Object} lengthScaleOrOpts - Length scale or options object
-   * @param {number} [variance] - Signal variance (default: 1.0)
-   * 
-   * @example
-   * // Positional arguments (scikit-learn style)
-   * new RBF(1.0, 1.0)
-   * 
-   * @example
-   * // Object arguments
-   * new RBF({ lengthScale: 1.0, amplitude: 1.0 })
-   */
-  /**
-   * @param {number|number[]|Object} [lengthScaleOrOpts=1] - a length scale, one
-   *   per input dimension (ARD), or an options object with `lengthScale`,
-   *   `variance`, and optionally `blocks` (ARD by block, see Matern),
-   *   `lengthScaleBounds` and `varianceBounds` (`[low, high]`, honoured by
-   *   hyperparameter optimization)
-   * @param {number} [variance=1]
+   * @param {number|number[]|{lengthScale?: number|number[], variance?: number, amplitude?: number, blocks?: number[],
+   *   lengthScaleBounds?: number[], varianceBounds?: number[]}} [lengthScaleOrOpts=1] - Length scale (an array: one
+   *   per input dimension), or options: `amplitude` is `variance`, `blocks` as in `Matern`, bounds `[low, high]`
+   *   for `optimize`
+   * @param {number} [variance=1] - Signal variance
    */
   constructor(lengthScaleOrOpts = 1.0, variance = 1.0) {
     super();
@@ -70,6 +53,7 @@ export class RBF extends Kernel {
     return this.variance * Math.exp(-scaledSq / 2);
   }
 
+  /** @returns {Object} */
   getParams() {
     const p = { lengthScale: this.lengthScale, variance: this.variance };
     if (this.blocks) p.blocks = this.blocks;
@@ -78,6 +62,7 @@ export class RBF extends Kernel {
     return p;
   }
 
+  /** @param {{lengthScale?: number|number[], variance?: number, amplitude?: number}} params */
   setParams({ lengthScale, variance, amplitude }) {
     if (lengthScale !== undefined) this.lengthScale = lengthScale;
     if (variance !== undefined) this.variance = variance;

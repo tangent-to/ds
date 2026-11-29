@@ -34,9 +34,9 @@ export class HDBSCAN extends Estimator {
    * @param {number} [params.minClusterSize=5] - Smallest group counted as a cluster.
    * @param {number|null} [params.minSamples=null] - Neighbours defining a point's core distance,
    *   the point itself included; null means `minClusterSize`.
-   * @param {string} [params.metric='euclidean'] - 'euclidean', 'manhattan' or 'chebyshev'.
+   * @param {'euclidean'|'manhattan'|'chebyshev'} [params.metric='euclidean']
    * @param {number} [params.alpha=1] - Distances are divided by alpha in the mutual reachability.
-   * @param {string} [params.clusterSelectionMethod='eom'] - 'eom' (excess of mass) or 'leaf'.
+   * @param {'eom'|'leaf'} [params.clusterSelectionMethod='eom'] - Excess of mass, or the leaves.
    * @param {number} [params.clusterSelectionEpsilon=0] - Clusters split below this distance are merged.
    * @param {boolean} [params.allowSingleCluster=false] - Whether all points may form one cluster.
    * @param {number|null} [params.maxClusterSize=null] - Largest cluster 'eom' may select (null: no limit).

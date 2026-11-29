@@ -1,12 +1,15 @@
 import { attachShow } from './show.js';
 
 /**
- * Generate scree plot configuration for PCA/ordination results
- * Shows variance explained by each component
+ * Scree plot: percent of variance explained per component, as a plot
+ * specification; `.show(Plot)` renders it with Observable Plot.
  *
- * @param {Object} result - PCA/LDA/RDA result with varianceExplained
- * @param {Object} options - {width, height, cumulative}
- * @returns {Object} Plot configuration
+ * @param {{varianceExplained: number[]}} result - A fitted model's `.model`, e.g. `pca.model`
+ * @param {Object} [options]
+ * @param {number} [options.width=640]
+ * @param {number} [options.height=300]
+ * @param {boolean} [options.cumulative=false] - Also draw the cumulative percentage
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotScree(result, {
   width = 640,

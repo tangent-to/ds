@@ -25,7 +25,7 @@ function tCDF(t, df) {
  * One-sample t-test
  * @param {Array<number>} sample - Sample data
  * @param {Object} options - {mu: hypothesized mean, alternative: 'two-sided'|'less'|'greater'}
- * @returns {Object} {statistic, pValue, df, mean, se}
+ * @returns {Object} {statistic, pValue, df, mean, se, alternative}
  */
 export function oneSampleTTest(sample, { mu = 0, alternative = 'two-sided' } = {}) {
   const n = sample.length;
@@ -93,7 +93,7 @@ export function oneSampleTTest(sample, { mu = 0, alternative = 'two-sided' } = {
  * @param {Array<number>} sample1 - First sample
  * @param {Array<number>} sample2 - Second sample
  * @param {Object} options - {alternative: 'two-sided'|'less'|'greater'}
- * @returns {Object} {statistic, pValue, df, mean1, mean2, pooledSE}
+ * @returns {Object} {statistic, pValue, df, mean1, mean2, pooledSE, alternative}
  */
 export function twoSampleTTest(sample1, sample2, { alternative = 'two-sided' } = {}) {
   const n1 = sample1.length;
@@ -347,7 +347,8 @@ export function tukeyHSD(groups, { alpha = 0.05, anovaResult = null } = {}) {
  * @param {Array<number>} sample1 - First sample (before)
  * @param {Array<number>} sample2 - Second sample (after)
  * @param {Object} options - {mu: hypothesized mean difference (default 0), alternative: 'two-sided'|'less'|'greater'}
- * @returns {Object} {statistic, pValue, df, meanDiff, se}
+ * @returns {Object} The one-sample t-test of the differences sample1 - sample2:
+ *   {statistic, pValue, df, mean (of the differences), se, alternative}
  */
 export function pairedTTest(sample1, sample2, { mu = 0, alternative = 'two-sided' } = {}) {
   if (sample1.length !== sample2.length) {
@@ -370,11 +371,11 @@ export function pairedTTest(sample1, sample2, { mu = 0, alternative = 'two-sided
 
 /**
  * Mann-Whitney U test (Wilcoxon rank-sum test)
- * Non-parametric alternative to two-sample t-test
+ * Non-parametric alternative to two-sample t-test; normal approximation, average ranks for ties
  * @param {Array<number>} sample1 - First sample
  * @param {Array<number>} sample2 - Second sample
  * @param {Object} options - {alternative: 'two-sided'|'less'|'greater'}
- * @returns {Object} {statistic (U), pValue, alternative}
+ * @returns {Object} {statistic (U, the smaller of U1 and U2), pValue, alternative, U1, U2}
  */
 export function mannWhitneyU(sample1, sample2, { alternative = 'two-sided' } = {}) {
   const n1 = sample1.length;

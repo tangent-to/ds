@@ -350,18 +350,12 @@ function mulberry32(a) {
 /**
  * Permutation test of the global RDA (equivalent to vegan's
  * `anova.cca(model)`): tests H0 that the constraints explain no more response
- * variance than expected by chance. Under H0 the response rows are exchangeable,
- * so we permute the rows of the (centred) response matrix, refit, and compare the
- * permuted pseudo-F to the observed one. Because a row permutation leaves each
- * response column's total sum of squares unchanged, the total inertia and the
- * degrees of freedom are invariant, so only the constrained inertia is recomputed.
+ * variance than expected by chance, by permuting the response rows.
  *
- * The pseudo-F is `(constrained inertia / dfModel) / (residual inertia / dfResidual)`
- * with `dfModel` the rank of the constraints and `dfResidual = n - dfModel - 1`,
- * matching vegan. The p-value uses the standard `(1 + #{F* >= F}) / (nperm + 1)`
- * correction. F, the proportion constrained and the df are divisor-invariant, so
- * they match vegan regardless of its n-1 inertia convention; the reported inertia
- * values use the n-1 divisor to match vegan's "Variance" column directly.
+ * pseudo-F is `(constrained inertia / dfModel) / (residual inertia /
+ * dfResidual)`, `dfModel` the rank of the constraints, as vegan; the p-value
+ * is `(1 + #{F* >= F}) / (permutations + 1)`; inertias use the n - 1 divisor,
+ * as vegan's "Variance" column.
  *
  * @param {Object} model - A constrained RDA model from fit().
  * @param {Object} [options]

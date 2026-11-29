@@ -105,34 +105,18 @@ export function closure(mat) {
  * Multiplicative replacement of zeros (Martín-Fernández, Barceló-Vidal &
  * Pawlowsky-Glahn, 2003).
  *
- * Each row is first closed to sum to 1, so `delta` is a proportion of the row
- * total. For a closed row `x` and thresholds `δ_j`:
- *
- * - `r_j = δ_j` where `x_j = 0`;
- * - `r_j = x_j · (1 − Σ_{k : x_k = 0} δ_k)` elsewhere.
- *
- * Equivalently, on a row of total `c`, zeros become `δ_j · c` and the non-zero
- * parts are multiplied by `1 − Σ_{k : x_k = 0} δ_k`. The total does not change.
- * Non-zero parts are rescaled by a common factor, so their ratios are kept:
- * `r_i / r_j = x_i / x_j`. This is the subcompositional coherence that the
- * method exists for. A row with no zeros is only closed. The result is closed
- * (rows sum to 1).
- *
- * Reference: Martín-Fernández, J. A., Barceló-Vidal, C. & Pawlowsky-Glahn, V.
- * (2003). Dealing with zeros and missing values in compositional data sets
- * using nonparametric imputation. *Mathematical Geology*, 35(3), 253–278.
- * https://doi.org/10.1023/A:1023866030544
+ * Rows are closed to sum to 1; a zero part becomes `δ_j`, the non-zero parts
+ * are multiplied by `1 − Σ δ_k` over the zeros, so their ratios are kept. A
+ * row without zeros is only closed.
  *
  * @param {Array|Array<Array>} mat - Compositional data: non-negative, every
  *   row with a positive total. Rows need not be closed.
- * @param {number|Array<number>} delta - Threshold for the zeros, as a
- *   proportion of the row total. Pass one number for every part, or an array
- *   with one threshold per part (default: 1e-6).
+ * @param {number|Array<number>} [delta=1e-6] - Threshold for the zeros, as a
+ *   proportion of the row total: one number, or one per part.
  * @returns {Array|Array<Array>} Closed composition with no zeros, in the shape
  *   of the input (vector or matrix).
- * @throws {Error} If `mat` has a negative value, if a row has a zero total,
- *   if `delta` is not positive or (as an array) does not have one entry per
- *   part, or if a row's thresholds for its zeros sum to 1 or more.
+ * @throws {Error} On a negative value, a zero row total, a bad `delta`, or a
+ *   row whose zeros' thresholds sum to 1 or more.
  */
 export function multiplicativeReplacement(mat, delta = 1e-6) {
   const { mat: mat2d, was1d } = _ensureMatrix(mat);
@@ -468,14 +452,10 @@ export function inner(x, y) {
  * Impute missing values in compositional data, respecting the simplex.
  *
  * Missing cells (`null`, `undefined` or `NaN`) are filled by an EM-style
- * iteration in centred-log-ratio (CLR) space: each incomplete row is updated so
- * that its CLR coordinates on the missing parts match the compositional
- * (CLR) mean of the complete observations, while the observed parts are
- * preserved. This is the log-ratio analogue of mean imputation and keeps the
- * imputed values strictly positive and coherent with the observed
- * sub-composition (cf. Martín-Fernández et al.; Palarea-Albaladejo &
- * Martín-Fernández, 2008). Combine with {@link multiplicativeReplacement} to
- * additionally handle essential zeros.
+ * iteration in CLR space toward the CLR mean of the complete rows (all rows
+ * when fewer than two), the observed parts kept; imputed values are strictly
+ * positive. Zeros are not touched: see
+ * {@link multiplicativeReplacement}.
  *
  * @param {Array<Array<number>>} mat - Composition with missing entries.
  * @param {Object} [opts]
@@ -554,19 +534,16 @@ export function imputeMissing(mat, { maxIter = 100, tol = 1e-9 } = {}) {
 }
 
 /**
- * Fit/transform wrapper around {@link imputeMissing} for leakage-free
- * cross-validation. `fit()` learns the CLR mean of a training composition
- * (zeros and missing cells treated alike as left-censored); `transform()`
- * completes each row of new data toward that learned mean, holding the observed
- * parts fixed. Because every incomplete row is completed individually (toward a
- * shared target mean), below-detection samples do NOT collapse onto one constant
- * coordinate - the property that motivates lrEM imputation in the first place - 
- * while test rows never influence the imputation model.
+ * Fit/transform wrapper around {@link imputeMissing}, for leakage-free
+ * cross-validation.
+ *
+ * `fit()` learns the CLR mean of a training composition (zeros and missing
+ * cells both treated as missing), `transform()` completes each row of new
+ * data toward it, the observed parts kept.
  *
  * @example
  * const imp = new CompositionalImputer().fit(trainComp);
- * const trainZ = imp.transform(trainComp); // completed training rows
- * const testZ  = imp.transform(testComp);  // completed with train-only stats
+ * const testZ = imp.transform(testComp); // completed with train-only stats
  */
 export class CompositionalImputer {
   /**
@@ -654,20 +631,10 @@ export class CompositionalImputer {
  * space, tested as a chi-squared variable (Filzmoser & Hron; Parent & Dafir,
  * 1992).
  *
- * Each observation's CLR (or ILR) vector is compared to a centroid using the
- * (pseudo-inverse) covariance; the squared Mahalanobis distance follows a
- * chi-squared distribution with `D − 1` degrees of freedom under compositional
- * normality. The centroid and covariance may be estimated from a reference
- * subpopulation (e.g. a high-yielding group) via `reference`.
- *
- * @param {Array<Array<number>>} mat - Strictly-positive composition.
- * @param {Object} [opts]
- * @param {boolean[]} [opts.reference=null] - Boolean mask selecting the rows
- *   that define the centroid/covariance (default: all rows).
- * @param {number} [opts.alpha=0.05] - Significance level for the outlier flag.
- * @param {"clr"|"ilr"} [opts.transform="clr"] - Log-ratio coordinates to use.
- * @returns {{ distances:number[], pValues:number[], outliers:boolean[],
- *   centroid:number[], covInverse:number[][], df:number }}
+ * `fit(reference)` estimates the centroid and (pseudo-inverse) covariance of
+ * CLR or ILR coordinates, e.g. on a high-yielding subpopulation; `test(mat)`
+ * returns `{ distances, pValues, outliers, df }` (squared distances,
+ * chi-squared with D - 1 df). `compositionalOutliers` does both in one call.
  */
 export class CompositionalOutlierDetector {
   /**

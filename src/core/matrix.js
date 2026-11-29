@@ -19,6 +19,11 @@ export function asArray(value) {
   return value instanceof Matrix ? value.data : value;
 }
 
+/**
+ * Dense matrix over nested row arrays (`m.data`), with the subset of
+ * ml-matrix's API that ds uses; `add`, `sub`, `mul` and `div` change it in
+ * place. `to2DArray()` gives plain arrays.
+ */
 export class Matrix {
   /**
    * @param {number|Array<Array<number>>|Matrix} rowsOrData - Row count,

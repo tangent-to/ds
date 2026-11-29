@@ -1,25 +1,13 @@
-/**
- * Dot-Product (linear) Kernel
- *
- * k(x1, x2) = sigma0² + x1 · x2
- *
- * A non-stationary kernel: covariance grows with the inputs' inner product
- * (and with distance from the origin). The `sigma0` term is an inhomogeneity /
- * bias controlling the variance of the constant offset. Summed with a Matérn or
- * RBF kernel it adds a global linear trend, as in scikit-learn's
- * `Matern(...) + DotProduct(sigma_0=...) + WhiteKernel(...)`.
- */
-
 import { Kernel } from "./base.js";
 
+/**
+ * Dot-product (linear) kernel, `sigma0² + x1 · x2`: added to a `Matern` or
+ * `RBF` with `SumKernel`, it gives a global linear trend, as scikit-learn's
+ * `DotProduct`.
+ */
 export class DotProduct extends Kernel {
   /**
-   * @param {number|Object} sigma0OrOpts - Inhomogeneity term, or `{ sigma0 }`.
-   * @param {number} [sigma0=1.0]
-   *
-   * @example
-   * new DotProduct(1.0)
-   * new DotProduct({ sigma0: 1.0 })
+   * @param {number|{sigma0?: number, sigma_0?: number}} [sigma0OrOpts=1] - Inhomogeneity `sigma0`, or `{ sigma0 }`
    */
   constructor(sigma0OrOpts = 1.0) {
     super();
@@ -36,10 +24,12 @@ export class DotProduct extends Kernel {
     return this.sigma0 * this.sigma0 + dot;
   }
 
+  /** @returns {Object} */
   getParams() {
     return { sigma0: this.sigma0 };
   }
 
+  /** @param {{sigma0?: number, sigma_0?: number}} params */
   setParams({ sigma0, sigma_0 } = {}) {
     if (sigma0 !== undefined) this.sigma0 = sigma0;
     if (sigma_0 !== undefined) this.sigma0 = sigma_0;

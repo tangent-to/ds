@@ -1,15 +1,12 @@
-/**
- * Diagnostic Plots for GLM/GLMM
- *
- * Returns Observable Plot specifications for model diagnostics
- * These can be used directly in Observable notebooks with Plot.plot(spec)
- */
+// Diagnostic plots for a fitted GLM, as descriptions of Observable Plot marks
+// ({ mark: 'dot', data, x, y, ... }).
 
 /**
- * Generate residual vs fitted plot
- * @param {Object} model - Fitted GLM model
- * @param {Object} options - Plot options
- * @returns {Object} Observable Plot specification
+ * Residuals against fitted values of a fitted `stats.GLM`, as an Observable Plot
+ * description (mark descriptors to turn into Plot marks).
+ * @param {Object} model - Fitted `stats.GLM`
+ * @param {Object} [options] - Plot options merged into the specification (width, height, ...)
+ * @returns {Object} `{ marks: [{ mark: 'dot', data, x, y, ... }], x, y, title, ... }`: mark descriptors, not Plot marks; no `show`
  */
 export function residualPlot(model, options = {}) {
   if (!model.fitted) {
@@ -39,10 +36,11 @@ export function residualPlot(model, options = {}) {
 }
 
 /**
- * Generate scale-location plot (sqrt of standardized residuals vs fitted)
- * @param {Object} model - Fitted GLM model
- * @param {Object} options - Plot options
- * @returns {Object} Observable Plot specification
+ * Scale-location plot (sqrt of |standardized residuals| against fitted) of a
+ * fitted `stats.GLM`, as mark descriptors like `residualPlot`'s.
+ * @param {Object} model - Fitted `stats.GLM`
+ * @param {Object} [options] - Plot options merged into the specification
+ * @returns {Object} Plot description, as `residualPlot`'s
  */
 export function scaleLocationPlot(model, options = {}) {
   if (!model.fitted) {
@@ -78,10 +76,10 @@ export function scaleLocationPlot(model, options = {}) {
 }
 
 /**
- * Generate Q-Q plot for normality check
- * @param {Object} model - Fitted GLM model
- * @param {Object} options - Plot options
- * @returns {Object} Observable Plot specification
+ * Normal Q-Q plot of a fitted `stats.GLM`'s residuals, as mark descriptors like `residualPlot`'s.
+ * @param {Object} model - Fitted `stats.GLM`
+ * @param {Object} [options] - Plot options merged into the specification
+ * @returns {Object} Plot description, as `residualPlot`'s
  */
 export function qqPlot(model, options = {}) {
   if (!model.fitted) {
@@ -135,10 +133,11 @@ export function qqPlot(model, options = {}) {
 }
 
 /**
- * Generate residuals vs leverage plot (Cook's distance)
- * @param {Object} model - Fitted GLM model
- * @param {Object} options - Plot options
- * @returns {Object} Observable Plot specification
+ * Residuals against leverage, with Cook's distance, of a fitted `stats.GLM`,
+ * as mark descriptors like `residualPlot`'s.
+ * @param {Object} model - Fitted `stats.GLM`
+ * @param {Object} [options] - Plot options merged into the specification
+ * @returns {Object} Plot description, as `residualPlot`'s
  */
 export function residualsLeveragePlot(model, options = {}) {
   if (!model.fitted) {
@@ -184,10 +183,11 @@ export function residualsLeveragePlot(model, options = {}) {
 }
 
 /**
- * Generate all diagnostic plots in a dashboard
- * @param {Object} model - Fitted GLM model
- * @param {Object} options - Options for individual plots
- * @returns {Array<Object>} Array of Plot specifications
+ * The four diagnostic plots of a fitted `stats.GLM`: residual, Q-Q,
+ * scale-location and residuals-leverage descriptions, in that order.
+ * @param {Object} model - Fitted `stats.GLM`
+ * @param {{width?: number, height?: number}} [options]
+ * @returns {Array<Object>} Four plot descriptions, as `residualPlot`'s
  */
 export function diagnosticDashboard(model, options = {}) {
   return [
@@ -199,12 +199,13 @@ export function diagnosticDashboard(model, options = {}) {
 }
 
 /**
- * Generate effect plot for a specific predictor
- * @param {Object} model - Fitted GLM model
- * @param {string} variable - Variable name
- * @param {Object} data - Original data
- * @param {Object} options - Plot options
- * @returns {Object} Observable Plot specification
+ * Predicted response across one predictor, the others at their means, over
+ * the observed data, as mark descriptors like `residualPlot`'s.
+ * @param {Object} model - Fitted `stats.GLM` (numeric predictors)
+ * @param {string} variable - Predictor name
+ * @param {Array<Object>} data - Rows the model was fitted on
+ * @param {Object} [options] - Plot options merged into the specification
+ * @returns {Object} Plot description, as `residualPlot`'s
  */
 export function effectPlot(model, variable, data, options = {}) {
   if (!model.fitted) {
@@ -266,12 +267,13 @@ export function effectPlot(model, variable, data, options = {}) {
 }
 
 /**
- * Generate partial residual plot (component + residual plot)
- * @param {Object} model - Fitted GLM model
- * @param {string} variable - Variable name
- * @param {Array} X - Original predictor matrix
- * @param {Object} options - Plot options
- * @returns {Object} Observable Plot specification
+ * Partial residual (component + residual) plot of one predictor of a fitted
+ * `stats.GLM`, as mark descriptors like `residualPlot`'s.
+ * @param {Object} model - Fitted `stats.GLM`
+ * @param {string} variable - Predictor name
+ * @param {number[][]} X - Predictor matrix the model was fitted on, columns in the model's order
+ * @param {Object} [options] - Plot options merged into the specification
+ * @returns {Object} Plot description, as `residualPlot`'s
  */
 export function partialResidualPlot(model, variable, X, options = {}) {
   if (!model.fitted) {

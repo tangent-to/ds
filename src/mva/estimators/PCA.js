@@ -32,7 +32,33 @@ const DEFAULT_PARAMS = {
   scaling: 2
 };
 
+/**
+ * Principal component analysis by SVD (eigenvalues on n - 1; `scale`
+ * divides by the population SD).
+ *
+ * Fit a table with `fit({ data, columns })` (an array of row objects or an
+ * Arquero table; rows with a missing value are dropped) or a numeric matrix.
+ * After `fit`, `pca.model` holds `eigenvalues`, `varianceExplained`
+ * (proportions), `scores` (`{ pc1, pc2, ... }` per row), `loadings`
+ * (`{ variable, pc1, ... }` per variable), `means`, `sds`, `components`
+ * (unit eigenvectors) and `featureNames`; pass it to `plot.ordiplot`.
+ *
+ * @example
+ * const pca = new mva.PCA({ scale: true }).fit({ data: rows, columns: ['a', 'b', 'c'] });
+ * pca.model.varianceExplained;  // [0.839, 0.161, 0.0002]
+ * pca.model.scores[0];          // { pc1: -0.447, pc2: 0.641, pc3: 0.026 }
+ * pca.transform({ data: newRows, columns: ['a', 'b', 'c'] }); // [{ pc1, pc2, pc3 }, ...]
+ */
 export class PCA extends Transformer {
+  /**
+   * @param {Object} [params]
+   * @param {boolean} [params.center=true] - Center the columns
+   * @param {boolean} [params.scale=false] - Scale the columns to unit variance (PCA on correlations)
+   * @param {string[]|null} [params.columns=null] - Columns to use, or names for a numeric matrix's columns
+   * @param {boolean} [params.omit_missing=true] - Drop rows with a missing value
+   * @param {1|2} [params.scaling=2] - Biplot scaling as vegan's: 2 scales the loadings by sqrt(eigenvalue)
+   *   (correlation biplot), 1 the scores (distance biplot)
+   */
   constructor(params = {}) {
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
@@ -41,21 +67,12 @@ export class PCA extends Transformer {
   }
 
   /**
-   * Fit PCA on the provided data.
-   *
-   * Accepts either a numeric matrix (`fit(X[, opts])`) or a declarative
-   * `{ data, columns }` object (`fit({ data, columns, center, scale, omit_missing })`).
-   * @param {Array<Array<number>>|Object} X - Data matrix (n samples × p features), or a declarative `{ data, columns }` object
-   * @param {Object} [opts] - Fitting options (used for the numeric-matrix call form)
-   * @param {boolean} [opts.center] - Whether to mean-center the columns
-   * @param {boolean} [opts.scale] - Whether to scale columns to unit variance
-   * @param {Array<string>} [opts.columns] - Column names. For a declarative
-   *   `{ data, columns }` input these select the columns; for a bare numeric
-   *   matrix they NAME them, which is what labels the loadings on a biplot —
-   *   without them the variables come back as `var1`..`varN`. One name per
-   *   column; a mismatched count warns and falls back to the generic names.
-   * @param {boolean} [opts.omit_missing] - Whether to drop rows with missing values
-   * @param {number} [opts.scaling] - Ordination scaling convention
+   * Fit PCA: `fit({ data, columns })` on a table, or `fit(X, opts)` on a numeric
+   * matrix. The constructor's options can also be given here.
+   * @param {number[][]|{data: Array<Object>|Object, columns?: string[], center?: boolean, scale?: boolean,
+   *   omit_missing?: boolean, scaling?: 1|2}} X - Data matrix (n samples × p features), or `{ data, columns }`
+   * @param {{center?: boolean, scale?: boolean, columns?: string[], omit_missing?: boolean, scaling?: 1|2}} [opts] -
+   *   With a matrix; `columns` names its columns (else `var1`..`varN` in the loadings)
    * @returns {this} The fitted estimator (for chaining)
    */
   fit(X, opts = {}) {
@@ -99,10 +116,8 @@ export class PCA extends Transformer {
   }
 
   /**
-   * Transform new data into principal-component scores using the fitted model.
-   *
-   * Accepts numeric arrays or declarative table objects { data, columns }.
-   * @param {Array<Array<number>>|Object} X - Data matrix (n samples × p features), or a declarative `{ data, columns }` object
+   * Scores of new data on the fitted components.
+   * @param {number[][]|Object} X - Data matrix, or `{ data, columns }` (columns default to the fitted ones)
    * @returns {Array<Object>} Score objects, one per row, keyed by component (e.g. `pc1`, `pc2`, ...)
    */
   transform(X) {
@@ -129,7 +144,8 @@ export class PCA extends Transformer {
   }
 
   /**
-   * Helper to expose functional cumulative variance.
+   * Cumulative proportion of variance explained, per component.
+   * @returns {number[]}
    */
   cumulativeVariance() {
     this._ensureFitted('cumulativeVariance');
@@ -137,7 +153,9 @@ export class PCA extends Transformer {
   }
 
   /**
-   * Provide lightweight summary of the fitted model.
+   * The fit in brief.
+   * @returns {Object} `{ nComponents, eigenvalues, varianceExplained, cumulativeVariance, centered, scaled,
+   *   scaling, means, sds }`
    */
   summary() {
     this._ensureFitted('summary');
@@ -159,8 +177,9 @@ export class PCA extends Transformer {
   /**
    * Retrieve site or variable scores with optional scaling.
    *
-   * @param {'sites'|'samples'|'variables'|'loadings'} type
+   * @param {'sites'|'samples'|'variables'|'loadings'} [type='sites']
    * @param {boolean} [scaled=true] - return scaled or raw coordinates
+   * @returns {Array<Object>} `{ pc1, ... }` per row, or `{ variable, pc1, ... }` per variable
    */
   getScores(type = 'sites', scaled = true) {
     this._ensureFitted('getScores');
@@ -180,7 +199,8 @@ export class PCA extends Transformer {
   }
 
   /**
-   * Serialization helper for saving estimator state.
+   * The fitted estimator as a plain object; `PCA.fromJSON` restores it.
+   * @returns {Object}
    */
   toJSON() {
     return {
@@ -193,6 +213,8 @@ export class PCA extends Transformer {
 
   /**
    * Restore PCA instance from JSON produced by toJSON().
+   * @param {Object} [obj]
+   * @returns {PCA}
    */
   static fromJSON(obj = {}) {
     const inst = new PCA(obj.params || {});

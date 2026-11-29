@@ -1,22 +1,14 @@
-/**
- * Periodic Kernel
- * 
- * For modeling periodic/seasonal patterns.
- * k(x1, x2) = variance * exp(-2 * sin²(π * |x1 - x2| / period) / lengthScale²)
- * 
- * Properties:
- * - Captures repeating patterns
- * - period controls the distance between repetitions
- * - lengthScale controls smoothness within each period
- */
-
 import { Kernel } from './base.js';
 
+/**
+ * Periodic kernel for repeating patterns:
+ * `variance * exp(-2 sin²(π ||x1 - x2|| / period) / lengthScale²)`.
+ */
 export class Periodic extends Kernel {
   /**
-   * @param {number} lengthScale - Length scale (default: 1.0)
-   * @param {number} period - Period length (default: 1.0)
-   * @param {number} variance - Signal variance (default: 1.0)
+   * @param {number} [lengthScale=1] - Smoothness within a period
+   * @param {number} [period=1] - Distance between repetitions
+   * @param {number} [variance=1] - Signal variance
    */
   constructor(lengthScale = 1.0, period = 1.0, variance = 1.0) {
     super();
@@ -38,6 +30,7 @@ export class Periodic extends Kernel {
     return this.variance * Math.exp(-2 * sinTerm * sinTerm / (this.lengthScale * this.lengthScale));
   }
 
+  /** @returns {Object} */
   getParams() {
     return {
       lengthScale: this.lengthScale,
@@ -46,6 +39,7 @@ export class Periodic extends Kernel {
     };
   }
 
+  /** @param {{lengthScale?: number, period?: number, variance?: number}} params */
   setParams({ lengthScale, period, variance }) {
     if (lengthScale !== undefined) this.lengthScale = lengthScale;
     if (period !== undefined) this.period = period;

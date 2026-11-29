@@ -1,30 +1,26 @@
-/**
- * Matérn Kernel
- *
- * Supports ν = 0.5, 1.5, 2.5, or Infinity (which reduces to the RBF kernel).
- * These common cases cover most GP applications while keeping the
- * implementation lightweight and dependency-free.
- */
-
 import { Kernel, checkBlocks } from "./base.js";
 
 const SUPPORTED_NU = [0.5, 1.5, 2.5, Infinity];
 
+/**
+ * Matérn kernel with smoothness `nu` of 0.5, 1.5, 2.5 or Infinity (the RBF),
+ * as scikit-learn's `Matern`.
+ *
+ * @example
+ * new Matern(1.0, 2.5)                                              // lengthScale, nu
+ * new Matern({ lengthScale: [1, 1, 3], blocks: [0, 0, 1, 1, 2], nu: 1.5 }) // 5 inputs, 3 length scales
+ */
 export class Matern extends Kernel {
   /**
-   * @param {number|number[]|Object} [lengthScaleOrOpts=1] - a length scale, one
-   *   per input dimension (ARD), or an options object
+   * @param {number|number[]|Object} [lengthScaleOrOpts=1] - A length scale (an array: one per input dimension),
+   *   or options
    * @param {number|number[]} [lengthScaleOrOpts.lengthScale=1]
-   * @param {number} [lengthScaleOrOpts.nu=1.5] - 0.5, 1.5, 2.5 or Infinity
-   * @param {number} [lengthScaleOrOpts.variance=1] - also `amplitude`
-   * @param {number[]} [lengthScaleOrOpts.blocks] - ARD by block: `blocks[i]` is
-   *   the index into `lengthScale` that input dimension i uses, so a group of
-   *   features shares one length scale. Three blocks cost three hyperparameters
-   *   where per-feature ARD on 37 features costs 37, which is what keeps
-   *   marginal-likelihood tuning honest on a few hundred rows.
-   * @param {number[]} [lengthScaleOrOpts.lengthScaleBounds] - `[low, high]`
-   *   honoured by hyperparameter optimization
-   * @param {number[]} [lengthScaleOrOpts.varianceBounds] - likewise
+   * @param {number} [lengthScaleOrOpts.nu=1.5] - 0.5, 1.5, 2.5 or Infinity; others throw
+   * @param {number} [lengthScaleOrOpts.variance=1] - Signal variance (alias `amplitude`)
+   * @param {number[]} [lengthScaleOrOpts.blocks] - `blocks[i]`: the index into `lengthScale` that input i uses,
+   *   so a group of inputs shares one length scale
+   * @param {number[]} [lengthScaleOrOpts.lengthScaleBounds] - `[low, high]` for `optimize`
+   * @param {number[]} [lengthScaleOrOpts.varianceBounds] - `[low, high]` for `optimize`
    * @param {number} [nu=1.5]
    * @param {number} [variance=1]
    */
@@ -109,6 +105,7 @@ export class Matern extends Kernel {
     }
   }
 
+  /** @returns {Object} */
   getParams() {
     const p = { lengthScale: this.lengthScale, nu: this.nu, variance: this.variance };
     if (this.blocks) p.blocks = this.blocks;
@@ -117,6 +114,7 @@ export class Matern extends Kernel {
     return p;
   }
 
+  /** @param {{lengthScale?: number|number[], nu?: number, variance?: number, amplitude?: number}} params */
   setParams({ lengthScale, nu, variance, amplitude }) {
     if (lengthScale !== undefined) this.lengthScale = lengthScale;
     if (nu !== undefined) {

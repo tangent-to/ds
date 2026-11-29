@@ -57,18 +57,24 @@ function buildClusterSummaryDataset(clusters) {
 }
 
 /**
- * Generate silhouette plot configuration displaying per-sample scores.
- * Accepts either precomputed samples or raw data/labels for convenience.
+ * Silhouette plot: a bar per sample and the average per cluster, as a plot
+ * specification; `.show(Plot)` renders it with Observable Plot.
  *
- * @param {Object} options
+ * @param {Object} options - `{ data, labels }`, or precomputed `{ samples }`
  * @param {Array} [options.samples] - Output from ml.silhouette.silhouetteSamples()
  * @param {Array} [options.data] - Data matrix used to compute silhouette scores
  * @param {Array} [options.labels] - Cluster labels for each observation
- * @param {boolean} [options.sorted=true] - Whether to sort samples by silhouette desc
- * @param {number} [options.minSilhouette=-1] - Minimum silhouette value displayed
- * @param {number} [options.maxSilhouette=1] - Maximum silhouette value displayed
- * @param {Object} [options.clusterOptions] - Options for cluster summary inset
- * @returns {Object} Observable Plot-compatible configuration with `.show()`
+ * @param {boolean} [options.sorted=true] - With `data`: sort samples by silhouette, descending
+ * @param {Array} [options.clusters] - Precomputed `ml.silhouette.silhouetteByCluster()`
+ * @param {Object} [layout]
+ * @param {number} [layout.width=720]
+ * @param {number} [layout.height=420]
+ * @param {number} [layout.minSilhouette=-1] - Axis minimum
+ * @param {number} [layout.maxSilhouette=1] - Axis maximum
+ * @param {number} [layout.clusterInsetWidth=160]
+ * @param {number} [layout.clusterInsetHeight=160]
+ * @param {boolean} [layout.showAverageLines=true]
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotSilhouette(
   options = {},

@@ -26,12 +26,23 @@
 
 import { Estimator } from '../core/estimators/estimator.js';
 
+/**
+ * Consensus of several clusterings by evidence accumulation (Fred & Jain 2005).
+ *
+ * Each estimator is fitted to the same data (`fit(X)` or `fit({ data, columns })`,
+ * passed through as given); pairs of rows clustered together by at least a
+ * `threshold` share of them are linked, and the connected groups are the
+ * consensus clusters. After `fit`: `labels`, `coAssocMatrix`, `nClusters`,
+ * `agreementScore`, and `getConsensusStrength()`, `getClusterStrength()`,
+ * `getEstimatorAgreement()`, `summary()`. Example estimators:
+ * `[new ml.KMeans({ k: 3, seed: 1 }), new ml.HCA({ k: 3 })]`.
+ */
 export class ConsensusCluster extends Estimator {
   /**
    * @param {Object} options
-   * @param {Array<Object>} options.estimators - Array of clustering estimators
-   * @param {number} [options.threshold=0.5] - Minimum co-association for same cluster (0-1)
-   * @param {string} [options.linkage='single'] - Linkage for final clustering
+   * @param {Array<Object>} options.estimators - Clustering estimators (each with `labels` after `fit`, or `predict`)
+   * @param {number} [options.threshold=0.5] - Share of estimators (0-1) that must cluster two rows together to link them
+   * @param {string} [options.linkage='single'] - Stored only; the final step is always connected components (single linkage)
    */
   constructor({
     estimators = [],
@@ -280,8 +291,9 @@ export class ConsensusCluster extends Estimator {
   }
 
   /**
-   * Get detailed comparison of input clusterings
-   * Shows how each estimator contributed
+   * Each estimator's agreement with the consensus. `ari` is the plain Rand
+   * index (share of row pairs on which both agree), not the adjusted one.
+   * @returns {Array<{estimator: string, ari: number, nClusters: number, nNoise: number}>}
    */
   getEstimatorAgreement() {
     this._ensureFitted('getEstimatorAgreement');
@@ -336,7 +348,8 @@ export class ConsensusCluster extends Estimator {
   }
 
   /**
-   * Summary statistics
+   * Counts and agreement of the fit.
+   * @returns {Object}
    */
   summary() {
     if (!this.fitted) {
@@ -365,7 +378,8 @@ export class ConsensusCluster extends Estimator {
   }
 
   /**
-   * Serialization (simplified)
+   * Labels and co-association matrix as a plain object (the estimators are not saved).
+   * @returns {Object}
    */
   toJSON() {
     return {

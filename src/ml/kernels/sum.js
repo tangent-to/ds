@@ -1,17 +1,16 @@
-/**
- * Sum Kernel
- *
- * Combines multiple kernels by summing their covariance values. Enables
- * additive compositions such as RBF + RationalQuadratic, or adding a
- * ConstantKernel to raise the baseline variance.
- */
-
 import { Kernel } from "./base.js";
 
+/**
+ * Sum of kernels, such as `RBF` + `WhiteKernel` (learned noise) or `Matern` +
+ * `DotProduct` (trend).
+ *
+ * @example
+ * new SumKernel({ kernels: [new RBF(1, 1), new WhiteKernel(0.1)] })
+ */
 export class SumKernel extends Kernel {
   /**
    * @param {Object} opts
-   * @param {Kernel[]} opts.kernels - Array of kernel instances to sum
+   * @param {Kernel[]} opts.kernels - Kernel instances, at least one
    */
   constructor(opts = {}) {
     super();
@@ -31,13 +30,16 @@ export class SumKernel extends Kernel {
     return this.kernels.reduce((sum, kernel) => sum + kernel.compute(x1, x2), 0);
   }
 
+  // Sum the children's covariance matrices rather than their pointwise
+  // `compute()` values: a WhiteKernel must know whether the matrix being built
+  // is K(X, X) or a cross-covariance K(X1, X2), which only `call()` can tell
+  // it. Delegating per element would silently drop the noise term (or, worse,
+  // leak it into the train/test block).
   /**
-   * Sum the children's covariance MATRICES rather than their pointwise
-   * `compute()` values. Identical numbers for kernels that are plain functions
-   * of the input values, but a WhiteKernel is not one: it must know whether the
-   * matrix being built is K(X, X) or a cross-covariance K(X1, X2), which only
-   * `call()` can tell it. Delegating per element would silently drop the noise
-   * term (or, worse, leak it into the train/test block).
+   * The summed covariance matrix, `K(X1, X1)` when `X2` is omitted.
+   * @param {number[][]} X1
+   * @param {number[][]|null} [X2]
+   * @returns {import('../../core/matrix.js').Matrix}
    */
   call(X1, X2 = null) {
     const first = this.kernels[0].call(X1, X2);
@@ -52,6 +54,7 @@ export class SumKernel extends Kernel {
     return first;
   }
 
+  /** @returns {{kernels: Array<{type: string, params: Object}>}} */
   getParams() {
     return {
       kernels: this.kernels.map((kernel) => ({
@@ -61,6 +64,7 @@ export class SumKernel extends Kernel {
     };
   }
 
+  /** Throws if given `kernels`: the children cannot be replaced. @param {Object} params */
   setParams({ kernels }) {
     if (kernels) {
       throw new Error("SumKernel.setParams() does not support replacing child kernels");

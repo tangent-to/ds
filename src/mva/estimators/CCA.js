@@ -7,20 +7,32 @@
 import { Transformer } from '../../core/estimators/estimator.js';
 import * as ccaFn from '../cca.js';
 
+/**
+ * Canonical correlation analysis (not vegan's correspondence analysis): pairs
+ * of variates of two variable sets X and Y with maximal correlation.
+ *
+ * Fit a table with `fit({ data, X: ['a', 'b'], Y: ['c', 'd'] })` (rows with a
+ * missing value dropped) or matrices with `fit(X, Y)`. After `fit`,
+ * `cca.model` holds `correlations` (one per pair), `xWeights`, `yWeights`,
+ * `xScores` and `yScores` (`{ cca1, cca2, ... }` per row).
+ */
 export class CCA extends Transformer {
+  /**
+   * @param {Object} [params]
+   * @param {boolean} [params.center=true] - Center the columns
+   * @param {boolean} [params.scale=false] - Scale the columns to unit variance
+   */
   constructor(params = {}) {
     super(params);
     this.model = null;
   }
 
   /**
-   * Fit the CCA model on paired data sets X and Y.
-   *
-   * Accepts a positional numeric call (`fit(X, Y[, opts])`) or a declarative
-   * `{ data, X, Y }` object (`fit({ data, X, Y, columnsX, columnsY })`).
-   * @param {Array<Array<number>>|Object} X - First data matrix (n samples × p features), or a declarative `{ data, X, Y }` object
-   * @param {Array<Array<number>>} [Y] - Second data matrix (n samples × q features), for the positional call form
-   * @param {Object} [opts] - Fitting options (used for the positional call form)
+   * Fit CCA: `fit({ data, X: columns, Y: columns })` on a table, or `fit(X, Y, opts)` on matrices.
+   * @param {number[][]|{data: Array<Object>|Object, X: string[], Y: string[], omit_missing?: boolean, center?: boolean,
+   *   scale?: boolean}} X - First data matrix (n samples × p features), or `{ data, X, Y }`
+   * @param {number[][]|null} [Y] - Second data matrix (n samples × q features), with a first matrix
+   * @param {{center?: boolean, scale?: boolean, columnsX?: string[], columnsY?: string[]}} [opts] - With matrices
    * @returns {this} The fitted estimator (for chaining)
    */
   fit(X, Y = null, opts = {}) {
@@ -46,7 +58,7 @@ export class CCA extends Transformer {
 
   /**
    * Project new X data onto the fitted X canonical variates.
-   * @param {Array<Array<number>>|Object} X - X data matrix (n samples × p features), or a declarative `{ data, columns }` object
+   * @param {number[][]|Object} X - X data matrix, or `{ data, columns }` (columns default to the fitted X ones)
    * @param {Object} [opts] - Transform options
    * @returns {Array<Object>} Canonical score objects, one per row (keyed `cca1`, `cca2`, ...)
    */
@@ -59,7 +71,7 @@ export class CCA extends Transformer {
 
   /**
    * Project new Y data onto the fitted Y canonical variates.
-   * @param {Array<Array<number>>|Object} Y - Y data matrix (n samples × q features), or a declarative `{ data, columns }` object
+   * @param {number[][]|Object} Y - Y data matrix, or `{ data, columns }` (columns default to the fitted Y ones)
    * @param {Object} [opts] - Transform options
    * @returns {Array<Object>} Canonical score objects, one per row (keyed `cca1`, `cca2`, ...)
    */
@@ -72,10 +84,10 @@ export class CCA extends Transformer {
 
   /**
    * Project new X and Y data onto their fitted canonical variates.
-   * @param {Array<Array<number>>|Object} X - X data matrix (n samples × p features), or a declarative `{ data, columns }` object
-   * @param {Array<Array<number>>|Object} Y - Y data matrix (n samples × q features), or a declarative `{ data, columns }` object
+   * @param {number[][]|Object} X - X data matrix, or `{ data, columns }`
+   * @param {number[][]|Object} Y - Y data matrix, or `{ data, columns }`
    * @param {Object} [opts] - Transform options
-   * @returns {Object} Object with `xScores` and `yScores` arrays of canonical score objects
+   * @returns {{xScores: Array<Object>, yScores: Array<Object>}}
    */
   transform(X, Y, opts = {}) {
     if (!this.fitted || !this.model) {
@@ -84,6 +96,10 @@ export class CCA extends Transformer {
     return ccaFn.transform(this.model, X, Y, opts);
   }
 
+  /**
+   * The fit in brief.
+   * @returns {Object} `{ nSamples, nComponents, correlations }`
+   */
   summary() {
     if (!this.fitted || !this.model) {
       throw new Error('CCA: estimator not fitted. Call fit() before summary().');
@@ -95,6 +111,10 @@ export class CCA extends Transformer {
     };
   }
 
+  /**
+   * The fitted estimator as a plain object; `CCA.fromJSON` restores it.
+   * @returns {Object}
+   */
   toJSON() {
     return {
       __class__: 'CCA',
@@ -104,6 +124,11 @@ export class CCA extends Transformer {
     };
   }
 
+  /**
+   * Restore an instance from JSON produced by toJSON().
+   * @param {Object} [obj]
+   * @returns {CCA}
+   */
   static fromJSON(obj = {}) {
     const inst = new CCA(obj.params || {});
     if (obj.model) {

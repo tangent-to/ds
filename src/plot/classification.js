@@ -1,16 +1,12 @@
 import { attachShow } from './show.js';
 
 /**
- * Classification visualization utilities
- * ROC curves, confusion matrices, precision-recall curves
- */
-
-/**
- * Generate ROC curve plot configuration
+ * ROC curve of a binary classifier, with its AUC, as a plot specification;
+ * `.show(Plot)` renders it with Observable Plot.
  * @param {Array<number>} yTrue - True binary labels (0 or 1)
  * @param {Array<number>} yProb - Predicted probabilities for positive class
- * @param {Object} options - {width, height, showDiagonal}
- * @returns {Object} Plot configuration with ROC curve data and AUC
+ * @param {{width?: number, height?: number, showDiagonal?: boolean}} [options] - Defaults 500, 500, true
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotROC(yTrue, yProb, {
   width = 500,
@@ -116,11 +112,12 @@ function computeROC(yTrue, yProb) {
 }
 
 /**
- * Generate precision-recall curve plot configuration
+ * Precision-recall curve of a binary classifier, with its average precision,
+ * as a plot specification; `.show(Plot)` renders it.
  * @param {Array<number>} yTrue - True binary labels (0 or 1)
  * @param {Array<number>} yProb - Predicted probabilities for positive class
- * @param {Object} options - {width, height, showBaseline}
- * @returns {Object} Plot configuration with precision-recall curve and average precision
+ * @param {{width?: number, height?: number, showBaseline?: boolean}} [options] - Defaults 500, 500, true
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotPrecisionRecall(yTrue, yProb, {
   width = 500,
@@ -221,11 +218,12 @@ function computePrecisionRecall(yTrue, yProb) {
 }
 
 /**
- * Generate confusion matrix plot configuration
+ * Confusion matrix heatmap, as a plot specification; `.show(Plot)` renders it.
  * @param {Array} yTrue - True labels
  * @param {Array} yPred - Predicted labels
- * @param {Object} options - {width, height, normalize, labels}
- * @returns {Object} Plot configuration with confusion matrix
+ * @param {{width?: number, height?: number, normalize?: boolean, labels?: Array|null}} [options] - Defaults 500,
+ *   500, false (counts; true: proportions per true class); `labels` renames the sorted classes
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotConfusionMatrix(yTrue, yPred, {
   width = 500,
@@ -327,12 +325,12 @@ function computeConfusionMatrix(yTrue, yPred) {
 }
 
 /**
- * Generate calibration curve plot configuration
- * Shows how well predicted probabilities match actual frequencies
+ * Calibration curve: mean predicted probability against observed frequency
+ * per bin, as a plot specification; `.show(Plot)` renders it.
  * @param {Array<number>} yTrue - True binary labels (0 or 1)
  * @param {Array<number>} yProb - Predicted probabilities
- * @param {Object} options - {width, height, nBins}
- * @returns {Object} Plot configuration with calibration curve
+ * @param {{width?: number, height?: number, nBins?: number}} [options] - Defaults 500, 500, 10
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotCalibration(yTrue, yProb, {
   width = 500,

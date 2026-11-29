@@ -31,9 +31,9 @@ failed JSR half can be re-run without a version collision.
 
 ## Notes
 
-- Version lives in exactly two files, kept in lockstep: `package.json` (source of
-  truth) and `deno.json` (synced by `scripts/sync-version.mjs`). There is no
-  `jsr.json`; `deno publish` reads `deno.json`.
+- Version lives in three files, kept in lockstep: `package.json` (source of
+  truth), `deno.json` and `src/version.js` (both written by
+  `scripts/sync-version.mjs`). There is no `jsr.json`; `deno publish` reads `deno.json`.
 - To dry-run JSR locally: `npm run jsr:publish:dry-run`.
 - The docs site is not part of a release: run the `Deploy Site` workflow
   (`.github/workflows/deploy-site.yml`) by hand.

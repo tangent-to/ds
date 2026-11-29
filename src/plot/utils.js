@@ -3,11 +3,6 @@ import { attachShow } from './show.js';
 import { normalize } from '../core/table.js';
 
 /**
- * Visualization utilities for model interpretation
- * Returns Observable Plot configuration objects
- */
-
-/**
  * Normalize a colorBy (or labels) specification into a plain array of
  * per-observation values.
  *
@@ -88,10 +83,10 @@ function alignToKeptRows(values, result) {
 }
 
 /**
- * Generate feature importance bar plot configuration
- * @param {Array<Object>} importances - Feature importance array
- * @param {Object} options - {width, height, topN}
- * @returns {Object} Plot configuration
+ * Bar plot of feature importances, as a plot specification; `.show(Plot)` renders it.
+ * @param {Array<Object>} importances - `ml.interpret.featureImportance()` or `coefficientImportance()`, sorted
+ * @param {{width?: number, height?: number, topN?: number}} [options] - Defaults 640, 400, 10
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotFeatureImportance(importances, { 
   width = 640, 
@@ -131,10 +126,10 @@ export function plotFeatureImportance(importances, {
 }
 
 /**
- * Generate partial dependence plot configuration
- * @param {Object} pdResult - Result from partialDependence()
- * @param {Object} options - {width, height, featureName}
- * @returns {Object} Plot configuration
+ * Partial dependence curve, as a plot specification; `.show(Plot)` renders it.
+ * @param {Object} pdResult - `ml.interpret.partialDependence()`'s result
+ * @param {{width?: number, height?: number, featureName?: string|null}} [options] - Defaults 640, 400, the feature
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotPartialDependence(pdResult, { 
   width = 640, 
@@ -181,10 +176,10 @@ export function plotPartialDependence(pdResult, {
 }
 
 /**
- * Generate correlation matrix heatmap configuration
- * @param {Object} corrResult - Result from correlationMatrix()
- * @param {Object} options - {width, height}
- * @returns {Object} Plot configuration
+ * Correlation matrix heatmap, as a plot specification; `.show(Plot)` renders it.
+ * @param {Object} corrResult - `ml.interpret.correlationMatrix()`'s result
+ * @param {{width?: number, height?: number}} [options] - Defaults 640, 600
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotCorrelationMatrix(corrResult, { 
   width = 640, 
@@ -241,10 +236,10 @@ export function plotCorrelationMatrix(corrResult, {
 }
 
 /**
- * Generate residual plot configuration
- * @param {Object} residualData - Result from residualPlotData()
- * @param {Object} options - {width, height, standardized}
- * @returns {Object} Plot configuration
+ * Residuals against fitted values, as a plot specification; `.show(Plot)` renders it.
+ * @param {Object} residualData - `ml.interpret.residualPlotData()`'s result
+ * @param {{width?: number, height?: number, standardized?: boolean}} [options] - Defaults 640, 400, false
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotResiduals(residualData, { 
   width = 640, 
@@ -291,10 +286,10 @@ export function plotResiduals(residualData, {
 }
 
 /**
- * Generate Q-Q plot configuration for normality check
- * @param {Object} residualData - Result from residualPlotData()
- * @param {Object} options - {width, height}
- * @returns {Object} Plot configuration
+ * Normal Q-Q plot of standardized residuals, as a plot specification; `.show(Plot)` renders it.
+ * @param {Object} residualData - `ml.interpret.residualPlotData()`'s result
+ * @param {{width?: number, height?: number}} [options] - Defaults 400, 400
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotQQ(residualData, { 
   width = 400, 
@@ -361,10 +356,11 @@ export function plotQQ(residualData, {
 }
 
 /**
- * Generate learning curve plot configuration
- * @param {Object} lcResult - Result from learningCurve()
- * @param {Object} options - {width, height}
- * @returns {Object} Plot configuration
+ * Learning curve: train and test scores against training size, as a plot
+ * specification; `.show(Plot)` renders it.
+ * @param {Object} lcResult - `ml.interpret.learningCurve()`'s result
+ * @param {{width?: number, height?: number}} [options] - Defaults 640, 400
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function plotLearningCurve(lcResult, { 
   width = 640, 

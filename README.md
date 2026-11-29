@@ -21,6 +21,9 @@ npm install @tangent.to/ds
 deno add jsr:@tangent/ds
 ```
 
+Types ship with the package. In a notebook, `await ds.help('GLM')` returns an
+export's documentation; `llms-full.txt` in the package holds all of it.
+
 ## Quick start
 
 ```javascript

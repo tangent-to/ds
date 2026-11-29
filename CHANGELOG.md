@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Type definitions, generated from the JSDoc.
+- `help(name)` returns an export's documentation, for notebooks and coding
+  assistants; `llms.txt` and `llms-full.txt` ship with the package.
 - **Factors in formulas, as R's `model.matrix`**: string and boolean columns,
   `factor(x)` and `C(x)` take treatment contrasts (levels in code-point
   order, R's under `LC_COLLATE=C`), full dummies after `0 +` or `- 1`, and

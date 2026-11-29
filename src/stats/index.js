@@ -77,26 +77,49 @@ const tukeyHSD = TukeyHSD;
 
 // Alias functional tests for camelCase export (1:1 aliases; @ignore as above).
 /**
- * Paired-sample t-test (functional alias of the exported `pairedTTest`).
+ * Paired-sample t-test: the same function as `hypothesis.pairedTTest`, documented there.
  * @ignore
  */
 const pairedTTest = pairedTTestFn;
 /**
- * Mann-Whitney U rank-sum test (functional alias).
+ * Mann-Whitney U rank-sum test: the same function as `hypothesis.mannWhitneyU`, documented there.
  * @ignore
  */
 const mannWhitneyU = mannWhitneyUFn;
 /**
- * Kruskal-Wallis one-way test on ranks (functional alias).
+ * Kruskal-Wallis test on ranks: the same function as `hypothesis.kruskalWallis`, documented there.
  * @ignore
  */
 const kruskalWallis = kruskalWallisFn;
 
 /**
- * Functional hypothesis-test helpers grouped under a single namespace for
- * direct (non-estimator) usage. Each property is the functional form of the
- * corresponding test (`oneSampleTTest`, `twoSampleTTest`, `pairedTTest`,
- * `chiSquareTest`, `oneWayAnova`, `tukeyHSD`, `mannWhitneyU`, `kruskalWallis`).
+ * Hypothesis tests as plain functions, each returning its result object
+ * (the estimator classes, such as `OneSampleTTest`, wrap them).
+ *
+ * `alternative` is `'two-sided'` (default), `'less'` or `'greater'`. Results:
+ * one-sample and paired t `{ statistic, pValue, df, mean, se, alternative }`
+ * (paired: on sample1 - sample2); two-sample t, pooled variances
+ * `{ statistic, pValue, df, mean1, mean2, pooledSE, alternative }`;
+ * chi-square goodness of fit and Kruskal-Wallis `{ statistic, pValue, df }`;
+ * ANOVA `{ statistic, pValue, dfBetween, dfWithin, MSbetween, MSwithin }`;
+ * Mann-Whitney (normal approximation) `{ statistic, pValue, alternative, U1,
+ * U2 }`; Tukey HSD (groups as an array or an object of named groups)
+ * `{ comparisons: [{ groups, groupLabels, diff, lowerCI, upperCI, pValue,
+ * significant }], groupMeans, groupNames, MSwithin, dfWithin, alpha }`.
+ *
+ * @example
+ * stats.hypothesis.twoSampleTTest([1, 2, 3], [4, 5, 7]).pValue; // 0.0341
+ *
+ * @type {{
+ *   oneSampleTTest: (sample: number[], options?: {mu?: number, alternative?: string}) => Object,
+ *   twoSampleTTest: (sample1: number[], sample2: number[], options?: {alternative?: string}) => Object,
+ *   pairedTTest: (sample1: number[], sample2: number[], options?: {mu?: number, alternative?: string}) => Object,
+ *   chiSquareTest: (observed: number[], expected: number[]) => Object,
+ *   oneWayAnova: (groups: number[][]) => Object,
+ *   tukeyHSD: (groups: number[][]|Record<string, number[]>, options?: {alpha?: number}) => Object,
+ *   mannWhitneyU: (sample1: number[], sample2: number[], options?: {alternative?: string}) => Object,
+ *   kruskalWallis: (groups: number[][]) => Object,
+ * }}
  */
 const hypothesis = {
   oneSampleTTest: oneSampleTTestFn,

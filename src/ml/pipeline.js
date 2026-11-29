@@ -22,14 +22,21 @@ function isTableDescriptor(input) {
 }
 
 /**
- * Pipeline class for chaining transformers and estimators
+ * Chain of transformers ending in an estimator: `fit` fits and transforms
+ * through each step in turn, `predict` transforms and predicts with the last.
+ *
+ * @example
+ * const pipe = new ml.Pipeline([new ml.preprocessing.StandardScaler(), new stats.GLM()], { columns: ['x1', 'x2'] });
+ * pipe.fit(rows, rows.map((r) => r.y));   // rows: [{ x1, x2, y }, ...]
+ * pipe.predict(newRows);
+ * const restored = ml.Pipeline.load(pipe.save());   // save(): a JSON string
  */
 export class Pipeline extends Estimator {
   /**
-   * Create a pipeline
-   * @param {Array<Object>} steps - Array of transformers/estimators
+   * @param {Array<Object>} steps - Objects with `fit`, then `transform` (all but the last) or `predict` (the last)
    * @param {Object} [options]
-   * @param {string[]} [options.columns] - Ordered numeric features for named input rows
+   * @param {string[]|null} [options.columns=null] - Feature order: `fit`, `transform` and `predict` then take row
+   *   objects (any field order; a missing feature throws)
    */
   constructor(steps, { columns = null } = {}) {
     if (!Array.isArray(steps) || steps.length === 0) {
@@ -54,10 +61,10 @@ export class Pipeline extends Estimator {
   }
 
   /**
-   * Fit all steps
-   * @param {Array} X - Feature matrix, or named rows when columns are configured
-   * @param {Array} y - Target values (optional)
-   * @returns {Pipeline} this
+   * Fit every step, each on the output of the previous one.
+   * @param {Array<any>} X - Feature matrix, or row objects with `columns`
+   * @param {Array<any>|null} [y]
+   * @returns {this}
    */
   fit(X, y = null) {
     let XTransformed = this._prepareFeatures(X);
@@ -89,9 +96,9 @@ export class Pipeline extends Estimator {
   }
 
   /**
-   * Transform data through all steps
-   * @param {Array} X - Feature matrix, or named rows when columns are configured
-   * @returns {Array} Transformed data
+   * Run `X` through every step's `transform`.
+   * @param {Array<any>} X - Feature matrix, or row objects with `columns`
+   * @returns {Array<any>}
    */
   transform(X) {
     this._ensureFitted('transform');
@@ -108,10 +115,10 @@ export class Pipeline extends Estimator {
   }
 
   /**
-   * Fit and transform in one step
-   * @param {Array} X - Feature matrix, or named rows when columns are configured
-   * @param {Array} y - Target values (optional)
-   * @returns {Array} Transformed data
+   * `fit`, then `transform`.
+   * @param {Array<any>} X
+   * @param {Array<any>|null} [y]
+   * @returns {Array<any>}
    */
   fitTransform(X, y = null) {
     this.fit(X, y);
@@ -119,9 +126,9 @@ export class Pipeline extends Estimator {
   }
 
   /**
-   * Predict using final estimator
-   * @param {Array} X - Feature matrix
-   * @returns {Array} Predictions
+   * Transform `X` through the steps and predict with the last.
+   * @param {Array<any>} X - Feature matrix, or row objects with `columns`
+   * @returns {Array<any>}
    */
   predict(X) {
     this._ensureFitted('predict');
@@ -154,8 +161,9 @@ export class Pipeline extends Estimator {
   }
 
   /**
-   * Export a fitted pipeline with the feature order needed at prediction time.
-   * Supports StandardScaler, GLM and MLPRegressor steps.
+   * The fitted pipeline and its feature order as a plain object (`save()` gives
+   * it as a JSON string); StandardScaler, GLM and MLPRegressor steps only.
+   * @returns {Object}
    */
   toJSON() {
     this._ensureFitted('toJSON');
@@ -172,7 +180,11 @@ export class Pipeline extends Estimator {
     };
   }
 
-  /** Restore a fitted pipeline from its JSON representation. */
+  /**
+   * A fitted pipeline from `toJSON()`'s object (`Pipeline.load(string)` reads `save()`'s string).
+   * @param {Object} json
+   * @returns {Pipeline}
+   */
   static fromJSON(json) {
     if (json?.format !== 'ds/pipeline/1' || !Array.isArray(json.steps)) {
       throw new Error('Invalid pipeline format');
@@ -193,21 +205,26 @@ export class Pipeline extends Estimator {
 }
 
 /**
- * Simple GridSearchCV for hyperparameter tuning
+ * Grid search as an estimator: cross-validates `estimatorFn(params)` for each
+ * combination of `paramGrid` on the same unshuffled k folds, then refits the
+ * best (highest mean score) on all the data. After `fit`: `bestParams`,
+ * `bestScore`, `bestEstimator`, `cvResults` (`[{ params, meanScore, scores }]`),
+ * `getResults()` (sorted), `predict()`. See also `ml.tuning.GridSearchCV`.
+ *
+ * @example
+ * const search = new ml.GridSearchCV((p) => new ml.KNNRegressor(p), { k: [1, 3, 5] }, ml.metrics.r2, 5);
+ * search.fit(X, y);
+ * search.bestParams;   // e.g. { k: 3 }
  */
 export class GridSearchCV extends Estimator {
   /**
-   * Create grid search
-   * @param {Function} estimatorFn - Function that creates estimator: (params) => estimator
-   * @param {Object} paramGrid - Grid of parameters: {param1: [val1, val2], ...}
-   * @param {Function} scoreFn - Scoring function: (yTrue, yPred) => score
-   * @param {number|Array<Object>} cv - Number of cross-validation folds, or the folds
+   * @param {(params: Object) => any} estimatorFn - Builds an unfitted estimator from one combination
+   * @param {Object<string, any[]>} paramGrid - `{ name: [values] }`
+   * @param {(yTrue: any[], yPred: any[]) => number} scoreFn - Higher is better (e.g. `ml.metrics.r2`)
+   * @param {number|Array<{trainIndices: number[], testIndices: number[]}>} [cv=5] - Number of folds, or the folds
    * @param {Object} [options]
-   * @param {number|'auto'} [options.workers=1] - With an integer above 1 or
-   *   'auto', `fit` returns a Promise of `this` and the folds' nn-backed fits
-   *   (MLPRegressor, also in a Pipeline) run in parallel through `nn.fitMany`
-   *   (nn 0.2 or later; with an older nn, one after another here), each bit for
-   *   bit the sequential fit. Other estimators fit in this thread as before.
+   * @param {number|'auto'} [options.workers=1] - Above 1 or 'auto': `fit` returns a Promise of `this`, and
+   *   MLPRegressor fold fits (also in a Pipeline) run in workers through `nn.fitMany`, as the sequential fits
    */
   constructor(estimatorFn, paramGrid, scoreFn, cv = 5, { workers } = {}) {
     super({ cv });
@@ -249,10 +266,10 @@ export class GridSearchCV extends Estimator {
   }
 
   /**
-   * Perform grid search with cross-validation
-   * @param {Array} X - Feature matrix
-   * @param {Array} y - Target values
-   * @returns {GridSearchCV} this
+   * Run the search.
+   * @param {any[][]|{data: Array<Object>, X: string[], y: string}} X - Feature matrix, or a table
+   * @param {any[]} [y]
+   * @returns {this|Promise<this>} A Promise with `workers`
    */
   fit(X, y) {
     let dataX = X;
@@ -342,9 +359,9 @@ export class GridSearchCV extends Estimator {
   }
 
   /**
-   * Predict using best estimator
-   * @param {Array} X - Feature matrix
-   * @returns {Array} Predictions
+   * Predict with the refit best estimator.
+   * @param {any} X
+   * @returns {Array<any>}
    */
   predict(X) {
     this._ensureFitted('predict');
@@ -352,8 +369,8 @@ export class GridSearchCV extends Estimator {
   }
 
   /**
-   * Get results sorted by score
-   * @returns {Array<Object>} Results
+   * Every combination's `{ params, meanScore, scores }`, best first.
+   * @returns {Array<{params: Object, meanScore: number, scores: number[]}>}
    */
   getResults() {
     return [...this.cvResults].sort((a, b) => b.meanScore - a.meanScore);

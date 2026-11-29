@@ -15,12 +15,21 @@
 
 import { Estimator } from '../core/estimators/estimator.js';
 
+/**
+ * Ensemble of named estimators fitted on the same data, their predictions combined per row.
+ *
+ * `fit(X, y)` fits every branch; `predict(X)` combines their predictions;
+ * `predictAll(X)` returns them by branch name, `agreementScore(X)` and
+ * `confidence(X)` measure how much the branches agree. The vote combiners
+ * return numbers: they suit numeric labels.
+ */
 export class BranchPipeline extends Estimator {
   /**
-   * @param {Object} options
-   * @param {Object<string, Object>} options.branches - Named branches (estimators or pipelines)
-   * @param {string|Function} options.combiner - How to combine results: 'vote', 'average', 'max', or custom function
-   * @param {Array<number>} options.weights - Optional weights for each branch (for weighted voting)
+   * @param {Object} [options]
+   * @param {Object<string, Object>} [options.branches={}] - Named branches (estimators or pipelines)
+   * @param {'vote'|'weighted_vote'|'average'|'max'|'min'|Function} [options.combiner='vote'] - How to combine
+   *   per row; a function receives `[{ name, predictions }]` and returns the combined array
+   * @param {Array<number>|null} [options.weights=null] - One weight per branch, for `'weighted_vote'`
    */
   constructor({ branches = {}, combiner = 'vote', weights = null } = {}) {
     super({ combiner, weights });
@@ -308,7 +317,8 @@ export class BranchPipeline extends Estimator {
   }
 
   /**
-   * Serialization
+   * Combiner, weights and branch names as a plain object (the branches are not saved).
+   * @returns {Object}
    */
   toJSON() {
     // Note: This is a simplified version

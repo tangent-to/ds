@@ -45,28 +45,66 @@ function isMissingValue(v) {
   return v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v));
 }
 
+/**
+ * Generalized linear model, with optional random effects, fitted as R's
+ * `glm()`, lme4's `lmer()`/`glmer()` or `nnet::multinom()`.
+ *
+ * Data: `fit(X, y)` with numeric arrays, or a table (an array of row objects,
+ * or an Arquero table) with an R formula, `fit('y ~ x1 + x2', rows)`, or with
+ * column names, `fit({ X: ['x1', 'x2'], y: 'y', data: rows })`.
+ *
+ * Formulas: `+`, `:`, `*`, `0 +` or `- 1`, `log(x)`, `I(x^2)`, `poly(x, 3)`.
+ * String and boolean columns, `factor(x)` and `C(x)` are factors coded as R's
+ * `model.matrix` (treatment contrasts, first level in code-point order as
+ * reference; columns named as R's, `speciesGentoo`). Random effects in lme4
+ * syntax: `(1 | g)`, `(x | g)`, `(0 + x | g)`, `(x || g)`, `(1 | a/b)`. Rows
+ * missing a formula variable are dropped, as R's `na.omit`.
+ *
+ * Mixed models: gaussian (identity link) as `lmer` (REML unless
+ * `REML: false`), binomial and poisson as `glmer` (Laplace); other families
+ * are refused.
+ *
+ * After `fit`: `coefficients`, `summary()`, `confint()`, `pvalues()`,
+ * `predict()`, `score()`. The whole fit is `glm._model`: `coefficients`,
+ * `standardErrors`, `logLikelihood`, `aic`, `bic` and `df` (as R's `logLik`,
+ * `AIC`, `BIC`), `deviance`, `nullDeviance`, `dispersion`, `fitted`,
+ * `residuals`, `n`; mixed models: `fixedEffects`, `varianceComponents`
+ * (`{ group, name, variance, sd }`), `ranef` (`{ group, names, levels,
+ * values }`), `sigma`, `REMLcriterion`, `singular`.
+ *
+ * @example
+ * const glm = new stats.GLM({ family: 'binomial' });
+ * glm.fit('male ~ mass', rows);   // rows: [{ male: true, mass: 3750 }, ...]
+ * glm.coefficients;               // [-6.33, 0.00147]: (Intercept), mass
+ * glm.summary();                  // R-style text: estimates, SEs, AIC, BIC
+ * glm.predict({ data: rows });    // P(male), NaN where mass is missing
+ */
 export class GLM extends Estimator {
   /**
-   * @param {Object} params - Model parameters
-   * @param {string} params.family - GLM family (gaussian, binomial, poisson, gamma, inverse_gaussian, negative_binomial)
-   * @param {string} params.link - Link function (default: canonical link for family)
-   * @param {string} params.multiclass - Multiclass strategy: 'ovr' (one-vs-rest), 'multinomial' (softmax), or null (binary/regression)
-   * @param {Object} params.randomEffects - Random effects for array/table fits: {intercept: groups, slopes: {name: {groups, values}}},
-   *   each an independent term. Formulas take lme4's random-effects syntax (intercepts, correlated or uncorrelated
-   *   slopes, nested a/b). Mixed models are fitted as lme4: gaussian (identity link) as lmer, binomial and poisson as
-   *   glmer (Laplace)
-   * @param {boolean} params.intercept - Include intercept term (default: true)
-   * @param {number} params.maxIter - Maximum iterations (default: 100; mixed models: Newton steps of the final optimization)
-   * @param {number} params.tol - Convergence tolerance (default: 1e-8 for GLM; mixed models use their own)
-   * @param {Object} params.regularization - Regularization {alpha, l1_ratio}
-   * @param {string|number} params.dispersion - Dispersion estimation: 'estimate', 'fixed', or numeric
-   * @param {number} params.theta - Theta parameter for negative binomial (default: 1)
-   * @param {boolean} params.REML - Gaussian mixed models: REML (default, as lme4's lmer) or ML (false)
-   * @param {number} params.alpha - Significance level for confidence intervals (default: 0.05 for 95% CIs)
-   * @param {boolean} params.compress - Compress model to save memory (default: false)
-   * @param {boolean} params.keepFittedValues - Keep fitted values and residuals (default: true)
-   * @param {boolean} params.warnOnNoConvergence - Warn if model doesn't converge (default: true)
-   * @param {boolean} params.warnLargeDataset - Warn about large datasets in browser (default: true)
+   * @param {Object} [params]
+   * @param {'gaussian'|'binomial'|'poisson'|'gamma'|'inverse_gaussian'|'negative_binomial'} [params.family='gaussian']
+   * @param {'identity'|'log'|'logit'|'probit'|'inverse'|'inverse_squared'|'sqrt'} [params.link] - Defaults to the
+   *   family's canonical link (identity, logit, log, inverse, inverse_squared, log)
+   * @param {'ovr'|'multinomial'|null} [params.multiclass=null] - Binomial family, response of three or more
+   *   classes: one multinomial logit as `nnet::multinom` (first class the reference), or one-vs-rest models
+   *   (`'ovr'`, column-name fits only)
+   * @param {Object} [params.randomEffects] - Random effects for array fits: `{ intercept: groups, slopes: { name:
+   *   { groups, values } } }`, each an independent term. With a formula, write them in the formula instead
+   * @param {boolean} [params.intercept=true] - Include an intercept
+   * @param {number} [params.maxIter=100] - Maximum IRLS iterations (mixed models: Newton steps of the final optimization)
+   * @param {number} [params.tol] - Convergence tolerance; 1e-8, or 1e-6 with `randomEffects`
+   * @param {{alpha: number, l1_ratio?: number}} [params.regularization] - Ridge penalty `alpha` (intercept not
+   *   penalized); `l1_ratio` must be 0, L1 is not implemented
+   * @param {'estimate'|'fixed'|number} [params.dispersion='estimate'] - Estimated from Pearson residuals (1 for
+   *   binomial and poisson), fixed at 1, or a given value
+   * @param {number} [params.theta=1] - Negative binomial theta
+   * @param {boolean} [params.REML] - Gaussian mixed models: REML (the default, as lmer) or ML (`false`)
+   * @param {number} [params.alpha=0.05] - Significance level of the confidence intervals in `summary` and `confint`
+   * @param {boolean} [params.compress=false] - Shrink the stored fit to save memory
+   * @param {boolean} [params.keepFittedValues=true] - Keep fitted values and residuals
+   * @param {boolean} [params.warnOnNoConvergence=true] - `console.warn` when the fit does not converge
+   * @param {boolean} [params.warnLargeDataset=true] - Column-name fits: `console.warn` for over 10,000 rows in a
+   *   browser, or many predictors
    */
   constructor(params = {}) {
     super(params);
@@ -114,7 +152,9 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Get coefficients (for backward compatibility with lm interface)
+   * Fitted coefficients, intercept first (mixed models: the fixed effects);
+   * multinomial: one row per non-reference class. `null` before `fit`.
+   * @type {any}
    */
   get coefficients() {
     if (!this.fitted) return null;
@@ -122,31 +162,51 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Get intercept flag (for backward compatibility)
+   * Whether the model has an intercept (the `intercept` option).
+   * @type {boolean}
    */
   get intercept() {
     return this.params.intercept;
   }
 
   /**
-   * Fit the GLM or GLMM
+   * Fit the model.
    *
-   * Supports multiple calling conventions:
-   * - fit(X, y)
-   * - fit(X, y, weights, offset)
-   * - fit({ X, y, data })
-   * - fit({ X, y, groups, data }) for mixed models
-   * - fit('y ~ x1 + x2', data) - R-style formula
-   * - fit({ formula: 'y ~ x1 + x2', data }) - formula in object
+   * - `fit('y ~ x1 + x2', data, { weights, offset })`: R formula on a table
+   * - `fit({ formula, data, weights, offset })`: the same
+   * - `fit({ X: ['x1', 'x2'], y: 'y', data, groups, weights, offset })`: column
+   *   names; `groups` is a column of random intercepts; `y` an array of
+   *   columns fits one model per column
+   * - `fit(X, y, weights, offset)`: numeric arrays
    *
-   * In a formula, string and boolean columns (and factor(x), C(x)) are
-   * factors coded as R's model.matrix: treatment contrasts with the first
-   * level (code-point order) as reference, one column per level for the first
-   * factor of 'y ~ 0 + f', interactions named as R's ('speciesGentoo:x').
-   * The levels are kept for predict and toJSON; a new level is an error. A
-   * binomial response of strings is a factor whose first level is failure;
-   * with `multiclass: 'multinomial'`, a response with three or more levels
-   * is fitted as nnet::multinom.
+   * `weights` and `offset` are column names or arrays (binomial weights are
+   * trials). Factor levels are kept for `predict`; a new level there is an
+   * error. A binomial response of strings is a factor whose first level is
+   * failure (0); booleans are false 0, true 1.
+   *
+   * @overload
+   * @param {string} formula - R formula, `'y ~ x1 + x2 + (1 | g)'`
+   * @param {Array<Object>|{objects: () => Array<Object>}} data - Array of row objects, or an Arquero table
+   * @param {{weights?: string|number[], offset?: string|number[]}} [options]
+   * @returns {this}
+   */
+  /**
+   * @overload
+   * @param {{formula?: string, X?: string[], y?: string|string[], data: Array<Object>|{objects: () => Array<Object>},
+   *   groups?: string, weights?: string|number[], offset?: string|number[]}} spec
+   * @returns {this}
+   */
+  /**
+   * @overload
+   * @param {number[][]} X - Predictors, one row per observation (no intercept column)
+   * @param {number[]} y - Response
+   * @param {number[]} [weights]
+   * @param {number[]} [offset]
+   * @returns {this}
+   */
+  /**
+   * @param {...any} args
+   * @returns {this}
    */
   fit(...args) {
     let X, y, weights, offset, _groups, randomEffectsData;
@@ -1083,15 +1143,25 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Predict from the fitted model
+   * Predict for new data: one value per input row, `NaN` where a predictor is
+   * missing (`{ data, naOmit: true }` drops those rows instead).
    *
-   * @param {Array|Object} X - Predictors or table-style object
-   * @param {Object} options - Prediction options
-   * @param {string} options.type - Prediction type: 'link', 'response', 'class' (multiclass), 'proba' (multiclass)
-   * @param {boolean} options.interval - For a single-response fixed-effects GLM, return pointwise Wald confidence intervals for the fitted mean (default: false)
-   * @param {number} options.level - Confidence level, strictly between zero and one (default: 0.95)
-   * @param {boolean} options.allowNewGroups - For GLMM: allow new groups (default: true)
-   * @returns {Array} Predictions
+   * After a formula or column-name fit, pass the table as `{ data }`; after an
+   * array fit, a numeric matrix. A mixed model uses the random effects when
+   * the table has the grouping columns (unknown levels get zero), else
+   * predicts at the population level.
+   *
+   * @param {number[][]|{data: Array<Object>|{objects: () => Array<Object>}, X?: string[], offset?: string|number[],
+   *   naOmit?: boolean}} X
+   * @param {Object} [options]
+   * @param {'response'|'link'|'class'|'proba'} [options.type='response'] - Mean (probability for binomial), linear
+   *   predictor, or for multiclass models the class label (their default) or `{ class: probability }` objects
+   * @param {boolean} [options.interval=false] - Fixed-effects single-response GLM: return `{ fit, lower, upper }`
+   *   Wald intervals for the mean
+   * @param {number} [options.level=0.95] - Confidence level of `interval`
+   * @param {boolean} [options.allowNewGroups=true] - Mixed models: zero random effect for an unknown group, else throw
+   * @param {boolean} [options.random=true] - Mixed models: `false` predicts at the population level
+   * @returns {Array<any>} Numbers, `{ fit, lower, upper }`, class labels or probability objects
    */
   predict(X, options = {}) {
     this._ensureFitted('predict');
@@ -1219,9 +1289,12 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Get model summary (lme4-style for mixed models)
-   * @param {Object} options - Summary options
-   * @param {number} options.alpha - Significance level for CIs (default: from constructor)
+   * The fit as text, laid out as R's `summary()`: coefficients with standard
+   * errors, z values and confidence intervals, deviance, AIC, BIC; mixed
+   * models as lme4's (random-effect variances, REML criterion, logLik).
+   * @param {Object} [options]
+   * @param {number} [options.alpha] - Significance level of the intervals; defaults to the `alpha` option
+   * @returns {string}
    */
   summary(options = {}) {
     this._ensureFitted('summary');
@@ -1240,9 +1313,9 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Compute confidence intervals for coefficients
-   * @param {number} alpha - Significance level (default: 0.05 for 95% CIs)
-   * @returns {Array<Object>} Array of {lower, upper} for each coefficient
+   * Wald confidence intervals of the coefficients (normal quantiles).
+   * @param {number|null} [alpha] - Significance level; defaults to the `alpha` option (0.05)
+   * @returns {Array<{lower: number, upper: number}>} One per coefficient
    */
   confint(alpha = null) {
     this._ensureFitted('confint');
@@ -1260,10 +1333,8 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Compute p-values for coefficients (Wald test)
-   *
-   * Note: For mixed models, p-values are controversial and should be
-   * interpreted with caution. Prefer confidence intervals.
+   * Two-sided Wald (z) p-values of the coefficients; for mixed models,
+   * interpret with caution.
    *
    * @returns {Array<number>} P-values for each coefficient
    */
@@ -1871,7 +1942,11 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Score the model (R² for regression families, accuracy for binomial/multiclass)
+   * R² for the continuous families, accuracy (0.5 threshold) for binomial
+   * and multiclass: `score({ data })` on a table, or `score(yTrue, yPred)`.
+   * @param {any} yTrue - Table `{ data }`, or observed values
+   * @param {any} [yPred] - Predictions, with observed values
+   * @returns {number}
    */
   score(yTrue, yPred) {
     // If called with table-style input
@@ -1937,7 +2012,8 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Serialize to JSON
+   * The fitted model as a plain object, for `JSON.stringify`; `GLM.fromJSON` restores it.
+   * @returns {Object}
    */
   toJSON() {
     return {
@@ -1967,7 +2043,9 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Deserialize from JSON
+   * A GLM from `toJSON()`'s object.
+   * @param {Object} obj
+   * @returns {GLM}
    */
   static fromJSON(obj) {
     const instance = new GLM(obj.params);

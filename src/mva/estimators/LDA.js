@@ -26,9 +26,21 @@ const DEFAULT_PARAMS = {
   scaling: 2,
 };
 
+/**
+ * Linear discriminant analysis, as scikit-learn's SVD solver: discriminant
+ * axes for ordination and nearest-class-mean classification.
+ *
+ * Fit a table with `fit({ X: ['a', 'b'], y: 'species', data })` (rows with a
+ * missing value dropped; string labels are encoded and decoded by `predict`)
+ * or arrays with `fit(X, y)`. After `fit`, `lda.model` holds `scores`
+ * (`{ class, ld1, ld2, ... }` per row), `loadings` (`{ variable, ld1, ... }`),
+ * `eigenvalues`, `classMeans` and `featureNames`; pass it to `plot.ordiplot`.
+ */
 export class LDA extends Classifier {
   /**
-   * @param {Object} params - optional hyperparameters (none required for basic LDA)
+   * @param {Object} [params]
+   * @param {boolean} [params.scale=false] - Scale the features to unit variance
+   * @param {1|2} [params.scaling=2] - Biplot scaling, as `PCA`'s
    */
   constructor(params = {}) {
     const merged = { ...DEFAULT_PARAMS, ...params };
@@ -39,15 +51,11 @@ export class LDA extends Classifier {
   }
 
   /**
-   * Fit the LDA model.
-   *
-   * Supports a positional numeric call (`fit(Xarray, yarray)`) or a declarative
-   * `{ X, y, data }` object (`fit({ X: 'col'|'[cols]', y: 'label', data: tableLike, omit_missing, encoders })`).
-   * @param {Array<Array<number>>|Object} X - Data matrix (n samples × p features), or a declarative `{ data, X, y }` object
+   * Fit LDA: `fit({ X: ['a', 'b'], y: 'label', data })` on a table, or `fit(X, y)` on arrays.
+   * @param {number[][]|{X: string[], y: string, data: Array<Object>|Object, omit_missing?: boolean, scale?: boolean,
+   *   scaling?: 1|2}} X - Data matrix (n samples × p features), or `{ X, y, data }`
    * @param {Array<number>|Array<string>} [y] - Class labels, one per sample (positional call form)
-   * @param {Object} [opts] - Fitting options (used for the positional call form)
-   * @param {boolean} [opts.scale] - Whether to scale columns to unit variance
-   * @param {number} [opts.scaling] - Ordination scaling convention
+   * @param {{scale?: boolean, scaling?: 1|2}} [opts] - The constructor's options, with arrays
    * @returns {this} The fitted estimator (for chaining)
    */
   fit(X, y = null, opts = {}) {
@@ -91,10 +99,9 @@ export class LDA extends Classifier {
   }
 
   /**
-   * Transform input X to discriminant scores (delegates to functional transform).
+   * Project new data on the discriminant axes.
    *
-   * Accepts a numeric array or a declarative object `{ X: cols, data: tableLike }`.
-   * @param {Array<Array<number>>|Object} X - Data matrix (n samples × p features), or a declarative `{ data, X }` object
+   * @param {number[][]} X - Data matrix (n samples × p features), columns in the fitted order
    * @returns {Array<Object>} Discriminant score objects, one per row, keyed by axis (e.g. `ld1`, `ld2`, ...)
    */
   transform(X) {
@@ -110,7 +117,7 @@ export class LDA extends Classifier {
    *
    * Accepts a numeric array or a declarative object `{ X: cols, data: tableLike }`.
    * Returns decoded labels if a label encoder is present, otherwise numeric predictions.
-   * @param {Array<Array<number>>|Object} X - Data matrix (n samples × p features), or a declarative `{ data, X }` object
+   * @param {number[][]|Object} X - Data matrix (n samples × p features), or `{ X: columns, data }`
    * @returns {Array<number>|Array<string>} Predicted class label for each row
    */
   predict(X) {
@@ -125,7 +132,8 @@ export class LDA extends Classifier {
   }
 
   /**
-   * Return a small summary of the fitted model.
+   * The fit in brief; `classes` are the encoded labels.
+   * @returns {Object} `{ classes, nComponents, eigenvalues, scaling }`
    */
   summary() {
     if (!this.fitted || !this.model) {
@@ -143,8 +151,9 @@ export class LDA extends Classifier {
 
   /**
    * Retrieve site or variable scores (scaled or raw).
-   * @param {'sites'|'samples'|'variables'|'loadings'} type
+   * @param {'sites'|'samples'|'variables'|'loadings'} [type='sites']
    * @param {boolean} [scaled=true]
+   * @returns {Array<Object>} `{ class, ld1, ... }` per row, or `{ variable, ld1, ... }` per variable
    */
   getScores(type = 'sites', scaled = true) {
     if (!this.fitted || !this.model) {
@@ -170,7 +179,8 @@ export class LDA extends Classifier {
   }
 
   /**
-   * JSON serialization helper.
+   * The fitted estimator as a plain object; `LDA.fromJSON` restores it.
+   * @returns {Object}
    */
   toJSON() {
     return {
@@ -183,6 +193,8 @@ export class LDA extends Classifier {
 
   /**
    * Restore an instance from JSON produced by toJSON().
+   * @param {Object} [obj]
+   * @returns {LDA}
    */
   static fromJSON(obj = {}) {
     const inst = new LDA(obj.params || {});

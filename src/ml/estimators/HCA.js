@@ -8,7 +8,21 @@ const DEFAULT_PARAMS = {
   k: null  // Optional: number of clusters to cut dendrogram
 };
 
+/**
+ * Agglomerative hierarchical clustering on Euclidean distances.
+ *
+ * Fit on numeric rows, `fit(X)`, or on a table (an array of row objects, or an
+ * Arquero table), `fit({ data, columns })`. After `fit`: `model` (`{ dendrogram,
+ * linkage, n }`, each merge `{ cluster1, cluster2, distance, size }`; pass it to
+ * `plot.plotHCA`), and `labels` when `k` is set. Time grows as n³.
+ */
 export class HCA extends Estimator {
+  /**
+   * @param {Object} [params]
+   * @param {'average'|'single'|'complete'|'ward'} [params.linkage='average']
+   * @param {number|null} [params.k=null] - Cut into `k` clusters after fitting, setting `labels`
+   * @param {boolean} [params.omit_missing=true] - Table fits: drop rows missing a value in `columns`
+   */
   constructor(params = {}) {
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
@@ -21,7 +35,7 @@ export class HCA extends Estimator {
    * Fit the hierarchical clustering model.
    * @param {Array<Array<number>>|Object} X - Feature matrix (n observations × p features), or a declarative options object ({ data, columns/X, ... }).
    * @param {Object} [opts] - Optional fitting overrides.
-   * @param {string} [opts.linkage] - Linkage method (e.g. 'average', 'single', 'complete').
+   * @param {'average'|'single'|'complete'|'ward'} [opts.linkage] - Linkage method.
    * @param {boolean} [opts.omit_missing] - Whether to drop rows with missing values.
    * @param {number} [opts.k] - Optional number of clusters to cut the dendrogram into after fitting.
    * @returns {this} The fitted estimator (for chaining).
@@ -73,16 +87,30 @@ export class HCA extends Estimator {
     return this;
   }
 
+  /**
+   * Flat clusters: the dendrogram cut into `k` clusters.
+   * @param {number} k - Number of clusters, 1 to n
+   * @returns {number[]} Cluster label per row
+   */
   cut(k) {
     this._ensureFitted('cut');
     return hca.cut(this.model, k);
   }
 
+  /**
+   * Flat clusters: the merges up to distance `height`.
+   * @param {number} height - Merge distance threshold
+   * @returns {number[]} Cluster label per row
+   */
   cutHeight(height) {
     this._ensureFitted('cutHeight');
     return hca.cutHeight(this.model, height);
   }
 
+  /**
+   * The fit in one object: `{ linkage, n, merges, maxDistance }`, and `k`, `nClusters` when `k` is set.
+   * @returns {Object}
+   */
   summary() {
     this._ensureFitted('summary');
     const { linkage, n, dendrogram } = this.model;
@@ -106,6 +134,10 @@ export class HCA extends Estimator {
     return summary;
   }
 
+  /**
+   * The fitted model as a plain object; `HCA.fromJSON` restores it.
+   * @returns {Object}
+   */
   toJSON() {
     return {
       __class__: 'HCA',

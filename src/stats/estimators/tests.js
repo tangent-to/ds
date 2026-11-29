@@ -66,7 +66,21 @@ const ONE_SAMPLE_DEFAULTS = {
   omit_missing: true
 };
 
+/**
+ * One-sample t-test of a mean against `mu`, as R's `t.test(x, mu = mu)`.
+ *
+ * Options go to the constructor or to `fit`: `mu` (0), `alternative`
+ * (`'two-sided'`, `'less'`, `'greater'`), `omit_missing` (true). After `fit`,
+ * `test.result` (also `test.summary()`) is `{ statistic, pValue, df, mean, se,
+ * alternative }`.
+ */
 export class OneSampleTTest extends StatisticalTest {
+  /**
+   * Run the test on an array, or on a table column: `fit({ data, column })`.
+   * @param {number[]|Object} sample
+   * @param {{mu?: number, alternative?: 'two-sided'|'less'|'greater', omit_missing?: boolean}} [opts]
+   * @returns {this}
+   */
   fit(sample, opts = {}) {
     let values = sample;
     let options = { ...ONE_SAMPLE_DEFAULTS, ...this.params, ...opts };
@@ -123,7 +137,23 @@ function splitTwoGroups(rows, groupColumn, valueColumn, omitMissing) {
   return Array.from(groups.values());
 }
 
+/**
+ * Two-sample Student t-test with pooled (equal) variances, as R's
+ * `t.test(x, y, var.equal = TRUE)`.
+ *
+ * Options: `alternative` (`'two-sided'`, `'less'`, `'greater'`),
+ * `omit_missing` (true). After `fit`, `test.result` (also `test.summary()`)
+ * is `{ statistic, pValue, df, mean1, mean2, pooledSE, alternative }`.
+ */
 export class TwoSampleTTest extends StatisticalTest {
+  /**
+   * Run the test on two arrays, or on a table with a two-level group column:
+   * `fit({ data, groups: 'g', value: 'y' })` (groups in order of appearance).
+   * @param {number[]|Object} sample1
+   * @param {number[]|null} [sample2]
+   * @param {{alternative?: 'two-sided'|'less'|'greater', omit_missing?: boolean}} [opts]
+   * @returns {this}
+   */
   fit(sample1, sample2 = null, opts = {}) {
     let values1 = sample1;
     let values2 = sample2;
@@ -188,7 +218,19 @@ function splitGroups(rows, groupColumn, valueColumn, omitMissing) {
   return Array.from(groups.values());
 }
 
+/**
+ * One-way ANOVA F test of equal group means.
+ *
+ * After `fit`, `test.result` (also `test.summary()`) is `{ statistic, pValue,
+ * dfBetween, dfWithin, MSbetween, MSwithin }`.
+ */
 export class OneWayAnova extends StatisticalTest {
+  /**
+   * Run the test on an array of groups, or a table: `fit({ data, groups: 'g', value: 'y' })`.
+   * @param {number[][]|Object} groups
+   * @param {{omit_missing?: boolean}} [opts]
+   * @returns {this}
+   */
   fit(groups, opts = {}) {
     let samples = groups;
     let options = { ...ANOVA_DEFAULTS, ...this.params, ...opts };
@@ -220,7 +262,21 @@ const CHI_SQUARE_DEFAULTS = {
   omit_missing: true
 };
 
+/**
+ * Chi-square goodness-of-fit test of observed counts against expected counts.
+ *
+ * After `fit`, `test.result` (also `test.summary()`) is `{ statistic, pValue, df }`
+ * (df = number of categories - 1).
+ */
 export class ChiSquareTest extends StatisticalTest {
+  /**
+   * Run the test on two arrays of counts, or on two columns of a table:
+   * `fit({ data, observed: 'obs', expected: 'exp' })`.
+   * @param {number[]|Object} observed
+   * @param {number[]|null} [expected]
+   * @param {{omit_missing?: boolean}} [opts]
+   * @returns {this}
+   */
   fit(observed, expected = null, opts = {}) {
     let obs = observed;
     let exp = expected;
@@ -270,7 +326,24 @@ const TUKEY_HSD_DEFAULTS = {
   omit_missing: true
 };
 
+/**
+ * Tukey's HSD pairwise comparisons of group means (Tukey-Kramer for unequal
+ * sizes), as R's `TukeyHSD(aov(...))`.
+ *
+ * Options: `alpha` (0.05), `omit_missing` (true). After `fit`, `test.result`
+ * (also `test.summary()`) is `{ comparisons, groupMeans, groupNames, MSwithin,
+ * dfWithin, alpha, numGroups }`, each comparison `{ groups: [i, j],
+ * groupLabels, diff, lowerCI, upperCI, pValue, significant, qStatistic }`.
+ */
 export class TukeyHSD extends StatisticalTest {
+  /**
+   * Run the comparisons on an array of groups, or a table:
+   * `fit({ data, groups: 'g', value: 'y' })` (groups in order of appearance,
+   * labelled `'Group 0'`, `'Group 1'`, ...).
+   * @param {number[][]|Object} groups
+   * @param {{alpha?: number, anovaResult?: Object, omit_missing?: boolean}} [opts]
+   * @returns {this}
+   */
   fit(groups, opts = {}) {
     let samples = groups;
     let options = { ...TUKEY_HSD_DEFAULTS, ...this.params, ...opts };

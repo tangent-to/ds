@@ -50,97 +50,41 @@ import * as rda from '../mva/rda.js';
 import { mean as _mean, std as _std } from '../core/math.js';
 
 /**
- * Create a preprocessing recipe
+ * Create a preprocessing recipe: `new Recipe(spec)`.
  *
- * Factory function to create a new Recipe instance. The recipe defines a sequence
- * of preprocessing operations that will be applied to data.
- *
- * @param {Object} options - Initial data descriptor
- * @param {Array<Object>} options.data - Input data as array of objects
- * @param {Array<string>|string} options.X - Feature column names
- * @param {string} options.y - Target column name
- * @returns {Recipe} A recipe object for chaining preprocessing steps
- *
- * @example
- * const recipe = ds.ml.recipe({
- *   data: penguins,
- *   X: ['bill_length', 'bill_depth', 'flipper_length'],
- *   y: 'species'
- * });
+ * @param {Object} options
+ * @param {Array<Object>} options.data - Row objects
+ * @param {Array<string>|string} options.X - Feature columns
+ * @param {string} [options.y] - Target column
+ * @returns {Recipe}
  */
 export function recipe({ data, X, y }) {
   return new Recipe({ data, X, y });
 }
 
 /**
- * Recipe class for building inspectable preprocessing workflows
+ * Preprocessing steps declared by chaining (impute, encode, scale, filter,
+ * reduce, resample, select, split), run with `prep()` and applied to new data
+ * with `bake()`; every step's output stays inspectable.
  *
- * A Recipe defines a sequence of data preprocessing steps that can be:
- * 1. Defined declaratively through chainable methods
- * 2. Executed with prep() to fit transformers on training data
- * 3. Applied to new data with bake() using fitted transformers
- * 4. Inspected at every step to understand transformations
- *
- * Supported preprocessing operations:
- *
- * Data Cleaning:
- * - parseNumeric(): Convert string columns to numbers
- * - clean(): Remove rows with invalid categorical values
- *
- * Missing Value Imputation:
- * - imputeMean(): Impute with mean values
- * - imputeMedian(): Impute with median values
- * - imputeMode(): Impute with mode (most frequent)
- * - imputeKNN(): Impute using K-Nearest Neighbors
- * - imputeIterative(): Impute using iterative MICE algorithm
- *
- * Outlier Handling:
- * - removeOutliers(): Remove outliers using isolation forest, LOF, or Mahalanobis distance
- * - clipOutliers(): Clip outliers using IQR method
- *
- * Encoding:
- * - oneHot(): One-hot encode categorical columns
- *
- * Scaling:
- * - scale(): Scale numeric columns (standard or minmax)
- *
- * Feature Engineering:
- * - createInteractions(): Create pairwise interaction features
- * - createPolynomial(): Create polynomial features
- * - binContinuous(): Bin continuous variables into discrete categories
- *
- * Dimensionality Reduction:
- * - pca(): Principal Component Analysis
- * - lda(): Linear Discriminant Analysis (supervised)
- * - rda(): Redundancy Analysis (constrained ordination)
- *
- * Sampling:
- * - upsample(): Oversample minority class for imbalanced data
- * - downsample(): Undersample majority class for imbalanced data
- *
- * Feature Selection:
- * - selectByVariance(): Remove low-variance features
- * - selectByCorrelation(): Remove highly correlated features
- *
- * Data Splitting:
- * - split(): Split into train/test sets
+ * `prep()` runs the steps on all the data, then splits: fitted steps (scaling,
+ * imputation, PCA, ...) see the test rows too.
  *
  * @example
- * // Complete workflow
- * const recipe = new Recipe({ data: myData, X: features, y: 'target' })
- *   .parseNumeric(['age', 'price'])
- *   .clean({ category: ['A', 'B', 'C'] })
+ * const r = ml.recipe({ data: rows, X: ['age', 'price', 'category'], y: 'target' })
  *   .oneHot(['category'])
- *   .scale(['age', 'price'], { method: 'standard' })
+ *   .scale(['age', 'price'])
  *   .split({ ratio: 0.7, seed: 42 });
- *
- * const result = recipe.prep();
- * // result.train.data - training data
- * // result.test.data - test data
- * // result.transformers - fitted transformers (scale, oneHot, etc.)
- * // result.steps - intermediate outputs for inspection
+ * const { train, test, transformers, steps } = r.prep(); // train: { data, X, y }
+ * const baked = r.bake(newRows);                         // { data, X, y, steps }
  */
 export class Recipe {
+  /**
+   * @param {Object} spec
+   * @param {Array<Object>} spec.data - Row objects
+   * @param {Array<string>|string} spec.X - Feature columns
+   * @param {string} [spec.y] - Target column
+   */
   constructor({ data, X, y }) {
     this.initialData = data;
     this.X = Array.isArray(X) ? X : [X];
@@ -151,16 +95,9 @@ export class Recipe {
   }
 
   /**
-   * Parse string columns as numeric
-   *
-   * Converts string representations of numbers to actual numeric values.
-   * Useful when CSV parsers incorrectly infer column types.
-   *
-   * @param {Array<string>} columns - Column names to parse
-   * @returns {Recipe} this (for chaining)
-   *
-   * @example
-   * recipe.parseNumeric(['age', 'price', 'quantity']);
+   * Convert string columns to numbers.
+   * @param {Array<string>} columns
+   * @returns {Recipe} this
    */
   parseNumeric(columns) {
     this.steps.push({
@@ -188,8 +125,8 @@ export class Recipe {
   }
 
   /**
-   * Clean categorical columns
-   * @param {Object} validCategories - Map of column -> valid values
+   * Drop rows whose value in a column is missing or not among the valid ones.
+   * @param {Object<string, any[]>} validCategories - `{ column: [valid values] }`
    * @returns {Recipe} this
    */
   clean(validCategories) {
@@ -213,11 +150,11 @@ export class Recipe {
   }
 
   /**
-   * One-hot encode categorical columns
-   * @param {Array<string>} columns - Columns to encode
-   * @param {Object} options - Encoding options
-   * @param {boolean} options.dropFirst - Drop first category
-   * @param {boolean} options.prefix - Use column name prefix
+   * One-hot encode categorical columns (they are replaced in `X` by the dummies).
+   * @param {Array<string>} columns
+   * @param {Object} [options]
+   * @param {boolean} [options.dropFirst=true] - Drop the first category's column
+   * @param {boolean} [options.prefix=true] - Name the dummies `column_category`
    * @returns {Recipe} this
    */
   oneHot(columns, { dropFirst = true, prefix = true } = {}) {
@@ -284,10 +221,10 @@ export class Recipe {
   }
 
   /**
-   * Scale numeric columns
-   * @param {Array<string>} columns - Columns to scale
-   * @param {Object} options - Scaling options
-   * @param {string} options.method - 'standard' or 'minmax'
+   * Scale numeric columns.
+   * @param {Array<string>} columns
+   * @param {Object} [options]
+   * @param {'standard'|'minmax'} [options.method='standard']
    * @returns {Recipe} this
    */
   scale(columns, { method = 'standard' } = {}) {
@@ -320,24 +257,13 @@ export class Recipe {
   }
 
   /**
-   * Apply Principal Component Analysis for dimensionality reduction
-   *
-   * Reduces the dimensionality of numeric features by projecting them onto
-   * principal components. This is a feature extraction/transformation step.
-   *
-   * @param {Object} options - PCA options
-   * @param {Array<string>} options.columns - Columns to include in PCA
-   * @param {number} [options.nComponents] - Number of components to keep (default: all)
-   * @param {boolean} [options.scale=true] - Scale features before PCA
-   * @param {boolean} [options.center=true] - Center features before PCA
-   * @returns {Recipe} this (for chaining)
-   *
-   * @example
-   * recipe.pca({
-   *   columns: ['feature1', 'feature2', 'feature3'],
-   *   nComponents: 2,
-   *   scale: true
-   * });
+   * Replace columns by their principal components.
+   * @param {Object} options
+   * @param {Array<string>} options.columns
+   * @param {number|null} [options.nComponents=null] - All when null
+   * @param {boolean} [options.scale=true]
+   * @param {boolean} [options.center=true]
+   * @returns {Recipe} this
    */
   pca({ columns, nComponents = null, scale = true, center = true } = {}) {
     this.steps.push({
@@ -419,22 +345,12 @@ export class Recipe {
   }
 
   /**
-   * Apply Linear Discriminant Analysis for supervised dimensionality reduction
-   *
-   * Reduces dimensionality while maximizing class separation. Requires a target
-   * variable. This is both feature extraction and supervised learning.
-   *
-   * @param {Object} options - LDA options
-   * @param {Array<string>} options.columns - Columns to include in LDA
-   * @param {number} [options.nComponents] - Number of discriminants to keep
-   * @param {boolean} [options.scale=false] - Scale features before LDA
-   * @returns {Recipe} this (for chaining)
-   *
-   * @example
-   * recipe.lda({
-   *   columns: ['feature1', 'feature2', 'feature3'],
-   *   nComponents: 2
-   * });
+   * Replace columns by their linear discriminants of `y`.
+   * @param {Object} options
+   * @param {Array<string>} options.columns
+   * @param {number|null} [options.nComponents=null]
+   * @param {boolean} [options.scale=false]
+   * @returns {Recipe} this
    */
   lda({ columns, nComponents = null, scale = false } = {}) {
     if (!this.y) {
@@ -517,24 +433,13 @@ export class Recipe {
   }
 
   /**
-   * Apply Redundancy Analysis for constrained ordination
-   *
-   * RDA combines regression and PCA to find patterns in response variables
-   * that are explained by predictor variables. Useful for ecological data.
-   *
-   * @param {Object} options - RDA options
-   * @param {Array<string>} options.response - Response variable columns
-   * @param {Array<string>} options.predictors - Predictor variable columns
-   * @param {number} [options.nComponents] - Number of RDA axes to keep
-   * @param {boolean} [options.scale=false] - Scale variables before RDA
-   * @returns {Recipe} this (for chaining)
-   *
-   * @example
-   * recipe.rda({
-   *   response: ['species1', 'species2', 'species3'],
-   *   predictors: ['temperature', 'rainfall'],
-   *   nComponents: 2
-   * });
+   * Redundancy analysis of response columns on predictor columns, as new axis columns.
+   * @param {Object} options
+   * @param {Array<string>} options.response
+   * @param {Array<string>} options.predictors
+   * @param {number|null} [options.nComponents=null]
+   * @param {boolean} [options.scale=false]
+   * @returns {Recipe} this
    */
   rda({ response, predictors, nComponents = null, scale = false } = {}) {
     this.steps.push({
@@ -608,12 +513,9 @@ export class Recipe {
   }
 
   /**
-   * Impute missing values with mean
-   * @param {Array<string>} columns - Columns to impute
+   * Fill missing values with the column mean.
+   * @param {Array<string>} columns
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.imputeMean(['age', 'income']);
    */
   imputeMean(columns) {
     this.steps.push({
@@ -643,12 +545,9 @@ export class Recipe {
   }
 
   /**
-   * Impute missing values with median
-   * @param {Array<string>} columns - Columns to impute
+   * Fill missing values with the column median.
+   * @param {Array<string>} columns
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.imputeMedian(['age', 'price']);
    */
   imputeMedian(columns) {
     this.steps.push({
@@ -678,12 +577,9 @@ export class Recipe {
   }
 
   /**
-   * Impute missing values with mode (most frequent value)
-   * @param {Array<string>} columns - Columns to impute
+   * Fill missing values with the most frequent value.
+   * @param {Array<string>} columns
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.imputeMode(['category', 'status']);
    */
   imputeMode(columns) {
     this.steps.push({
@@ -713,14 +609,11 @@ export class Recipe {
   }
 
   /**
-   * Impute missing values using KNN
-   * @param {Array<string>} columns - Columns to impute
-   * @param {Object} options - KNN imputer options
-   * @param {number} options.k - Number of neighbors (default 5)
+   * Fill missing values from the k nearest neighbours.
+   * @param {Array<string>} columns
+   * @param {Object} [options]
+   * @param {number} [options.k=5]
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.imputeKNN(['age', 'income'], { k: 3 });
    */
   imputeKNN(columns, { k = 5 } = {}) {
     this.steps.push({
@@ -751,15 +644,12 @@ export class Recipe {
   }
 
   /**
-   * Impute missing values using iterative imputation (MICE)
-   * @param {Array<string>} columns - Columns to impute
-   * @param {Object} options - Iterative imputer options
-   * @param {number} options.maxIter - Maximum iterations (default 10)
-   * @param {number} options.tol - Convergence tolerance (default 0.001)
+   * Fill missing values by chained equations (MICE).
+   * @param {Array<string>} columns
+   * @param {Object} [options]
+   * @param {number} [options.maxIter=10]
+   * @param {number} [options.tol=0.001]
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.imputeIterative(['age', 'income'], { maxIter: 20 });
    */
   imputeIterative(columns, { maxIter = 10, tol = 0.001 } = {}) {
     this.steps.push({
@@ -791,15 +681,12 @@ export class Recipe {
   }
 
   /**
-   * Remove outliers from the dataset
-   * @param {Array<string>} columns - Columns to check for outliers
-   * @param {Object} options - Outlier detection options
-   * @param {string} options.method - Detection method: 'isolation_forest', 'lof', or 'mahalanobis'
-   * @param {number} options.contamination - Expected proportion of outliers (default 0.1)
+   * Drop the rows detected as outliers on these columns.
+   * @param {Array<string>} columns
+   * @param {Object} [options]
+   * @param {'isolation_forest'|'lof'|'mahalanobis'} [options.method='isolation_forest']
+   * @param {number} [options.contamination=0.1] - Expected share of outliers
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.removeOutliers(['price', 'quantity'], { method: 'isolation_forest', contamination: 0.05 });
    */
   removeOutliers(columns, { method = 'isolation_forest', contamination = 0.1 } = {}) {
     this.steps.push({
@@ -832,14 +719,11 @@ export class Recipe {
   }
 
   /**
-   * Clip outliers using IQR method
-   * @param {Array<string>} columns - Columns to clip
-   * @param {Object} options - Clipping options
-   * @param {number} options.multiplier - IQR multiplier (default 1.5)
+   * Clip values outside the quartiles ± `multiplier` × IQR.
+   * @param {Array<string>} columns
+   * @param {Object} [options]
+   * @param {number} [options.multiplier=1.5]
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.clipOutliers(['price', 'age'], { multiplier: 1.5 });
    */
   clipOutliers(columns, { multiplier = 1.5 } = {}) {
     this.steps.push({
@@ -922,13 +806,9 @@ export class Recipe {
   }
 
   /**
-   * Create pairwise interaction features
-   * @param {Array<string>} columns - Columns to create interactions from
+   * Add the pairwise products of the columns (`a_x_b`).
+   * @param {Array<string>} columns
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.createInteractions(['feature1', 'feature2', 'feature3']);
-   * // Creates: feature1_x_feature2, feature1_x_feature3, feature2_x_feature3
    */
   createInteractions(columns) {
     this.steps.push({
@@ -980,15 +860,11 @@ export class Recipe {
   }
 
   /**
-   * Create polynomial features
-   * @param {Array<string>} columns - Columns to create polynomials from
-   * @param {Object} options - Polynomial options
-   * @param {number} options.degree - Polynomial degree (default 2)
+   * Add powers of each column up to `degree` (`age^2`, ...).
+   * @param {Array<string>} columns
+   * @param {Object} [options]
+   * @param {number} [options.degree=2]
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.createPolynomial(['age', 'income'], { degree: 2 });
-   * // Creates: age^2, income^2
    */
   createPolynomial(columns, { degree = 2 } = {}) {
     this.steps.push({
@@ -1034,15 +910,12 @@ export class Recipe {
   }
 
   /**
-   * Bin continuous variables into discrete categories
-   * @param {string} column - Column to bin
-   * @param {Object} options - Binning options
-   * @param {number} options.bins - Number of bins (default 5)
-   * @param {Array<string>} options.labels - Custom bin labels
+   * Bin a numeric column into categories.
+   * @param {string} column
+   * @param {Object} [options]
+   * @param {number} [options.bins=5]
+   * @param {Array<string>|null} [options.labels=null]
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.binContinuous('age', { bins: 5, labels: ['child', 'teen', 'adult', 'middle', 'senior'] });
    */
   binContinuous(column, { bins = 5, labels = null } = {}) {
     this.steps.push({
@@ -1148,14 +1021,11 @@ export class Recipe {
   }
 
   /**
-   * Upsample minority class for imbalanced classification
-   * @param {Object} options - Upsampling options
-   * @param {number} options.targetRatio - Target ratio of minority to majority (default 1.0 for balanced)
-   * @param {number} options.seed - Random seed
+   * Oversample minority classes of `y` by duplicating rows.
+   * @param {Object} [options]
+   * @param {number} [options.targetRatio=1] - Minority size as a share of the majority's
+   * @param {number|null} [options.seed=null]
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.upsample({ targetRatio: 1.0, seed: 42 });
    */
   upsample({ targetRatio = 1.0, seed = null } = {}) {
     if (!this.y) {
@@ -1210,15 +1080,12 @@ export class Recipe {
   }
 
   /**
-   * Downsample majority class for imbalanced classification
-   * @param {Object} options - Downsampling options
-   * @param {string} options.strategy - 'balance' (equal classes) or 'ratio' (custom ratio)
-   * @param {number} options.targetRatio - Target ratio of majority to minority (for 'ratio' strategy)
-   * @param {number} options.seed - Random seed
+   * Undersample the majority classes of `y`.
+   * @param {Object} [options]
+   * @param {'balance'|'ratio'} [options.strategy='balance']
+   * @param {number} [options.targetRatio=1] - Majority size relative to the minority (`'ratio'`)
+   * @param {number|null} [options.seed=null]
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.downsample({ strategy: 'balance', seed: 42 });
    */
   downsample({ strategy = 'balance', targetRatio = 1.0, seed = null } = {}) {
     if (!this.y) {
@@ -1288,13 +1155,10 @@ export class Recipe {
   }
 
   /**
-   * Remove low-variance features
-   * @param {Object} options - Feature selection options
-   * @param {number} options.threshold - Variance threshold (default 0.0)
+   * Drop features of `X` whose variance is at most `threshold`.
+   * @param {Object} [options]
+   * @param {number} [options.threshold=0]
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.selectByVariance({ threshold: 0.01 });
    */
   selectByVariance({ threshold = 0.0 } = {}) {
     this.steps.push({
@@ -1373,13 +1237,10 @@ export class Recipe {
   }
 
   /**
-   * Remove highly correlated features
-   * @param {Object} options - Feature selection options
-   * @param {number} options.threshold - Correlation threshold (default 0.95)
+   * Drop features of `X` whose absolute correlation with another exceeds `threshold`.
+   * @param {Object} [options]
+   * @param {number} [options.threshold=0.95]
    * @returns {Recipe} this
-   *
-   * @example
-   * recipe.selectByCorrelation({ threshold: 0.9 });
    */
   selectByCorrelation({ threshold = 0.95 } = {}) {
     this.steps.push({
@@ -1485,11 +1346,11 @@ export class Recipe {
   }
 
   /**
-   * Split data into train/test sets
-   * @param {Object} options - Split options
-   * @param {number} options.ratio - Training ratio (default 0.7)
-   * @param {boolean} options.shuffle - Shuffle before split
-   * @param {number} options.seed - Random seed
+   * Split into train and test sets at `prep()`, after the other steps.
+   * @param {Object} [options]
+   * @param {number} [options.ratio=0.7] - Training share
+   * @param {boolean} [options.shuffle=true]
+   * @param {number|null} [options.seed=null]
    * @returns {Recipe} this
    */
   split({ ratio = 0.7, shuffle = true, seed = null } = {}) {
@@ -1498,9 +1359,9 @@ export class Recipe {
   }
 
   /**
-   * Execute the recipe on the initial data
-   * Returns train/test data and all fitted transformers
-   * @returns {Object} Prepared data with train, test, transformers
+   * Run the steps on the recipe's data, fitting the transformers, then split.
+   * @returns {{train: {data: Array<Object>, X: string[], y: string}, test: {data: Array<Object>, X: string[], y: string}|null,
+   *   transformers: Object, steps: Array<{name: string, output: Array<Object>}>, split: Object|null}}
    */
   prep() {
     let currentData = this.initialData;
@@ -1606,9 +1467,9 @@ export class Recipe {
   }
 
   /**
-   * Apply fitted transformers to new data
-   * @param {Array<Object>} data - New data to transform
-   * @returns {Object} Transformed data
+   * Apply the steps to new data with the transformers fitted by `prep()`.
+   * @param {Array<Object>} data
+   * @returns {{data: Array<Object>, X: string[], y: string, steps: Array<{name: string, output: Array<Object>}>}}
    */
   bake(data) {
     if (!this._prepared) {
@@ -1655,8 +1516,8 @@ export class Recipe {
   }
 
   /**
-   * Get a summary of the recipe
-   * @returns {string} Recipe summary
+   * The steps as text.
+   * @returns {string}
    */
   summary() {
     const lines = ['Recipe Summary:', ''];

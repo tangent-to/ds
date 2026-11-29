@@ -280,7 +280,24 @@ class KNNBase extends Estimator {
 
 // ============= KNN Classifier =============
 
+/**
+ * k-nearest-neighbours classifier: (weighted) vote of the k closest training rows.
+ *
+ * Fit on arrays, `fit(X, y)`, or on a table (an array of row objects, or an
+ * Arquero table), `fit({ X: ['x1', 'x2'], y: 'label', data })`;
+ * `predict({ data })` then reads the same columns. String labels come back as strings.
+ */
 export class KNNClassifier extends Classifier {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.k=5] - Number of neighbours
+   * @param {'uniform'|'distance'} [opts.weights='uniform'] - Neighbour weights; `'distance'` weighs by 1 / distance
+   * @param {'auto'|'kd_tree'|'brute'} [opts.algorithm='auto'] - `'auto'` uses a KD-tree for Euclidean
+   *   distance and over 30 rows
+   * @param {'euclidean'|'manhattan'|'minkowski'|'chebyshev'|'cosine'|'hamming'|'canberra'|'gower'|Function}
+   *   [opts.metric='euclidean'] - Distance, or `(a, b) => number`
+   * @param {number} [opts.p=2] - Minkowski power
+   */
   constructor(opts = {}) {
     super(opts);
     this.knn = new KNNBase(opts);
@@ -288,7 +305,7 @@ export class KNNClassifier extends Classifier {
 
   /**
    * Fit the classifier by storing the training data.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or `{ X, y, data }`
    * @param {Array<number>|Array<string>} [y] - Class labels
    * @returns {this} The fitted estimator (for chaining)
    */
@@ -301,7 +318,7 @@ export class KNNClassifier extends Classifier {
 
   /**
    * Predict class labels for samples in X by majority (weighted) vote.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @param {Object} [options] - Prediction options
    * @param {boolean} [options.decode] - Decode numeric predictions back to
    *   original labels (defaults to true when a label encoder is present)
@@ -342,6 +359,13 @@ export class KNNClassifier extends Classifier {
     return predictions;
   }
 
+  /**
+   * Class probabilities: the neighbours' (weighted) vote shares.
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
+   * @param {Object} [options]
+   * @param {boolean} [options.decode] - Key by original label (default when labels were encoded)
+   * @returns {Array<Object<string, number>>} One object per row, keyed by class
+   */
   predictProba(X, { decode = !!this.labelEncoder_ } = {}) {
     const prepared = this.knn._preparePredict(X);
     const data = prepared.X || prepared;
@@ -423,7 +447,23 @@ export class KNNClassifier extends Classifier {
 
 // ============= KNN Regressor =============
 
+/**
+ * k-nearest-neighbours regressor: (weighted) mean of the k closest training rows.
+ *
+ * Fit on arrays, `fit(X, y)`, or on a table, `fit({ X: ['x1', 'x2'], y: 'y', data })`;
+ * `predict({ data })` then reads the same columns.
+ */
 export class KNNRegressor extends Regressor {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.k=5] - Number of neighbours
+   * @param {'uniform'|'distance'} [opts.weights='uniform'] - Neighbour weights; `'distance'` weighs by 1 / distance
+   * @param {'auto'|'kd_tree'|'brute'} [opts.algorithm='auto'] - `'auto'` uses a KD-tree for Euclidean
+   *   distance and over 30 rows
+   * @param {'euclidean'|'manhattan'|'minkowski'|'chebyshev'|'cosine'|'hamming'|'canberra'|'gower'|Function}
+   *   [opts.metric='euclidean'] - Distance, or `(a, b) => number`
+   * @param {number} [opts.p=2] - Minkowski power
+   */
   constructor(opts = {}) {
     super(opts);
     this.knn = new KNNBase(opts);
@@ -431,7 +471,7 @@ export class KNNRegressor extends Regressor {
 
   /**
    * Fit the regressor by storing the training data.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or `{ X, y, data }`
    * @param {Array<number>} [y] - Target values
    * @returns {this} The fitted estimator (for chaining)
    */
@@ -442,7 +482,7 @@ export class KNNRegressor extends Regressor {
 
   /**
    * Predict target values for samples in X by (weighted) neighbor averaging.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @returns {Array<number>} Predicted target values
    */
   predict(X) {

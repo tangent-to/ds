@@ -2,79 +2,45 @@ import { attachShow } from './show.js';
 import { resolveGroupValues } from './utils.js';
 
 /**
- * Unified ordination plot (ordiplot) for PCA, LDA, and RDA
- * Provides a consistent interface for plotting ordination results
- */
-
-/**
- * Generate unified ordination plot configuration
- * Works with PCA, LDA, and RDA results
+ * Biplot of a fitted PCA, LDA or RDA (the estimator or its `.model`): scores as
+ * points, loadings (and RDA predictors) as arrows. Returns a plot
+ * specification; `.show(Plot)` renders it with Observable Plot.
  *
- * @param {Object} result - Ordination result (from PCA, LDA, or RDA)
- * @param {Object} options - Configuration options
- * @param {string} options.type - Type of ordination ('pca', 'lda', 'rda') - auto-detected if not specified
- * @param {Array|Iterable|Object|string|null} options.colorBy - Group values for points: an array,
- *   any iterable (e.g. an Arquero column), a { data, column } descriptor, or the name of a
- *   column in the data the model was fit on (requires a declarative fit({ data, ... }))
- * @param {Array|Iterable|Object|string|null} options.labels - Labels for points (same accepted forms as colorBy)
- * @param {boolean} options.showLoadings - Show loading vectors (PCA/RDA only)
- * @param {boolean} options.showCentroids - Show class centroids (LDA only)
- * @param {boolean} options.showConvexHulls - Show convex hulls around groups (optional)
- * @param {number} options.axis1 - First axis to plot (default: 1)
- * @param {number} options.axis2 - Second axis to plot (default: 2)
- * @param {number} options.width - Plot width (default: 640)
- * @param {number} options.height - Plot height (default: 400)
- * @param {number} options.loadingScale - Constant applied to loading vectors
- *   before `loadingFactor` (default: 3). Under the default auto-scaling it has
- *   no effect: the auto-fit normalizes by the longest vector, which cancels any
- *   constant prefactor. It only bites when `loadingFactor` is set explicitly.
- * @param {number} options.loadingFactor - Multiplier applied to loading vectors.
- *   Default 0 = AUTO: fit the longest vector to 90% of the score cloud's radius,
- *   so arrows and points are readable against each other. Set a number to
- *   override — 1 draws the loadings at their raw length, which for PCA is
- *   usually far larger than the scores (site scores are normalized to unit
- *   column norm, hence of order 1/sqrt(n), while loadings stay of order 1) and
- *   leaves the points crushed into a dot at the origin.
- * @param {number|null} options.predictorFactor - Multiplier for predictor arrows
- *   (RDA only, default: inherits loadingFactor, so auto as well; set a number to override)
- * @param {number} options.minLoadingContribution - Hide loading vectors whose
- *   contribution to the two displayed axes is below this fraction (0-1) of the
- *   total, i.e. squared vector length / summed squared length. Default 0 shows
- *   every vector at its true relative length. Use e.g. 0.02 to drop near-zero
- *   vectors that only clutter the plot, keeping magnitudes honest (vectors are NOT
- *   rescaled - negligible ones are removed, not inflated). On an RDA this governs
- *   the response arrows, and {@link minPredictorContribution} the predictor ones.
- * @param {number|null} options.minPredictorContribution - Same filter for RDA
- *   predictor arrows (default: null, inherits minLoadingContribution). Each group
- *   is measured against its own summed length, and an RDA typically has a handful
- *   of responses against many predictors, so one threshold rarely suits both: a
- *   response competing with three others clears 2% easily, while the same arrow
- *   among twenty predictors may not. Set this to declutter the predictors while
- *   keeping every response visible - a response dropping out is usually a finding
- *   (these axes carry none of it), not clutter.
- * @param {number} options.labelNudge - Multiplier on the radial distance a loading/
- *   predictor label sits past its arrow tip (default 1). Larger pushes labels
- *   further out from the tips before de-collision.
- * @param {boolean} options.labelRepel - Run ggrepel-style overlap removal on the
- *   arrow labels (default true). Set false to place each label at its tip with no
- *   de-collision.
- * @param {Object|null} options.color - Point color scale for grouped points, merged
- *   into the Plot `color` scale: `{ range, scheme, domain, legend, label }`. E.g.
- *   `{ range: ["#111","#888"] }` for greyscale, or `{ scheme: "Observable10" }`.
- * @param {string} options.pointColor - Fill for points when there is no `colorBy`
- *   (default: 'steelblue').
- * @param {boolean} options.symbolBy - Also encode groups by symbol (shape), not
- *   colour alone - recommended for greyscale / colour-vision-deficiency safety.
- * @param {string|null} options.loadingColor - Stroke for loading arrows (default:
- *   'red', or 'blue' for an RDA response triplot).
- * @param {string|null} options.loadingTextColor - Fill for loading labels (default:
- *   'darkred', or 'darkblue' for RDA).
- * @param {string|null} options.predictorColor - Stroke for RDA predictor arrows
- *   (default: 'red'). Set e.g. '#111' for a greyscale triplot.
- * @param {string|null} options.predictorTextColor - Fill for RDA predictor labels
- *   (default: inherits predictorColor, else 'darkred').
- * @param {number} options.pointRadius - Point radius (default: 4).
- * @returns {Object} Plot configuration
+ * @example
+ * plot.ordiplot(pca, { colorBy: 'species' }).show(Plot); // species: a column of the fitted table
+ *
+ * @param {Object} result - Fitted `mva.PCA`, `mva.LDA` or `mva.RDA`, or its `.model`
+ * @param {Object} [options]
+ * @param {'pca'|'lda'|'rda'|null} [options.type=null] - Detected from the result when null
+ * @param {Array|Iterable|Object|string|null} [options.colorBy=null] - Group per point: an array, an iterable
+ *   (an Arquero column), `{ data, column }`, or a column name of the table the model was fitted on
+ * @param {Array|Iterable|Object|string|null} [options.labels=null] - Point labels, in the same forms as `colorBy`
+ * @param {boolean} [options.showLoadings=true] - Draw loading arrows (PCA, RDA)
+ * @param {boolean} [options.showCentroids=false] - Draw class centroids (LDA)
+ * @param {boolean} [options.showConvexHulls=false] - Draw a hull around each group
+ * @param {number} [options.axis1=1] - Horizontal axis
+ * @param {number} [options.axis2=2] - Vertical axis
+ * @param {number} [options.width=640]
+ * @param {number} [options.height=400]
+ * @param {number} [options.loadingScale=3] - Constant on the arrows; only matters with an explicit `loadingFactor`
+ * @param {number} [options.loadingFactor=0] - Arrow multiplier; 0 fits the longest arrow to 90% of the score cloud
+ * @param {number|null} [options.predictorFactor=null] - RDA predictor arrows; null follows `loadingFactor`
+ * @param {number} [options.minLoadingContribution=0] - Hide arrows whose share of the summed squared length on
+ *   the two axes is below this fraction (e.g. 0.02); the others keep their length
+ * @param {number|null} [options.minPredictorContribution=null] - The same for RDA predictor arrows; null follows
+ *   `minLoadingContribution`
+ * @param {number} [options.labelNudge=1] - Distance of arrow labels past the tips
+ * @param {boolean} [options.labelRepel=true] - Move arrow labels apart so they do not overlap
+ * @param {Object|null} [options.color=null] - Merged into Plot's `color` scale, e.g. `{ scheme: 'Observable10' }`
+ * @param {string} [options.pointColor='steelblue'] - Point fill without `colorBy`
+ * @param {boolean} [options.symbolBy=false] - Also encode groups by symbol
+ * @param {string|null} [options.loadingColor=null] - Arrow stroke; 'red' ('blue' for RDA responses)
+ * @param {string|null} [options.loadingTextColor=null] - Arrow label fill; 'darkred' ('darkblue' for RDA)
+ * @param {string|null} [options.predictorColor=null] - RDA predictor arrow stroke; 'red'
+ * @param {string|null} [options.predictorTextColor=null] - RDA predictor label fill; follows `predictorColor`,
+ *   else 'darkred'
+ * @param {number} [options.pointRadius=4]
+ * @returns {Object} Plot specification (`{ type, data, axes, marks, ... }`) with a `show(Plot, overrides?)` method
  */
 export function ordiplot(result, {
   type = null,

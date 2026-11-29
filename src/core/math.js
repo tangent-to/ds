@@ -3,8 +3,11 @@
  */
 
 // Mathematical constants
+/** Default tolerance of `approxEqual`: 1e-10. */
 export const EPSILON = 1e-10;
+/** `Math.PI`. */
 export const PI = Math.PI;
+/** `Math.E`. */
 export const E = Math.E;
 
 /**

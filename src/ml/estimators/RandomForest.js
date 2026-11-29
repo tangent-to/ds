@@ -494,7 +494,39 @@ class RandomForestBase extends Estimator {
   }
 }
 
+/**
+ * Random forest classifier: bootstrapped CART trees (Gini), majority vote.
+ *
+ * Fit on arrays, `fit(X, y, sampleWeight)`, or on a table (an array of row
+ * objects, or an Arquero table), `fit({ X: ['x1', 'x2'], y: 'label', data })`;
+ * `predict({ data })` then reads the same columns. String labels come back as
+ * strings. After `fit`: `featureImportances`, `classes_`, `oobScore`.
+ *
+ * @example
+ * const rows = [
+ *   { bill: 39.1, flipper: 181, species: 'Adelie' }, { bill: 39.5, flipper: 186, species: 'Adelie' },
+ *   { bill: 40.3, flipper: 195, species: 'Adelie' }, { bill: 46.1, flipper: 211, species: 'Gentoo' },
+ *   { bill: 50.0, flipper: 230, species: 'Gentoo' }, { bill: 48.7, flipper: 210, species: 'Gentoo' },
+ * ];
+ * const rf = new ml.RandomForestClassifier({ nEstimators: 100, seed: 1 });
+ * rf.fit({ X: ['bill', 'flipper'], y: 'species', data: rows });
+ * rf.predict({ data: [{ bill: 38, flipper: 185 }, { bill: 49, flipper: 220 }] }); // ['Adelie', 'Gentoo']
+ * rf.featureImportances; // [0.61, 0.39]
+ */
 export class RandomForestClassifier extends Classifier {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.nEstimators=50] - Number of trees
+   * @param {number} [opts.maxDepth=10]
+   * @param {number} [opts.minSamplesSplit=2] - Smallest node that is split
+   * @param {number|null} [opts.maxFeatures=null] - Features drawn per split; null: floor(sqrt(p))
+   * @param {number} [opts.minImpurityDecrease=0] - Smallest impurity decrease for a split
+   * @param {number|null} [opts.maxSamples=null] - Bootstrap sample size (null: n)
+   * @param {'balanced'|Object<string, number>|null} [opts.classWeight=null] - Class weights in the bootstrap draws
+   * @param {boolean} [opts.warmStart=false] - Keep the trees of the previous fit and add up to `nEstimators`
+   * @param {boolean} [opts.oobScore=false] - Compute the out-of-bag score (`oobScore` getter)
+   * @param {number|null} [opts.seed=null] - Seed; `null` uses `Math.random`
+   */
   constructor(opts = {}) {
     super(opts);
     this.forest = new RandomForestBase({ ...opts, task: "classification" });
@@ -502,9 +534,9 @@ export class RandomForestClassifier extends Classifier {
 
   /**
    * Fit the classifier on training data.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or `{ X, y, data }`
    * @param {Array<number>|Array<string>} [y] - Class labels
-   * @param {Array<number>|null} [sampleWeight] - Optional per-sample weights
+   * @param {Array<number>|null} [sampleWeight] - Per-sample weights of the bootstrap draws
    * @returns {this} The fitted estimator (for chaining)
    */
   fit(X, y = null, sampleWeight = null) {
@@ -535,7 +567,7 @@ export class RandomForestClassifier extends Classifier {
 
   /**
    * Predict class labels for samples in X.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @returns {Array<number>|Array<string>} Predicted class labels
    */
   predict(X) {
@@ -544,6 +576,11 @@ export class RandomForestClassifier extends Classifier {
     return this._decodeLabels(predictions);
   }
 
+  /**
+   * Class probabilities: the trees' leaf distributions, averaged.
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
+   * @returns {Array<Object<string, number>>} One object per row
+   */
   predictProba(X) {
     this._ensureFitted('predictProba');
     const data = preparePredict(X, this.forest.columns);
@@ -569,35 +606,54 @@ export class RandomForestClassifier extends Classifier {
   }
 
   /**
-   * Get feature importances (MDI - Mean Decrease in Impurity)
+   * Mean decrease in impurity of each feature, summing to 1.
    */
   get featureImportances() {
     return this.forest.featureImportances;
   }
 
   /**
-   * Get out-of-bag score (accuracy for classification)
+   * Out-of-bag accuracy; needs `oobScore: true`, else throws.
    */
   get oobScore() {
     return this.forest.oobScoreValue;
   }
 
   /**
-   * Apply trees in forest to X, return leaf indices
+   * Leaf index of each row in each tree (rows × trees).
    */
   apply(X) {
     return this.forest.apply(X);
   }
 
   /**
-   * Return decision path through the forest
+   * Nodes each row passes through, per tree.
    */
   decisionPath(X) {
     return this.forest.decisionPath(X);
   }
 }
 
+/**
+ * Random forest regressor: bootstrapped CART trees (MSE), mean prediction.
+ *
+ * Fit on arrays, `fit(X, y, sampleWeight)`, or on a table, `fit({ X: ['x1', 'x2'],
+ * y: 'y', data })`; `predict({ data })` then reads the same columns. `score`
+ * gives R²; after `fit`: `featureImportances`, `oobScore`.
+ */
 export class RandomForestRegressor extends Regressor {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.nEstimators=50] - Number of trees
+   * @param {number} [opts.maxDepth=10]
+   * @param {number} [opts.minSamplesSplit=2] - Smallest node that is split
+   * @param {number|null} [opts.maxFeatures=null] - Features drawn per split; null: floor(p / 3)
+   * @param {number} [opts.minImpurityDecrease=0] - Smallest impurity decrease for a split
+   * @param {number|null} [opts.maxSamples=null] - Bootstrap sample size (null: n)
+   * @param {boolean} [opts.warmStart=false] - Keep the trees of the previous fit and add up to `nEstimators`
+   * @param {boolean} [opts.oobScore=false] - Compute the out-of-bag score (`oobScore` getter)
+   * @param {number|null} [opts.seed=null] - Seed; `null` uses `Math.random`
+   */
   constructor(opts = {}) {
     super(opts);
     this.forest = new RandomForestBase({ ...opts, task: "regression" });
@@ -605,9 +661,9 @@ export class RandomForestRegressor extends Regressor {
 
   /**
    * Fit the regressor on training data.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or `{ X, y, data }`
    * @param {Array<number>} [y] - Target values
-   * @param {Array<number>|null} [sampleWeight] - Optional per-sample weights
+   * @param {Array<number>|null} [sampleWeight] - Per-sample weights of the bootstrap draws
    * @returns {this} The fitted estimator (for chaining)
    */
   fit(X, y = null, sampleWeight = null) {
@@ -618,7 +674,7 @@ export class RandomForestRegressor extends Regressor {
 
   /**
    * Predict target values for samples in X.
-   * @param {Array<Array<number>>} X - Feature matrix (n samples × p features)
+   * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @returns {Array<number>} Predicted target values
    */
   predict(X) {
@@ -626,28 +682,28 @@ export class RandomForestRegressor extends Regressor {
   }
 
   /**
-   * Get feature importances (MDI - Mean Decrease in Impurity)
+   * Mean decrease in impurity of each feature, summing to 1.
    */
   get featureImportances() {
     return this.forest.featureImportances;
   }
 
   /**
-   * Get out-of-bag score (R^2 score for regression)
+   * Out-of-bag R²; needs `oobScore: true`, else throws.
    */
   get oobScore() {
     return this.forest.oobScoreValue;
   }
 
   /**
-   * Apply trees in forest to X, return leaf indices
+   * Leaf index of each row in each tree (rows × trees).
    */
   apply(X) {
     return this.forest.apply(X);
   }
 
   /**
-   * Return decision path through the forest
+   * Nodes each row passes through, per tree.
    */
   decisionPath(X) {
     return this.forest.decisionPath(X);

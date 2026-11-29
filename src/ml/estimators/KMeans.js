@@ -14,9 +14,30 @@ import { Estimator } from '../../core/estimators/estimator.js';
 import * as kmeansFn from '../kmeans.js';
 import { prepareX } from '../../core/table.js';
 
+/**
+ * K-means clustering (Lloyd's algorithm, k-means++ start, Euclidean distance).
+ *
+ * Fit on numeric rows, `fit(X)`, or on a table (an array of row objects, or an
+ * Arquero table), `fit({ data, columns })`. After `fit`: `labels` (cluster per
+ * row, 0 to k - 1), `centroids`, `inertia` (within-cluster sum of squares),
+ * `iterations`, `converged` (all also in `model`).
+ *
+ * @example
+ * const rows = [{ x: 1, y: 1.1 }, { x: 1.2, y: 0.9 }, { x: 1, y: 1.1 },
+ *   { x: 5, y: 5.1 }, { x: 5.1, y: 4.9 }, { x: 5, y: 5.1 }];
+ * const km = new ml.KMeans({ k: 2, seed: 1 });
+ * km.fit({ data: rows, columns: ['x', 'y'] });
+ * km.labels;                    // [0, 0, 0, 1, 1, 1]
+ * km.centroids;                 // [[1.07, 1.03], [5.03, 5.03]]
+ * km.predict([[1, 1], [5, 5]]); // [0, 1]
+ */
 export class KMeans extends Estimator {
   /**
-   * @param {Object} params - { k, maxIter, tol, seed }
+   * @param {Object} [params]
+   * @param {number} [params.k=3] - Number of clusters
+   * @param {number} [params.maxIter=300] - Maximum iterations
+   * @param {number} [params.tol=1e-4] - Stop when the inertia changes by less than this
+   * @param {number|null} [params.seed=null] - Seed of the k-means++ start; `null` uses `Math.random`
    */
   constructor({ k = 3, maxIter = 300, tol = 1e-4, seed = null } = {}) {
     super({ k, maxIter, tol, seed });
@@ -31,20 +52,11 @@ export class KMeans extends Estimator {
   }
 
   /**
-   * Fit the KMeans model.
-   *
-   * Accepts:
-   *  - numeric input: fit(Xarray, { k, maxIter, tol, seed })
-   *  - declarative input: fit({ data: tableLike, columns: ['c1','c2'], k, ... })
-   *
-   * Returns this.
-   * @param {Array<Array<number>>|Object} X - Feature matrix (n samples × p features), or a declarative options object ({ data, columns, k, ... }).
-   * @param {Object} [opts] - Optional fitting overrides for the positional numeric form.
-   * @param {number} [opts.k] - Number of clusters.
-   * @param {number} [opts.maxIter] - Maximum number of iterations.
-   * @param {number} [opts.tol] - Convergence tolerance.
-   * @param {number|null} [opts.seed] - Random seed for centroid initialization.
-   * @returns {this} The fitted estimator (for chaining).
+   * Fit the model: `fit(X)` on numeric rows, or `fit({ data, columns })` on a table
+   * (rows missing a value in `columns` are dropped). One run from one k-means++ start.
+   * @param {Array<Array<number>>|Object} X - Numeric rows, or `{ data, columns }` (may also override `k`, ...)
+   * @param {{k?: number, maxIter?: number, tol?: number, seed?: number|null}} [opts] - Overrides, with numeric rows
+   * @returns {this}
    */
   fit(X, opts = {}) {
     // If invoked with a single options-object that contains `data` or `columns`,
@@ -92,13 +104,9 @@ export class KMeans extends Estimator {
   }
 
   /**
-   * Predict cluster labels for new data.
-   *
-   * Accepts:
-   *  - numeric array: predict([[x1,x2], [x1,x2], ...])
-   *  - declarative: predict({ data: tableLike, columns: ['c1','c2'], omit_missing: true })
-   * @param {Array<Array<number>>|Object} X - Feature matrix to assign, or a declarative options object ({ data, columns, ... }).
-   * @returns {Array<number>} Predicted cluster labels (one integer index per sample).
+   * Nearest centroid of each new row.
+   * @param {Array<Array<number>>|Object} X - Numeric rows, or `{ data, columns }`
+   * @returns {Array<number>} Cluster labels
    */
   predict(X) {
     this._ensureFitted('predict');
@@ -118,11 +126,10 @@ export class KMeans extends Estimator {
   }
 
   /**
-   * Compute silhouette score for given X and labels (or use fitted labels if omitted).
-   *
-   * Accepts:
-   *  - numeric X array, and optional labels array
-   *  - declarative object { data, columns } will be prepared
+   * Mean silhouette width of a clustering of `X`, by default the fitted labels.
+   * @param {Array<Array<number>>|Object} X - Numeric rows, or `{ data, columns }`
+   * @param {Array<number>|null} [labels] - Cluster labels; defaults to `labels`
+   * @returns {number} Between -1 and 1; higher is better separated
    */
   silhouetteScore(X, labels = null) {
     let dataArr = X;
@@ -144,7 +151,8 @@ export class KMeans extends Estimator {
   }
 
   /**
-   * Convenience: return summary stats for fitted model
+   * The fit in one object.
+   * @returns {{k: number, iterations: number, inertia: number, converged: boolean, centroids: number[][]}}
    */
   summary() {
     this._ensureFitted('summary');
@@ -158,7 +166,8 @@ export class KMeans extends Estimator {
   }
 
   /**
-   * Serialization helper
+   * The fitted model as a plain object; `KMeans.fromJSON` restores it.
+   * @returns {Object}
    */
   toJSON() {
     return {
