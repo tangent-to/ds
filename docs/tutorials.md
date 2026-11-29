@@ -19,5 +19,5 @@ Observable notebooks:
 Jupyter notebooks and scripts on these topics, plus outliers, imputation, GAM
 and neural regression, are in
 [`examples/user-guide/`](https://github.com/tangent-to/ds/tree/main/examples/user-guide);
-the first four are rendered on this site under *User guide* in the navigation.
+all of them are rendered on this site under *User guide* in the navigation.
 Short snippets: [Examples](examples).

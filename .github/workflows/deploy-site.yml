@@ -23,63 +23,12 @@ jobs:
           python-version: '3.11'
 
       - name: Install nbconvert
-        run: pip install nbconvert jupyter
+        run: pip install nbconvert
 
       - name: Convert notebooks to tutorials
-        run: |
-          # Create tutorials directory
-          mkdir -p docs/_tutorials
-
-          # Convert each notebook
-          jupyter nbconvert --to markdown \
-            --output-dir=docs/_tutorials \
-            examples/user-guide/01-ordination.ipynb
-
-          jupyter nbconvert --to markdown \
-            --output-dir=docs/_tutorials \
-            examples/user-guide/02-statistics.ipynb
-
-          jupyter nbconvert --to markdown \
-            --output-dir=docs/_tutorials \
-            examples/user-guide/03-clustering.ipynb
-
-          jupyter nbconvert --to markdown \
-            --output-dir=docs/_tutorials \
-            examples/user-guide/04-ml.ipynb
-
-          # Add front matter to converted files
-          for file in docs/_tutorials/*.md; do
-            filename=$(basename "$file" .md)
-            case "$filename" in
-              "01-ordination")
-                title="Ordination Analysis"
-                order=1
-                ;;
-              "02-statistics")
-                title="Statistical Analysis"
-                order=2
-                ;;
-              "03-clustering")
-                title="Clustering"
-                order=3
-                ;;
-              "04-ml")
-                title="Machine Learning"
-                order=4
-                ;;
-            esac
-
-            # Prepend front matter
-            temp_file=$(mktemp)
-            echo "---" > "$temp_file"
-            echo "layout: default" >> "$temp_file"
-            echo "title: \"$title\"" >> "$temp_file"
-            echo "nav_order: $order" >> "$temp_file"
-            echo "---" >> "$temp_file"
-            echo "" >> "$temp_file"
-            cat "$file" >> "$temp_file"
-            mv "$temp_file" "$file"
-          done
+        # Every notebook in examples/user-guide/ (.ipynb, and .js notebooks
+        # without an .ipynb twin), with the tutorials collection's front matter
+        run: python scripts/convert-notebooks.py --output-dir docs/_tutorials
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

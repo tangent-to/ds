@@ -51,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The site builds the tutorials converted from the user-guide notebooks and
   lists them under *User guide*; the config used to exclude their folder.
+- The site converts every user-guide notebook (a glob: chapters 0–8, the
+  `.js`-only chapter 8 included), not only 01–04, with
+  `scripts/convert-notebooks.py`, which the deploy workflow now runs.
 - Removed `npm run docs:generate` (`scripts/generate-docs.js`), an old
   generator that overwrote the TypeDoc reference; use `npm run docs:api`.
 
