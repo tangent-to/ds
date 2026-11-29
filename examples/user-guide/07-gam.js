@@ -19,6 +19,7 @@ The `tangent/ds` GAM implementation was inspired by the `mgcv` R package and by 
 // import packages
 import ds from '../../dist/index.js';
 import * as Plot from 'https://esm.sh/@observablehq/plot';
+import { createRng } from 'https://esm.sh/@tangent.to/proba@0.2.1'; // seedable random numbers
 undefined; // avoids large outcomes from imports
 
 // %% [markdown]
@@ -34,10 +35,11 @@ Let's fit a made-up sine wave. It's a classic non-linear pattern that linear reg
 const x_sine = [];
 const y_sine = [];
 const n_data = 100;
+const rngSine = createRng(2026); // seeded, so every run draws the same noise
 for (let i = 0; i < n_data; i++) {
   const x = (i / (n_data - 1)) * 2 * Math.PI;
   x_sine.push([x]);
-  y_sine.push(Math.sin(x) + Math.random() * 0.5);
+  y_sine.push(Math.sin(x) + rngSine.float() * 0.5);
 }
 
 const xy_sine = x_sine.map((row, i) => ({x:row[0], y:y_sine[i]}));
@@ -154,6 +156,7 @@ GAMs naturally handle multiple features with additive smooths.
 const n_multi_data = 100;
 const X_multi = [];
 const y_multi = [];
+const rngMulti = createRng(2027); // seeded noise
 
 // fill made up data
 for (let i = 0; i < n_multi_data; i++) {
@@ -162,7 +165,7 @@ for (let i = 0; i < n_multi_data; i++) {
 
   X_multi.push([x1, x2]);
   y_multi.push(
-    Math.sin(x1) + 0.5 * Math.cos(2 * x2) + (Math.random() - 0.5) * 0.15
+    Math.sin(x1) + 0.5 * Math.cos(2 * x2) + (rngMulti.float() - 0.5) * 0.15
   );
 }
 
