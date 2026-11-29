@@ -14,7 +14,31 @@ import { fitGLM, fitGLMM, predictGLM, predictGLMM } from '../glm.js';
 import { fitMultinomial, predictMultinomial } from '../multinomial.js';
 import { createFamily as _createFamily, getCanonicalLink } from '../families.js';
 import { mean } from '../../core/math.js';
-import { applyFormula } from '../../core/formula.js';
+import { applyFormula, parseFormula } from '../../core/formula.js';
+
+/** Rows of a mixed model's random-effects table, lme4 style, with the residual */
+function randomEffectRows(m) {
+  const rows = m.varianceComponents.map((c) => ({
+    group: c.group,
+    name: c.name,
+    variance: c.variance,
+    corr: (m.correlations || [])
+      .filter((r) => r.group === c.group && r.names[1] === c.name)
+      .map((r) => r.correlation),
+  }));
+  if (m.family === 'gaussian') rows.push({ group: 'Residual', name: '', variance: m.sigma ** 2, corr: [] });
+  return rows;
+}
+
+function formatNumber(v) {
+  return Math.abs(v) >= 1e-3 || v === 0 ? v.toFixed(4) : v.toExponential(3);
+}
+
+/** Columns the random-effects terms of a formula read */
+function randomVariables(formula) {
+  const bars = parseFormula(formula).random?.bars || [];
+  return [...new Set(bars.flatMap((bar) => [...bar.factors, ...bar.names.filter((n) => n !== '(Intercept)')]))];
+}
 
 /** Missing as in ds's tables: null, undefined or NaN */
 function isMissingValue(v) {
@@ -27,13 +51,17 @@ export class GLM extends Estimator {
    * @param {string} params.family - GLM family (gaussian, binomial, poisson, gamma, inverse_gaussian, negative_binomial)
    * @param {string} params.link - Link function (default: canonical link for family)
    * @param {string} params.multiclass - Multiclass strategy: 'ovr' (one-vs-rest), 'multinomial' (softmax), or null (binary/regression)
-   * @param {Object} params.randomEffects - Random effects specification {intercept: [...], slopes: {...}}
+   * @param {Object} params.randomEffects - Random effects for array/table fits: {intercept: groups, slopes: {name: {groups, values}}},
+   *   each an independent term. Formulas take lme4's random-effects syntax (intercepts, correlated or uncorrelated
+   *   slopes, nested a/b). Mixed models are fitted as lme4: gaussian (identity link) as lmer, binomial and poisson as
+   *   glmer (Laplace)
    * @param {boolean} params.intercept - Include intercept term (default: true)
-   * @param {number} params.maxIter - Maximum iterations (default: 100)
-   * @param {number} params.tol - Convergence tolerance (default: 1e-8 for GLM, 1e-6 for GLMM)
+   * @param {number} params.maxIter - Maximum iterations (default: 100; mixed models: Newton steps of the final optimization)
+   * @param {number} params.tol - Convergence tolerance (default: 1e-8 for GLM; mixed models use their own)
    * @param {Object} params.regularization - Regularization {alpha, l1_ratio}
    * @param {string|number} params.dispersion - Dispersion estimation: 'estimate', 'fixed', or numeric
    * @param {number} params.theta - Theta parameter for negative binomial (default: 1)
+   * @param {boolean} params.REML - Gaussian mixed models: REML (default, as lme4's lmer) or ML (false)
    * @param {number} params.alpha - Significance level for confidence intervals (default: 0.05 for 95% CIs)
    * @param {boolean} params.compress - Compress model to save memory (default: false)
    * @param {boolean} params.keepFittedValues - Keep fitted values and residuals (default: true)
@@ -55,6 +83,7 @@ export class GLM extends Estimator {
       regularization: null,
       dispersion: 'estimate',
       theta: 1,
+      REML: null, // gaussian mixed models: REML (true, lmer's default) or ML (false)
       alpha: 0.05, // Default 95% confidence intervals
       compress: false, // Memory optimization
       keepFittedValues: true, // Keep fitted values and residuals
@@ -182,6 +211,7 @@ export class GLM extends Estimator {
       regularization: this.params.regularization,
       dispersion: this.params.dispersion,
       theta: this.params.theta,
+      REML: this.params.REML,
     };
 
     if (this._isMixed) {
@@ -247,6 +277,7 @@ export class GLM extends Estimator {
       regularization: this.params.regularization,
       dispersion: this.params.dispersion,
       theta: this.params.theta,
+      REML: this.params.REML,
     };
 
     if (this._isMixed) {
@@ -616,6 +647,7 @@ export class GLM extends Estimator {
       regularization: this.params.regularization,
       dispersion: this.params.dispersion,
       theta: this.params.theta,
+      REML: this.params.REML,
     };
 
     if (this._isMixed) {
@@ -1009,14 +1041,21 @@ export class GLM extends Estimator {
       let rows;
 
       if (this._formula && !opts.X) {
-        // Formula-fitted: build the predictor side of the formula
+        // Formula-fitted: build the predictor side of the formula. A mixed
+        // model also reads its grouping factors and random-effect terms when
+        // the data have them (as lme4's predict); without them, or with
+        // `random: false`, it predicts at the population level.
+        const first = normalize(opts.data)[0] || {};
+        const random = this._isMixed && options.random !== false &&
+          randomVariables(this._formula).every((v) => v in first);
         const design = applyFormula(this._formula, opts.data, {
           intercept: false,
           response: false,
-          random: false,
+          random,
           naVariables: typeof opts.offset === 'string' ? [opts.offset] : [],
         });
         Xmat = design.X;
+        if (random) randomEffectsData = design.randomEffects;
         rows = design.rows;
         keep = design.rowIndices;
         nRows = design.rows.length + design.omitted.length;
@@ -1538,6 +1577,9 @@ export class GLM extends Estimator {
     const confidence = ((1 - alpha) * 100).toFixed(0);
 
     let output = `\nGeneralized Linear Mixed Model\n`;
+    output += family === 'gaussian'
+      ? `Fit by ${m.REML ? 'REML' : 'maximum likelihood'}, as lme4's lmer\n`
+      : `Fit by maximum likelihood (Laplace approximation), as lme4's glmer\n`;
     output += `Family: ${family}, Link: ${link}\n\n`;
 
     output += `Fixed Effects:\n`;
@@ -1581,26 +1623,27 @@ export class GLM extends Estimator {
     }
 
     output += `\nRandom Effects:\n`;
-    output += ` Groups   Name        Variance  Std.Dev.\n`;
-
-    for (let i = 0; i < m.varianceComponents.length; i++) {
-      const comp = m.varianceComponents[i];
-      const groupName = comp.type === 'intercept' ? 'group' : comp.variable;
-      const effectName = comp.type === 'intercept' ? '(Intercept)' : comp.variable;
-      const variance = comp.variance.toFixed(4).padStart(9);
-      const stdDev = Math.sqrt(comp.variance).toFixed(4).padStart(9);
-
-      output += ` ${groupName.padEnd(8)} ${effectName.padEnd(11)} ${variance} ${stdDev}\n`;
+    const rows = randomEffectRows(m);
+    const gw = Math.max(8, ...rows.map((r) => r.group.length));
+    const nw = Math.max(11, ...rows.map((r) => r.name.length));
+    output += ` ${'Groups'.padEnd(gw)} ${'Name'.padEnd(nw)} ${'Variance'.padStart(10)} ${'Std.Dev.'.padStart(10)}  Corr\n`;
+    for (const r of rows) {
+      output += ` ${r.group.padEnd(gw)} ${r.name.padEnd(nw)} ${formatNumber(r.variance).padStart(10)} ${
+        formatNumber(Math.sqrt(r.variance)).padStart(10)
+      }  ${r.corr.map((c) => c.toFixed(2)).join(' ')}\n`;
     }
 
-    const nGroups = m.groupInfo[0]?.nGroups || 0;
-    output += `\nNumber of obs: ${m.n}, groups: ${nGroups}\n`;
+    const groups = [...new Map(m.groupInfo.map((g) => [g.group, g.nGroups])).entries()]
+      .map(([g, k]) => `${g}, ${k}`).join('; ');
+    output += `\nNumber of obs: ${m.n}, groups: ${groups}\n`;
     if (this._omitted?.length) {
       output += `  (${this._omitted.length} observations deleted due to missingness)\n`;
     }
+    if (m.REML) output += `REML criterion: ${m.REMLcriterion.toFixed(2)}\n`;
     output += `AIC: ${m.aic.toFixed(2)}, BIC: ${m.bic.toFixed(2)}\n`;
-    output += `Log-Likelihood: ${m.logLikelihood.toFixed(2)}\n`;
-    output += `Iterations: ${m.iterations}, Converged: ${m.converged}\n`;
+    output += `Log-Likelihood: ${m.logLikelihood.toFixed(2)} (df = ${m.df})${m.REML ? ', REML' : ''}\n`;
+    output += `Converged: ${m.converged}\n`;
+    for (const message of m.messages || []) output += `Note: ${message}\n`;
 
     output += `\n⚠️  Note: p-values for fixed effects in mixed models are based on\n`;
     output += `    questionable assumptions, can be misleading, and there is no single\n`;
@@ -1676,30 +1719,25 @@ export class GLM extends Estimator {
     html += '<th style="text-align: right; padding: 5px;">Std.Dev.</th>';
     html += '</tr>';
 
-    for (let i = 0; i < m.varianceComponents.length; i++) {
-      const comp = m.varianceComponents[i];
-      const groupName = comp.type === 'intercept' ? 'group' : comp.variable;
-      const effectName = comp.type === 'intercept' ? '(Intercept)' : comp.variable;
-      const variance = comp.variance.toFixed(4);
-      const stdDev = Math.sqrt(comp.variance).toFixed(4);
-
+    for (const r of randomEffectRows(m)) {
       html += '<tr>';
-      html += `<td style="text-align: left; padding: 5px;">${groupName}</td>`;
-      html += `<td style="text-align: left; padding: 5px;">${effectName}</td>`;
-      html += `<td style="text-align: right; padding: 5px;">${variance}</td>`;
-      html += `<td style="text-align: right; padding: 5px;">${stdDev}</td>`;
+      html += `<td style="text-align: left; padding: 5px;">${r.group}</td>`;
+      html += `<td style="text-align: left; padding: 5px;">${r.name}</td>`;
+      html += `<td style="text-align: right; padding: 5px;">${formatNumber(r.variance)}</td>`;
+      html += `<td style="text-align: right; padding: 5px;">${formatNumber(Math.sqrt(r.variance))}</td>`;
       html += '</tr>';
     }
     html += '</table>';
 
-    const nGroups = m.groupInfo[0]?.nGroups || 0;
+    const groups = [...new Map(m.groupInfo.map((g) => [g.group, g.nGroups])).entries()]
+      .map(([g, k]) => `${g}, ${k}`).join('; ');
     html += '<h4>Model Fit:</h4>';
     html += '<table style="font-family: monospace;">';
-    html += `<tr><td>Number of obs:</td><td>${m.n}, groups: ${nGroups}</td></tr>`;
+    html += `<tr><td>Number of obs:</td><td>${m.n}, groups: ${groups}</td></tr>`;
     html += `<tr><td>AIC:</td><td>${m.aic.toFixed(2)}</td></tr>`;
     html += `<tr><td>BIC:</td><td>${m.bic.toFixed(2)}</td></tr>`;
     html += `<tr><td>Log-Likelihood:</td><td>${m.logLikelihood.toFixed(2)}</td></tr>`;
-    html += `<tr><td>Iterations:</td><td>${m.iterations}, Converged: ${m.converged}</td></tr>`;
+    html += `<tr><td>Converged:</td><td>${m.converged}</td></tr>`;
     html += '</table>';
 
     html += '<p style="font-size: 0.9em; color: #666; margin-top: 10px;">';

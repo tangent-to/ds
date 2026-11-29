@@ -187,11 +187,10 @@ describe.skipIf(!references)('formula fits with missing values against reference
       close(model.predict({ data: newdata }), r[name].predicted, 1e-8, `${name} predicted`);
     }
     if (r.lmer) {
-      const mixed = new GLM().fit({ formula: 'y ~ x + (1 | g)', data });
+      const mixed = new GLM({ REML: false }).fit({ formula: 'y ~ x + (1 | g)', data });
       expect(mixed._model.n).toBe(r.lmer.nobs);
       expect(mixed._omitted).toEqual(r.lmer.omitted);
-      // The GLMM fitter is approximate; same tolerance as the other lmer() checks
-      mixed.coefficients.forEach((value, i) => expect(value).toBeCloseTo(r.lmer.fixed[i], 1));
+      close(mixed.coefficients, r.lmer.fixed, 1e-6, 'lmer fixed effects');
     }
   });
 

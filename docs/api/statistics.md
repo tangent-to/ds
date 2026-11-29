@@ -30,17 +30,18 @@ new GLM(params?): GLM;
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ `family`: `string`; `link`: `string`; `multiclass`: `string`; `randomEffects`: `Object`; `intercept`: `boolean`; `maxIter`: `number`; `tol`: `number`; `regularization`: `Object`; `dispersion`: `string` \| `number`; `theta`: `number`; `alpha`: `number`; `compress`: `boolean`; `keepFittedValues`: `boolean`; `warnOnNoConvergence`: `boolean`; `warnLargeDataset`: `boolean`; \} | Model parameters |
+| `params` | \{ `family`: `string`; `link`: `string`; `multiclass`: `string`; `randomEffects`: `Object`; `intercept`: `boolean`; `maxIter`: `number`; `tol`: `number`; `regularization`: `Object`; `dispersion`: `string` \| `number`; `theta`: `number`; `REML`: `boolean`; `alpha`: `number`; `compress`: `boolean`; `keepFittedValues`: `boolean`; `warnOnNoConvergence`: `boolean`; `warnLargeDataset`: `boolean`; \} | Model parameters |
 | `params.family` | `string` | GLM family (gaussian, binomial, poisson, gamma, inverse_gaussian, negative_binomial) |
 | `params.link` | `string` | Link function (default: canonical link for family) |
 | `params.multiclass` | `string` | Multiclass strategy: 'ovr' (one-vs-rest), 'multinomial' (softmax), or null (binary/regression) |
-| `params.randomEffects` | `Object` | Random effects specification {intercept: [...], slopes: {...}} |
+| `params.randomEffects` | `Object` | Random effects for array/table fits: {intercept: groups, slopes: {name: {groups, values}}}, each an independent term. Formulas take lme4's random-effects syntax (intercepts, correlated or uncorrelated slopes, nested a/b). Mixed models are fitted as lme4: gaussian (identity link) as lmer, binomial and poisson as glmer (Laplace) |
 | `params.intercept` | `boolean` | Include intercept term (default: true) |
-| `params.maxIter` | `number` | Maximum iterations (default: 100) |
-| `params.tol` | `number` | Convergence tolerance (default: 1e-8 for GLM, 1e-6 for GLMM) |
+| `params.maxIter` | `number` | Maximum iterations (default: 100; mixed models: Newton steps of the final optimization) |
+| `params.tol` | `number` | Convergence tolerance (default: 1e-8 for GLM; mixed models use their own) |
 | `params.regularization` | `Object` | Regularization {alpha, l1_ratio} |
 | `params.dispersion` | `string` \| `number` | Dispersion estimation: 'estimate', 'fixed', or numeric |
 | `params.theta` | `number` | Theta parameter for negative binomial (default: 1) |
+| `params.REML` | `boolean` | Gaussian mixed models: REML (default, as lme4's lmer) or ML (false) |
 | `params.alpha` | `number` | Significance level for confidence intervals (default: 0.05 for 95% CIs) |
 | `params.compress` | `boolean` | Compress model to save memory (default: false) |
 | `params.keepFittedValues` | `boolean` | Keep fitted values and residuals (default: true) |
@@ -291,6 +292,12 @@ dispersion: string | number;
 
 ```ts
 theta: number;
+```
+
+###### params.REML
+
+```ts
+REML: boolean;
 ```
 
 ###### params.alpha

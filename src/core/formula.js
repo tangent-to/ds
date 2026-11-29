@@ -7,7 +7,10 @@
  * - Transformations: 'y ~ log(x1) + sqrt(x2)'
  * - I() for inline expressions: 'y ~ I(x^2)'
  * - Polynomials: 'y ~ poly(x, 3)'
- * - Mixed effects: 'y ~ x1 + (1 | group)' or 'y ~ x1 + (1 + time | subject)'
+ * - Mixed effects, as lme4: '(1 | g)', '(x | g)' (correlated intercept and
+ *   slope), '(0 + x | g)', '(x || g)' (uncorrelated), several terms, and
+ *   groupings 'a:b' and 'a/b' (= a + a:b); random-effect terms are numeric
+ *   columns
  */
 
 import { normalize, normalizeNaOmit } from './table.js';
@@ -93,17 +96,23 @@ function parsePredictors(part) {
   const randomEffects = [];
   let fixedPart = part;
 
-  // Match random effects: (terms | grouping)
-  const randomRegex = /\(([^|]+)\|([^)]+)\)/g;
+  // Match random effects: (terms | grouping) or (terms || grouping)
+  const randomRegex = /\(([^|()]+)(\|\|?)([^|()]+)\)/g;
   let match;
 
   while ((match = randomRegex.exec(part)) !== null) {
     const terms = match[1].trim();
-    const grouping = match[2].trim();
-    randomEffects.push({ terms, grouping });
+    const grouping = match[3].trim();
+    randomEffects.push({ terms, grouping, correlated: match[2] === '|' });
 
     // Remove this random effect from the fixed part
     fixedPart = fixedPart.replace(match[0], '');
+  }
+
+  if (fixedPart.includes('|')) {
+    throw new Error(
+      `Random-effects term in '${part.trim()}' is not supported: its terms must be numeric column names, as in (x | g)`,
+    );
   }
 
   // Parse fixed effects
@@ -383,12 +392,15 @@ function extractVariables(expr) {
 function parseRandomEffects(randomEffects) {
   const structure = {
     intercept: null,
-    slopes: {}
+    slopes: {},
+    // One entry per lme4 term: { grouping, factors, names }
+    bars: []
   };
 
-  for (const { terms, grouping } of randomEffects) {
+  for (const { terms, grouping, correlated } of randomEffects) {
     const cleanGrouping = stripBackticks(grouping);
     const termsList = terms.split('+').map(t => t.trim());
+    structure.bars.push(...parseBar(termsList, cleanGrouping, correlated));
 
     for (const term of termsList) {
       if (term === '1') {
@@ -408,6 +420,47 @@ function parseRandomEffects(randomEffects) {
   }
 
   return structure;
+}
+
+/**
+ * lme4 terms of one `(terms | grouping)`: an intercept unless `0` or `-1`,
+ * the named numeric variables, one term per grouping of `a/b`, and one term
+ * per column for `||`.
+ */
+function parseBar(termsList, grouping, correlated) {
+  let intercept = true;
+  const variables = [];
+  for (const raw of termsList) {
+    const term = raw.replace(/\s+/g, '');
+    if (term === '1') intercept = true;
+    else if (term === '0' || term === '-1') intercept = false;
+    else if (/^-1/.test(term) || /^0/.test(term)) {
+      intercept = false;
+      const rest = term.replace(/^(-1|0)/, '');
+      if (rest) variables.push(...rest.split('+').filter(Boolean).map(stripBackticks));
+    } else {
+      const name = stripBackticks(raw.trim());
+      if (!/^`.*`$/.test(raw.trim()) && !/^[A-Za-z_.][\w.]*$/.test(name)) {
+        throw new Error(
+          `Random-effect term '${raw}' is not supported: name a numeric column (as in (x | g))`,
+        );
+      }
+      variables.push(name);
+    }
+  }
+  const names = [...(intercept ? ['(Intercept)'] : []), ...variables];
+  if (names.length === 0) throw new Error(`Random-effects term (${termsList.join(' + ')} | ${grouping}) has no terms`);
+
+  const parts = grouping.split('/').map((g) => g.trim());
+  const groupings = parts.map((_, i) => parts.slice(0, i + 1).join(':'));
+  const bars = [];
+  for (const g of groupings) {
+    const factors = g.split(':').map((f) => stripBackticks(f.trim()));
+    if (factors.some((f) => !f)) throw new Error(`Grouping '${grouping}' is not supported`);
+    if (correlated) bars.push({ grouping: factors.join(':'), factors, names });
+    else for (const name of names) bars.push({ grouping: factors.join(':'), factors, names: [name] });
+  }
+  return bars;
 }
 
 /**
@@ -528,10 +581,9 @@ function formulaVariables(parsed, rows, { withResponse = true, random = parsed.r
   parsed.fixed.forEach(addTerm);
 
   if (random) {
-    if (random.intercept) names.add(random.intercept);
-    for (const [variable, grouping] of Object.entries(random.slopes)) {
-      names.add(variable);
-      names.add(grouping);
+    for (const bar of random.bars || []) {
+      bar.factors.forEach((f) => names.add(f));
+      bar.names.forEach((v) => v !== '(Intercept)' && names.add(v));
     }
   }
 
@@ -694,6 +746,18 @@ function evaluateExpression(expr, row) {
  */
 function extractRandomEffects(random, data, _X) {
   const result = {};
+
+  // lme4 terms: per-row grouping level and term values
+  result.bars = (random.bars || []).map((bar) => ({
+    group: bar.grouping,
+    names: [...bar.names],
+    groups: data.map((row) => bar.factors.length === 1
+      ? row[bar.factors[0]]
+      : bar.factors.some((f) => isMissing(row[f])) ? null : bar.factors.map((f) => row[f]).join(':')),
+    columns: bar.names.map((name) =>
+      data.map((row) => (name === '(Intercept)' ? 1 : row[name]))
+    ),
+  }));
 
   if (random.intercept) {
     result.intercept = data.map(row => row[random.intercept]);

@@ -8,7 +8,9 @@ import { GLM } from '../src/stats/estimators/GLM.js';
 describe('GLMM - Random Intercepts', () => {
   it('should fit Gaussian GLMM with random intercepts', () => {
     const X = [[1], [2], [3], [1], [2], [3], [1], [2], [3]];
-    const y = [2, 4, 6, 3, 5, 7, 2.5, 4.5, 6.5];
+    // Not an exact fit: with zero residuals the variance ratio has no
+    // optimum (lme4 does not converge either)
+    const y = [2.1, 3.8, 6.2, 3.1, 5.3, 6.8, 2.4, 4.7, 6.4];
     const groups = ['A', 'A', 'A', 'B', 'B', 'B', 'C', 'C', 'C'];
 
     const randomEffects = { intercept: groups };
@@ -136,8 +138,9 @@ describe('GLMM - Random Slopes', () => {
         X.push([t]); // Use time as fixed effect so slope is identifiable
         timeValues.push(t);
         groups.push(['A', 'B', 'C'][g]);
-        // Deterministic linear trend with group-specific offsets for stable convergence
-        y.push(2 + 1.5 * t + g);
+        // Linear trend with group-specific offsets and slopes, plus a
+        // deterministic wiggle so the residual variance is not zero
+        y.push(2 + (1.5 + 0.2 * g) * t + g + 0.3 * Math.sin(7 * t + g));
       }
     }
 
@@ -282,7 +285,7 @@ describe('GLMM - Summary and Output', () => {
 
     const summary = model.summary();
 
-    expect(summary).toContain('groups: 3');
+    expect(summary).toContain('groups: group, 3');
   });
 
   it('should report AIC and BIC', () => {
@@ -377,7 +380,7 @@ describe('GLMM - Multiple Groups', () => {
 describe('GLMM - Convergence', () => {
   it('should converge for well-behaved data', () => {
     const X = [[1], [2], [3], [4], [5], [1], [2], [3], [4], [5]];
-    const y = [2, 4, 6, 8, 10, 2.5, 4.5, 6.5, 8.5, 10.5];
+    const y = [2.2, 3.9, 6.1, 8.3, 9.8, 2.4, 4.8, 6.3, 8.6, 10.7];
     const groups = ['A', 'A', 'A', 'A', 'A', 'B', 'B', 'B', 'B', 'B'];
 
     const model = new GLM({
@@ -410,7 +413,7 @@ describe('GLMM - Convergence', () => {
 });
 
 describe('GLMM - Edge Cases', () => {
-  it('should handle single group', () => {
+  it('refuses a single group, as lme4 does', () => {
     const X = [[1], [2], [3], [4], [5]];
     const y = [2, 4, 6, 8, 10];
     const groups = ['A', 'A', 'A', 'A', 'A'];
@@ -420,10 +423,7 @@ describe('GLMM - Edge Cases', () => {
       randomEffects: { intercept: groups },
     });
 
-    model.fit(X, y);
-
-    expect(model.fitted).toBe(true);
-    expect(model._model.groupInfo[0].nGroups).toBe(1);
+    expect(() => model.fit(X, y)).toThrow(/more than one sampled level/);
   });
 
   it('should handle group with single observation', () => {

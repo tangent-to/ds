@@ -42,6 +42,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nonzero weight; AIC was about 2 below R's. Fixed with them: the inverse
   Gaussian and negative binomial deviances, float64 probit, and the `theta`
   option, which was ignored.
+- **Mixed models are fitted as lme4.** Gaussian: `lmer`'s profiled REML (the
+  default; `REML: false` for ML); binomial and Poisson: `glmer`'s Laplace
+  approximation. Formulas take `(x | g)`, `(0 + x | g)`, `(x || g)`, several
+  terms and `a/b`; `predict` uses the conditional modes. Other families, links
+  and one-level groups are refused. The old fitter gave fixed effects off by
+  several percent and standard errors up to 13 times too small.
 - **Multinomial GLMs read y from the rows they keep**: with a missing
   predictor, y was taken from every row and misaligned with X; a missing
   response is now dropped (multinomial and one-vs-rest) instead of becoming

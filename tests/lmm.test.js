@@ -35,9 +35,9 @@ describe('linear mixed models with GLM', () => {
 
     it('should estimate group effects', () => {
       // Data where groups have clear differences
-      const X = [[1], [1], [1], [1]];
-      const y = [10, 11, 20, 21];
-      const groups = ['A', 'A', 'B', 'B'];
+      const X = [[1], [2], [1], [2], [1], [2]];
+      const y = [10, 11.2, 20, 20.9, 15.1, 16];
+      const groups = ['A', 'A', 'B', 'B', 'C', 'C'];
 
       const model = new GLM({
         family: 'gaussian',
@@ -82,9 +82,9 @@ describe('linear mixed models with GLM', () => {
     });
 
     it('should predict for new groups using only fixed effects', () => {
-      const X = [[1], [2]];
-      const y = [2, 4];
-      const groups = ['A', 'A'];
+      const X = [[1], [2], [1], [2], [3]];
+      const y = [2, 4.1, 2.6, 4.4, 6.2];
+      const groups = ['A', 'A', 'B', 'B', 'B'];
 
       const model = new GLM({
         family: 'gaussian',
