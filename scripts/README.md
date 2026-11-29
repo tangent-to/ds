@@ -8,5 +8,5 @@
 | `sync-version.mjs` | Run by `npm version`: copies the version into `deno.json` (see `RELEASING.md`) |
 | `compare-gp.js`, `compare-gp-vs-sklearn.js`, `debug-sklearn.py`, `rda_penguins.js` | Ad hoc checks: GP against scikit-learn, RDA on penguins |
 
-`generate-docs.js`, `bump-version.js`, `sync-version.js` and `release.sh`
+`bump-version.js`, `sync-version.js` and `release.sh`
 predate the current release and docs flow; do not use them.

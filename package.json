@@ -29,7 +29,6 @@
     "watch": "esbuild src/index.js --bundle --platform=browser --format=esm --target=es2020 --outfile=dist/index.js --sourcemap --keep-names --watch --external:@observablehq/plot --external:@tangent.to/*",
     "dev": "npm run watch",
     "verify": "node verify-package.js",
-    "docs:generate": "node scripts/generate-docs.js",
     "docs:convert": "python3 scripts/convert-notebooks.py",
     "version:bump": "node scripts/bump-version.js",
     "jsr:publish": "deno publish --allow-dirty",

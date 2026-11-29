@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The site builds the tutorials converted from the user-guide notebooks and
   lists them under *User guide*; the config used to exclude their folder.
+- Removed `npm run docs:generate` (`scripts/generate-docs.js`), an old
+  generator that overwrote the TypeDoc reference; use `npm run docs:api`.
 
 ## [0.17.0] - 2026-11-28
 
