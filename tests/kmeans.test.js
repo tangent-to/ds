@@ -169,6 +169,25 @@ describe('k-means clustering', () => {
     });
   });
 
+  describe('k given to fit', () => {
+    const data = [
+      [0, 0], [0.5, 0], [0, 0.5],
+      [10, 10], [10.5, 10], [10, 10.5],
+    ];
+
+    it.each([
+      ['numeric rows', (m) => m.fit(data, { k: 2 })],
+      ['a table', (m) => m.fit({ data: data.map(([x, y]) => ({ x, y })), columns: ['x', 'y'], k: 2 })],
+    ])('overrides the constructor\'s in summary: %s', (_name, fit) => {
+      const model = fit(new KMeans({ k: 4, seed: 3 }));
+      const same = new KMeans({ k: 2, seed: 3 }).fit(data);
+      expect(model.centroids).toHaveLength(2);
+      expect(model.summary()).toEqual(same.summary());
+      expect(model.summary().k).toBe(2);
+      expect(KMeans.fromJSON(JSON.parse(JSON.stringify(model.toJSON()))).summary().k).toBe(2);
+    });
+  });
+
   describe('silhouette utilities', () => {
     it('should compute per-sample silhouettes', () => {
       const data = [

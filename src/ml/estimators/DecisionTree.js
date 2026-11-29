@@ -598,12 +598,14 @@ export class DecisionTreeClassifier extends Classifier {
   /**
    * Class distribution of each row's leaf.
    * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data, X }`
-   * @returns {Array<Object<string, number>>} One object per row, keyed by index into `classes_`; classes absent
-   *   from the leaf are left out
+   * @returns {Array<Object<string, number>>} One object per row, keyed by class label in `classes_` order
+   *   (0 for a class absent from the leaf)
    */
   predictProba(X) {
     this._ensureFitted('predict');
     const data = preparePredictInput(X, this.tree.columns);
+    // The tree is fit on the class codes, and its leaves key their shares by them
+    const codes = this._classCodes();
     return data.map((row) => {
       let node = this.tree.root;
       while (node.type !== "leaf") {
@@ -613,7 +615,11 @@ export class DecisionTreeClassifier extends Classifier {
           node = node.right;
         }
       }
-      return node.distribution;
+      const proba = {};
+      this.classes_.forEach((label, k) => {
+        proba[label] = node.distribution[codes[k]] || 0;
+      });
+      return proba;
     });
   }
 

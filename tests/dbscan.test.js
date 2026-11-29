@@ -222,6 +222,33 @@ describe('DBSCAN clustering', () => {
     });
   });
 
+  describe('eps and minSamples given to fit', () => {
+    const data = [
+      [0, 0], [0.4, 0], [0, 0.4], [0.4, 0.4],
+      [5, 5], [5.4, 5], [5, 5.4], [5.4, 5.4],
+    ];
+    const newPoints = [[0.7, 0.7], [5.7, 5.2], [2.5, 2.5]];
+
+    it.each([
+      ['numeric rows', (m) => m.fit(data, { eps: 0.5, minSamples: 3 })],
+      ['a table', (m) => m.fit({ data: data.map(([x, y]) => ({ x, y })), columns: ['x', 'y'], eps: 0.5, minSamples: 3 })],
+    ])('override the constructor\'s in predict and summary: %s', (_name, fit) => {
+      const model = fit(new DBSCAN({ eps: 0.1, minSamples: 10 }));
+      const same = new DBSCAN({ eps: 0.5, minSamples: 3 }).fit(data);
+      expect(model.labels).toEqual(same.labels);
+      expect(model.nClusters).toBe(2);
+      // [0.7, 0.7] and [5.7, 5.2] are within 0.5 of a core point, not within 0.1
+      expect(model.predict(newPoints)).toEqual(same.predict(newPoints));
+      expect(model.predict(newPoints)).toEqual([same.labels[3], same.labels[5], -1]);
+      expect(model.summary()).toEqual(same.summary());
+      expect(model.summary().eps).toBe(0.5);
+      expect(model.summary().minSamples).toBe(3);
+      const restored = DBSCAN.fromJSON(JSON.parse(JSON.stringify(model.toJSON())));
+      expect(restored.predict(newPoints)).toEqual(same.predict(newPoints));
+      expect(restored.summary().eps).toBe(0.5);
+    });
+  });
+
   describe('edge cases', () => {
     it('should handle empty clusters gracefully', () => {
       const data = [

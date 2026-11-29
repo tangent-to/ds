@@ -16,12 +16,31 @@
 import { Estimator } from '../core/estimators/estimator.js';
 
 /**
+ * The label with the most votes; a tie goes to the first label in sort order,
+ * as in scikit-learn's VotingClassifier.
+ * @param {Map<any, number>} votes - Label to (weighted) vote count
+ * @returns {any}
+ */
+function mostVoted(votes) {
+  let best;
+  let bestCount = -Infinity;
+  for (const [label, count] of votes) {
+    if (count > bestCount || (count === bestCount && label < best)) {
+      best = label;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+/**
  * Ensemble of named estimators fitted on the same data, their predictions combined per row.
  *
  * `fit(X, y)` fits every branch; `predict(X)` combines their predictions;
  * `predictAll(X)` returns them by branch name, `agreementScore(X)` and
  * `confidence(X)` measure how much the branches agree. The vote combiners
- * return numbers: they suit numeric labels.
+ * return the branches' labels, strings or numbers; a tie goes to the first
+ * label in sort order, as in scikit-learn's VotingClassifier.
  */
 export class BranchPipeline extends Estimator {
   /**
@@ -85,8 +104,8 @@ export class BranchPipeline extends Estimator {
       });
     }
 
-    // Combine predictions
-    return this._combine(branchPredictions, X.length || X[0]?.length);
+    // Combine predictions, one per row the branches predicted (X may be a table)
+    return this._combine(branchPredictions, branchPredictions[0]?.predictions.length ?? 0);
   }
 
   /**
@@ -148,18 +167,15 @@ export class BranchPipeline extends Estimator {
     const combined = new Array(n);
 
     for (let i = 0; i < n; i++) {
-      const votes = {};
+      // A Map keeps the labels' type (object keys would make them strings)
+      const votes = new Map();
 
       branchPredictions.forEach(({ predictions }) => {
         const label = predictions[i];
-        votes[label] = (votes[label] || 0) + 1;
+        votes.set(label, (votes.get(label) || 0) + 1);
       });
 
-      // Get most voted label
-      combined[i] = Number(
-        Object.entries(votes)
-          .sort((a, b) => b[1] - a[1])[0][0]
-      );
+      combined[i] = mostVoted(votes);
     }
 
     return combined;
@@ -177,19 +193,15 @@ export class BranchPipeline extends Estimator {
     const combined = new Array(n);
 
     for (let i = 0; i < n; i++) {
-      const votes = {};
+      const votes = new Map();
 
       branchPredictions.forEach(({ predictions }, idx) => {
         const label = predictions[i];
         const weight = this.weights[idx] || 1;
-        votes[label] = (votes[label] || 0) + weight;
+        votes.set(label, (votes.get(label) || 0) + weight);
       });
 
-      // Get most voted label (weighted)
-      combined[i] = Number(
-        Object.entries(votes)
-          .sort((a, b) => b[1] - a[1])[0][0]
-      );
+      combined[i] = mostVoted(votes);
     }
 
     return combined;

@@ -599,6 +599,22 @@ export class Classifier extends Estimator {
   }
 
   /**
+   * The code each class of `classes_` has in the fitted model, the labels the
+   * model was fit on: its index when string labels were encoded, else the label.
+   * @returns {Array<number>}
+   * @private
+   */
+  _classCodes() {
+    if (this.labelEncoder_) {
+      return this.classes_.map((label) => this.labelEncoder_.classes_.indexOf(label));
+    }
+    if (typeof this.classes_[0] === "string") {
+      return this.classes_.map((_label, i) => i);
+    }
+    return this.classes_.slice();
+  }
+
+  /**
    * Decode numeric predictions to original labels
    * @param {Array} predictions - Numeric predictions or label strings
    * @returns {Array} Decoded labels (or original if no encoder)
@@ -632,7 +648,9 @@ export class Classifier extends Estimator {
       if (X && y && data) {
         const prepared = prepareXY({ X, y, data, omit_missing });
         const preds = this.predict(prepared.X);
-        return this._accuracy(prepared.y, preds);
+        // prepareXY codes a string y afresh; predict returns labels, so compare labels
+        const yTrue = prepared.encoders.y ? prepared.encoders.y.inverseTransform(prepared.y) : prepared.y;
+        return this._accuracy(yTrue, preds);
       }
       throw new Error(
         "score({ X, y, data }) expects X,y column names and data table",

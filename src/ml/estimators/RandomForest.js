@@ -522,7 +522,8 @@ export class RandomForestClassifier extends Classifier {
    * @param {number|null} [opts.maxFeatures=null] - Features drawn per split; null: floor(sqrt(p))
    * @param {number} [opts.minImpurityDecrease=0] - Smallest impurity decrease for a split
    * @param {number|null} [opts.maxSamples=null] - Bootstrap sample size (null: n)
-   * @param {'balanced'|Object<string, number>|null} [opts.classWeight=null] - Class weights in the bootstrap draws
+   * @param {'balanced'|Object<string, number>|null} [opts.classWeight=null] - Class weights in the bootstrap draws,
+   *   keyed by class label
    * @param {boolean} [opts.warmStart=false] - Keep the trees of the previous fit and add up to `nEstimators`
    * @param {boolean} [opts.oobScore=false] - Compute the out-of-bag score (`oobScore` getter)
    * @param {number|null} [opts.seed=null] - Seed; `null` uses `Math.random`
@@ -553,6 +554,15 @@ export class RandomForestClassifier extends Classifier {
     this.forest.classes_ = classes;
     this.forest.classes = classes;
 
+    // classWeight is keyed by class label; the forest sees the class codes
+    const { classWeight = null } = this.params;
+    if (classWeight && typeof classWeight === "object") {
+      const codes = this._classCodes();
+      this.forest.classWeight = Object.fromEntries(
+        classes.map((label, k) => [codes[k], classWeight[label] ?? 1]),
+      );
+    }
+
     // Fit forest with numeric labels using prepared data
     this.forest._fitPrepared(
       prepared.X,
@@ -579,26 +589,27 @@ export class RandomForestClassifier extends Classifier {
   /**
    * Class probabilities: the trees' leaf distributions, averaged.
    * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
-   * @returns {Array<Object<string, number>>} One object per row
+   * @returns {Array<Object<string, number>>} One object per row, keyed by class label in `classes_` order
    */
   predictProba(X) {
     this._ensureFitted('predictProba');
     const data = preparePredict(X, this.forest.columns);
     const proba = [];
-    const labels = this.forest.classes;
+    // The trees are fit on the class codes, and key their leaf shares by them
+    const codes = this._classCodes();
+    const total = this.forest.trees.length;
 
     for (const row of data) {
-      const votes = new Map();
+      const sums = codes.map(() => 0);
       this.forest.trees.forEach((tree) => {
         const leafProba = tree.predictProba([row])[0];
-        Object.keys(leafProba).forEach((label) => {
-          votes.set(label, (votes.get(label) || 0) + leafProba[label]);
+        codes.forEach((code, k) => {
+          sums[k] += leafProba[code] || 0;
         });
       });
-      const total = this.forest.trees.length;
       const dist = {};
-      labels.forEach((label) => {
-        dist[label] = (votes.get(label) || 0) / total;
+      this.classes_.forEach((label, k) => {
+        dist[label] = sums[k] / total;
       });
       proba.push(dist);
     }

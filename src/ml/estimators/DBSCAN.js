@@ -51,6 +51,7 @@ export class DBSCAN extends Estimator {
     // forward as declarative call to the underlying function.
     let fitResult;
     let trainData;
+    let callOpts;
 
     if (
       X &&
@@ -58,7 +59,7 @@ export class DBSCAN extends Estimator {
       !Array.isArray(X) &&
       (X.data || X.columns)
     ) {
-      const callOpts = {
+      callOpts = {
         eps: X.eps !== undefined ? X.eps : this.eps,
         minSamples: X.minSamples !== undefined ? X.minSamples : this.minSamples,
         columns: X.columns !== undefined ? X.columns : X.columns,
@@ -78,7 +79,7 @@ export class DBSCAN extends Estimator {
       fitResult = dbscanFn.fit(callOpts);
     } else {
       // Positional numeric-style call
-      const callOpts = {
+      callOpts = {
         eps: opts.eps !== undefined ? opts.eps : this.eps,
         minSamples: opts.minSamples !== undefined ? opts.minSamples : this.minSamples
       };
@@ -86,8 +87,8 @@ export class DBSCAN extends Estimator {
       trainData = Array.isArray(X[0]) ? X : X.map((x) => [x]);
     }
 
-    // store model details
-    this.model = fitResult;
+    // store model details, with the eps and minSamples of this fit (they may override the constructor's)
+    this.model = { ...fitResult, eps: callOpts.eps, minSamples: callOpts.minSamples };
     this.labels = fitResult.labels;
     this.nClusters = fitResult.nClusters;
     this.nNoise = fitResult.nNoise;
@@ -116,11 +117,16 @@ export class DBSCAN extends Estimator {
         data: X.data,
         omit_missing: X.omit_missing !== undefined ? X.omit_missing : true
       });
-      return dbscanFn.predict(this.model, prepared.X, this.X_train, this.eps);
+      return dbscanFn.predict(this.model, prepared.X, this.X_train, this._fitParam('eps'));
     }
 
     // Otherwise assume numeric arrays and delegate to functional predict
-    return dbscanFn.predict(this.model, X, this.X_train, this.eps);
+    return dbscanFn.predict(this.model, X, this.X_train, this._fitParam('eps'));
+  }
+
+  /** The value of `eps` or `minSamples` the model was fit with (a model saved without them: the constructor's). */
+  _fitParam(name) {
+    return this.model[name] !== undefined ? this.model[name] : this[name];
   }
 
   /**
@@ -159,8 +165,8 @@ export class DBSCAN extends Estimator {
     const nCore = this.coreSampleIndices.length;
 
     return {
-      eps: this.eps,
-      minSamples: this.minSamples,
+      eps: this._fitParam('eps'),
+      minSamples: this._fitParam('minSamples'),
       nClusters: this.nClusters,
       nNoise: this.nNoise,
       nSamples,

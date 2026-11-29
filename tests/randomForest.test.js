@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { RandomForestClassifier, RandomForestRegressor } from '../src/ml/index.js';
+
+// Palmer penguins split into train and test (tests_compare-to-python/classifiers_reference.py)
+const penguins = JSON.parse(readFileSync(new URL('./fixtures/classifiers-sklearn.json', import.meta.url), 'utf8'));
+const table = { X: penguins.features, y: 'species' };
+const SPECIES = ['Adelie', 'Chinstrap', 'Gentoo'];
 
 describe('RandomForest estimators', () => {
   it('should classify blobs', () => {
@@ -277,5 +283,72 @@ describe('RandomForest estimators', () => {
       expect(paths[0].length).toBe(2);  // 2 trees
       expect(Array.isArray(paths[0][0])).toBe(true);  // Each tree has a path
     });
+  });
+
+  // sklearn's numbers come from other random draws; these are the properties that define predict_proba
+  describe('predictProba with string labels (penguin species)', () => {
+    it('gives each row the mean of its leaves\' class shares, keyed by classes_, summing to 1', () => {
+      const forest = new RandomForestClassifier({ nEstimators: 25, seed: 11 }).fit({ ...table, data: penguins.train });
+      const proba = forest.predictProba({ data: penguins.test });
+      const predicted = forest.predict({ data: penguins.test });
+      expect([...forest.classes_].sort()).toEqual(SPECIES);
+      expect(proba).toHaveLength(penguins.test.length);
+      let compared = 0;
+      proba.forEach((p, i) => {
+        expect(Object.keys(p)).toEqual(forest.classes_);
+        Object.values(p).forEach((v) => {
+          expect(v).toBeGreaterThanOrEqual(0);
+          expect(v).toBeLessThanOrEqual(1);
+        });
+        expect(Math.abs(Object.values(p).reduce((a, b) => a + b, 0) - 1)).toBeLessThan(1e-12);
+        // predict is the trees' majority vote; with (near) pure leaves it is the argmax
+        const top = Math.max(...Object.values(p));
+        if (Object.values(p).filter((v) => v === top).length === 1) {
+          expect(forest.classes_.find((c) => p[c] === top), `row ${i}`).toBe(predicted[i]);
+          compared++;
+        }
+      });
+      expect(compared).toBeGreaterThan(penguins.test.length * 0.9);
+      // The species are told apart: each row puts most of its mass on one
+      expect(proba.filter((p) => Math.max(...Object.values(p)) > 0.5).length).toBeGreaterThan(penguins.test.length * 0.9);
+    });
+
+    it('with one tree, is that tree\'s leaf distribution', () => {
+      const forest = new RandomForestClassifier({ nEstimators: 1, maxDepth: 3, seed: 5 })
+        .fit({ ...table, data: penguins.train });
+      const proba = forest.predictProba({ data: penguins.test });
+      const paths = forest.decisionPath({ data: penguins.test });
+      proba.forEach((p, i) => {
+        const leaf = paths[i][0].at(-1);
+        expect(leaf.type).toBe('leaf');
+        // The tree is fit on the species' codes, their indices in classes_
+        expect(p).toEqual(Object.fromEntries(forest.classes_.map((c, k) => [c, leaf.distribution[k] ?? 0])));
+      });
+      // Impure leaves at depth 3 give fractional shares
+      expect(proba.some((p) => Object.values(p).some((v) => v > 0 && v < 1))).toBe(true);
+    });
+
+    it('with numeric labels, keys by the labels', () => {
+      const data = penguins.train.map((r) => ({ ...r, code: SPECIES.indexOf(r.species) + 1 }));
+      const forest = new RandomForestClassifier({ nEstimators: 10, seed: 2 }).fit({ X: penguins.features, y: 'code', data });
+      expect(forest.classes_).toEqual([1, 2, 3]);
+      forest.predictProba({ data: penguins.test }).forEach((p) => {
+        expect(Object.keys(p)).toEqual(['1', '2', '3']);
+        expect(Math.abs(p[1] + p[2] + p[3] - 1)).toBeLessThan(1e-12);
+      });
+    });
+  });
+
+  it('classWeight is keyed by class label, string labels included', () => {
+    // Weight only Gentoo: the bootstrap samples are all Gentoo, and so are the predictions
+    const classWeight = { Adelie: 1e-9, Chinstrap: 1e-9, Gentoo: 1 };
+    const forest = new RandomForestClassifier({ nEstimators: 5, seed: 1, classWeight })
+      .fit({ ...table, data: penguins.train });
+    expect(new Set(forest.predict({ data: penguins.test }))).toEqual(new Set(['Gentoo']));
+    expect(forest.predictProba({ data: penguins.test }).every((p) => p.Gentoo === 1)).toBe(true);
+    // As with labels given as arrays
+    const arrays = new RandomForestClassifier({ nEstimators: 5, seed: 1, classWeight })
+      .fit(penguins.train.map((r) => penguins.features.map((f) => r[f])), penguins.train.map((r) => r.species));
+    expect(new Set(arrays.predict(penguins.test.map((r) => penguins.features.map((f) => r[f]))))).toEqual(new Set(['Gentoo']));
   });
 });

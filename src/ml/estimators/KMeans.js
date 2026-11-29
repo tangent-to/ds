@@ -157,7 +157,7 @@ export class KMeans extends Estimator {
   summary() {
     this._ensureFitted('summary');
     return {
-      k: this.k,
+      k: this.centroids.length, // the fit's k, which fit(X, { k }) may set
       iterations: this.iterations,
       inertia: this.inertia,
       converged: this.converged,

@@ -313,6 +313,7 @@ export class KNNClassifier extends Classifier {
     const prepared = this.knn._fitBase(X, y);
     // Use centralized label encoder extraction
     this._extractLabelEncoder(prepared);
+    this.fitted = true;
     return this;
   }
 
@@ -477,6 +478,7 @@ export class KNNRegressor extends Regressor {
    */
   fit(X, y = null) {
     this.knn._fitBase(X, y);
+    this.fitted = true;
     return this;
   }
 
