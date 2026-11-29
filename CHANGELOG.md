@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ml.HDBSCAN`, matching scikit-learn 1.3's `HDBSCAN`: labels, membership
+  probabilities, single-linkage and condensed trees, checked case by case
+  against sklearn (`tests_compare-to-python/hdbscan_reference.py`).
+- The `plot.plotHDBSCAN*` helpers now take a fitted `HDBSCAN`: the condensed
+  tree is an Observable Plot specification, and the dendrogram works with
+  `createD3DendrogramRenderer`.
+
 ## [0.17.0] - 2026-11-28
 
 ### Added

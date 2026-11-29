@@ -392,23 +392,25 @@ Layout with coordinates
 function plotCondensedTree(model, options?): Object;
 ```
 
-Generate condensed cluster tree visualization configuration
+Condensed cluster tree as an Observable Plot specification: a box per
+cluster spanning the lambda (1 / distance) range over which it exists, as
+wide as its size at birth, with the selected clusters highlighted.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | HDBSCAN model or result from hdbscan.fit() |
-| `options` | \{ `width?`: `number`; `height?`: `number`; `showStability?`: `boolean`; \} | Visualization options |
-| `options.width?` | `number` | Plot width |
-| `options.height?` | `number` | Plot height |
-| `options.showStability?` | `boolean` | Show cluster stability scores |
+| `model` | `Object` | Fitted HDBSCAN model (or result of `ml.hdbscan.fit`). |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `showStability?`: `boolean`; \} | Visualization options. |
+| `options.width?` | `number` | Plot width. |
+| `options.height?` | `number` | Plot height. |
+| `options.showStability?` | `boolean` | Label the selected clusters with their stability. |
 
 #### Returns
 
 `Object`
 
-Observable Plot-compatible configuration
+Plot specification; `.show(Plot)` renders it.
 
 ***
 
@@ -418,21 +420,24 @@ Observable Plot-compatible configuration
 function plotHDBSCANDendrogram(model, options?): Object;
 ```
 
-Generate dendrogram visualization from HDBSCAN hierarchy
-Similar to HCA dendrogram but for HDBSCAN
+Single-linkage tree of the mutual reachability distances, as a dendrogram
+specification for the dendrogram renderers (same shape as `plotHCA`).
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | HDBSCAN model or result from hdbscan.fit() |
-| `options` | `Object` | Visualization options |
+| `model` | `Object` | Fitted HDBSCAN model (or result of `ml.hdbscan.fit`). |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `orientation?`: `string`; \} | Visualization options. |
+| `options.width?` | `number` | Plot width. |
+| `options.height?` | `number` | Plot height. |
+| `options.orientation?` | `string` | 'vertical' or 'horizontal'. |
 
 #### Returns
 
 `Object`
 
-Dendrogram configuration
+Dendrogram specification; `.show(renderer)` renders it.
 
 ***
 
@@ -445,25 +450,26 @@ function plotClusterMembership(
    options?): Object;
 ```
 
-Visualize cluster membership probabilities
+Cluster membership: a scatter of the first two coordinates coloured by
+cluster, opacity the membership probability; without data, a bar per point.
 
 #### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `model` | `Object` | `undefined` | HDBSCAN model or result from hdbscan.fit() |
-| `data?` | `number`[][] | `null` | Original data for scatter plot (optional) |
-| `options?` | \{ `width?`: `number`; `height?`: `number`; `showNoise?`: `boolean`; `columns?`: `string`[]; \} | `{}` | Visualization options |
-| `options.width?` | `number` | `720` | Plot width |
-| `options.height?` | `number` | `480` | Plot height |
-| `options.showNoise?` | `boolean` | `true` | Show noise points |
-| `options.columns?` | `string`[] | `...` | Column names for 2D projection |
+| `model` | `Object` | `undefined` | Fitted HDBSCAN model (or result of `ml.hdbscan.fit`). |
+| `data?` | `number`[][] \| `Object`[] | `null` | Data the model was fitted on (rows or records). |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `showNoise?`: `boolean`; `columns?`: `string`[]; \} | `{}` | Visualization options. |
+| `options.width?` | `number` | `720` | Plot width. |
+| `options.height?` | `number` | `480` | Plot height. |
+| `options.showNoise?` | `boolean` | `true` | Show noise points. |
+| `options.columns?` | `string`[] | `...` | Record fields to plot. |
 
 #### Returns
 
 `Object`
 
-Observable Plot-compatible configuration
+Plot specification; `.show(Plot)` renders it.
 
 ***
 
@@ -473,22 +479,22 @@ Observable Plot-compatible configuration
 function plotClusterStability(model, options?): Object;
 ```
 
-Visualize cluster stability and persistence
+Stability of each selected cluster, as bars.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | HDBSCAN model or result from hdbscan.fit() |
-| `options` | \{ `width?`: `number`; `height?`: `number`; \} | Visualization options |
-| `options.width?` | `number` | Plot width |
-| `options.height?` | `number` | Plot height |
+| `model` | `Object` | Fitted HDBSCAN model (or result of `ml.hdbscan.fit`). |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; \} | Visualization options. |
+| `options.width?` | `number` | Plot width. |
+| `options.height?` | `number` | Plot height. |
 
 #### Returns
 
 `Object`
 
-Observable Plot-compatible configuration
+Plot specification; `.show(Plot)` renders it.
 
 ***
 
@@ -497,25 +503,25 @@ Observable Plot-compatible configuration
 ```ts
 function plotHDBSCANDashboard(
    model, 
-   data, 
+   data?, 
    options?): Object;
 ```
 
-Create a comprehensive HDBSCAN visualization dashboard
+Membership, condensed tree and stability plots of one model together.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | HDBSCAN model |
-| `data` | `number`[][] | Original data |
-| `options` | `Object` | Visualization options |
+| `model` | `Object` | Fitted HDBSCAN model. |
+| `data?` | `number`[][] \| `Object`[] | Data the model was fitted on. |
+| `options?` | `Object` | Options passed to each plot. |
 
 #### Returns
 
 `Object`
 
-Dashboard configuration with multiple plots
+`{ type: 'hdbscanDashboard', plots: { membership, condensedTree, stability } }`.
 
 ***
 
@@ -525,16 +531,20 @@ Dashboard configuration with multiple plots
 function plotHDBSCAN(model, options?): Object;
 ```
 
+HDBSCAN's default plot: the condensed tree (see `plotCondensedTree`).
+
 #### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `model` | `any` |
-| `options` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted HDBSCAN model. |
+| `options?` | `Object` | Options for `plotCondensedTree`. |
 
 #### Returns
 
 `Object`
+
+Plot specification; `.show(Plot)` renders it.
 
 ***
 
