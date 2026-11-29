@@ -393,6 +393,18 @@ columnsX: any;
 columnY: any;
 ```
 
+###### formula
+
+```ts
+formula: any;
+```
+
+###### omitted
+
+```ts
+omitted: any;
+```
+
 ##### fromJSON()
 
 ```ts

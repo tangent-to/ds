@@ -4,6 +4,7 @@
 
 import * as kmeans from "./kmeans.js";
 import * as dbscan from "./dbscan.js";
+import * as hdbscan from "./hdbscan.js";
 import * as hca from "./hca.js";
 import * as polynomial from "./polynomial.js";
 import * as silhouette from "./silhouette.js";
@@ -44,6 +45,7 @@ import {
 // Class-based estimators (scikit-like)
 import { KMeans } from "./estimators/KMeans.js";
 import { DBSCAN } from "./estimators/DBSCAN.js";
+import { HDBSCAN } from "./estimators/HDBSCAN.js";
 import { HCA } from "./estimators/HCA.js";
 import { ConsensusCluster } from "../clustering/ConsensusCluster.js";
 import { KNNClassifier, KNNRegressor } from "./estimators/KNN.js";
@@ -103,6 +105,8 @@ export {
   WhiteKernel,
   GridSearchCV,
   HCA,
+  HDBSCAN,
+  hdbscan,
   hca,
   // Imputation (missing data)
   SimpleImputer,

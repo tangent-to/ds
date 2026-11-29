@@ -15,6 +15,7 @@ permalink: /api/machine-learning
 - [distances](/api/machine-learning/distances)
 - [ml/explain](/api/machine-learning/ml-explain)
 - [hca](/api/machine-learning/hca)
+- [hdbscan](/api/machine-learning/hdbscan)
 - [interpret](/api/machine-learning/interpret)
 - [kmeans](/api/machine-learning/kmeans)
 - [loss](/api/machine-learning/loss)
@@ -1744,6 +1745,170 @@ to restore learned arrays / matrices.
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `obj` | \{ \} | - |
+
+***
+
+### HDBSCAN
+
+Hierarchical density-based clustering, matching scikit-learn's
+`sklearn.cluster.HDBSCAN` (1.3): same labels, same membership
+probabilities, same single-linkage and condensed trees.
+
+Points are linked by mutual reachability distance (the larger of the two
+core distances and the distance itself); clusters are the most stable
+branches of the resulting hierarchy. Noise is labelled -1. Memory and time
+grow as n².
+
+```js
+const model = new HDBSCAN({ minClusterSize: 10 });
+model.fit({ data: penguins, columns: ['bill_length_mm', 'flipper_length_mm'] });
+model.labels;        // cluster per row, -1 for noise
+model.probabilities; // strength of each row's membership, in [0, 1]
+```
+
+After `fit`: `labels`, `probabilities`, `nClusters`, `nNoise`,
+`coreDistances`, `singleLinkageTree` (rows `{ left, right, distance, size }`,
+scipy linkage order), `condensedTree` (rows `{ parent, child, lambdaVal,
+childSize }`), `stabilities` (`{ clusterId, node, stability }` per cluster).
+The `plot.plotHDBSCAN*` helpers take the fitted estimator.
+
+Inherited from `Estimator`: `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `getParams()`, `save()`, `predict()`, `transform()`.
+
+#### Extends
+
+- `Estimator`
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new HDBSCAN(params?): HDBSCAN;
+```
+
+###### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `params?` | \{ `minClusterSize?`: `number`; `minSamples?`: `number` \| `null`; `metric?`: `string`; `alpha?`: `number`; `clusterSelectionMethod?`: `string`; `clusterSelectionEpsilon?`: `number`; `allowSingleCluster?`: `boolean`; `maxClusterSize?`: `number` \| `null`; \} | - |
+| `params.minClusterSize?` | `number` | Smallest group counted as a cluster. |
+| `params.minSamples?` | `number` \| `null` | Neighbours defining a point's core distance, the point itself included; null means `minClusterSize`. |
+| `params.metric?` | `string` | 'euclidean', 'manhattan' or 'chebyshev'. |
+| `params.alpha?` | `number` | Distances are divided by alpha in the mutual reachability. |
+| `params.clusterSelectionMethod?` | `string` | 'eom' (excess of mass) or 'leaf'. |
+| `params.clusterSelectionEpsilon?` | `number` | Clusters split below this distance are merged. |
+| `params.allowSingleCluster?` | `boolean` | Whether all points may form one cluster. |
+| `params.maxClusterSize?` | `number` \| `null` | Largest cluster 'eom' may select (null: no limit). |
+
+#### Methods
+
+##### setParams()
+
+```ts
+setParams(params?): HDBSCAN;
+```
+
+Change options; they are checked as in the constructor and apply to the next `fit`.
+
+###### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `params` | `Object` | Options to change. |
+
+###### Returns
+
+[`HDBSCAN`](#hdbscan)
+
+The estimator.
+
+##### fit()
+
+```ts
+fit(X): HDBSCAN;
+```
+
+Fit the model.
+
+###### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | Numeric rows (n samples × p features), an array of records, or a declarative `{ data, columns, omit_missing }` object (rows with missing values in `columns` are dropped by default). |
+
+###### Returns
+
+[`HDBSCAN`](#hdbscan)
+
+The fitted estimator.
+
+##### fitPredict()
+
+```ts
+fitPredict(X): number[];
+```
+
+Fit the model and return its labels.
+
+###### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | Data, as for `fit`. |
+
+###### Returns
+
+`number`[]
+
+Cluster labels, -1 for noise.
+
+##### summary()
+
+```ts
+summary(): Object;
+```
+
+Summary of the fitted model.
+
+###### Returns
+
+`Object`
+
+Options, cluster and noise counts, and cluster sizes.
+
+##### toJSON()
+
+```ts
+toJSON(): Object;
+```
+
+Serialize the estimator (options and fitted results) to plain JSON.
+
+###### Returns
+
+`Object`
+
+JSON-safe object; restore it with `HDBSCAN.fromJSON`.
+
+##### fromJSON()
+
+```ts
+static fromJSON(obj?): HDBSCAN;
+```
+
+Restore an estimator saved with `toJSON`.
+
+###### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `obj` | `Object` | Output of `toJSON` (or its JSON text, parsed). |
+
+###### Returns
+
+[`HDBSCAN`](#hdbscan)
+
+The restored estimator.
 
 ***
 
@@ -4793,7 +4958,8 @@ new GridSearchCV(
    estimatorFn, 
    paramGrid, 
    scoreFn, 
-   cv?): GridSearchCV;
+   cv?, 
+   options?): GridSearchCV;
 ```
 
 Create grid search
@@ -4805,7 +4971,9 @@ Create grid search
 | `estimatorFn` | `Function` | `undefined` | Function that creates estimator: (params) => estimator |
 | `paramGrid` | `Object` | `undefined` | Grid of parameters: {param1: [val1, val2], ...} |
 | `scoreFn` | `Function` | `undefined` | Scoring function: (yTrue, yPred) => score |
-| `cv` | `number` | `5` | Number of cross-validation folds |
+| `cv` | `number` \| `Object`[] | `5` | Number of cross-validation folds, or the folds |
+| `options?` | \{ `workers?`: `number` \| `"auto"`; \} | `{}` | - |
+| `options.workers?` | `number` \| `"auto"` | `undefined` | With an integer above 1 or 'auto', `fit` returns a Promise of `this` and the folds' nn-backed fits (MLPRegressor, also in a Pipeline) run in parallel through `nn.fitMany` (nn 0.2 or later; with an older nn, one after another here), each bit for bit the sequential fit. Other estimators fit in this thread as before. |
 
 #### Methods
 

@@ -183,17 +183,35 @@ function crossValidate(
    scoreFn, 
    X, 
    y?, 
-   folds?): object;
+   folds?, 
+   options?): 
+  | Promise<Object>
+  | {
+  scores: number[];
+  meanScore: number;
+  stdScore: number;
+  nFolds: number;
+  metadata?: Object;
+  tableFolds?: Object[];
+};
 ```
 
 Execute cross-validation with a model.
 
 Array API:
-  crossValidate(fitFn, scoreFn, X, y, folds?)
+  crossValidate(fitFn, scoreFn, X, y, folds?, options?)
+  crossValidate(fitFn, scoreFn, X, y, { folds?, workers? })
 
 Declarative table API:
   crossValidate(fitFn, scoreFn, { data, X, y, encoders? }, options?)
-Options can include { k, shuffle, folds } when using descriptors.
+Options can include { k, shuffle, folds, workers } when using descriptors.
+
+With `workers` (an integer above 1, or 'auto'), crossValidate returns a
+Promise of the same result: the folds' nn-backed fits (MLPRegressor, also
+inside a Pipeline) run in parallel through `nn.fitMany` (nn 0.2 or later;
+with an older nn they run one after another here). Each fold's model and
+score are bit for bit those of the sequential path. Other estimators fit in
+this thread as before. `workers: 1` or none is the synchronous path.
 
 Returns:
   { scores, meanScore, stdScore, nFolds, metadata?, tableFolds? }
@@ -208,46 +226,20 @@ and per-fold table views for further inspection.
 | `scoreFn` | `Function` | `undefined` | Scores a model given (model, XTest, yTest) and returns a number |
 | `X` | `Object` \| `number`[][] | `undefined` | Design matrix (n × p) or a table descriptor ({ data, X, y, encoders? }) |
 | `y` | `Object` \| `number`[] \| `string`[] \| `null` | `null` | Response vector, or options object when X is a table descriptor |
-| `folds` | `Object`[] \| `null` | `null` | Optional fold definitions (each with trainIndices/testIndices); defaults to k-fold |
+| `folds` | `Object` \| `Object`[] \| `null` | `null` | Optional fold definitions (each with trainIndices/testIndices), or options; defaults to k-fold |
+| `options?` | \{ `workers?`: `number` \| `"auto"`; \} | `{}` | - |
+| `options.workers?` | `number` \| `"auto"` | `undefined` | Fit nn-backed folds in this many workers |
 
 #### Returns
 
-`object`
+  \| `Promise`\<`Object`\>
+  \| \{
+  `scores`: `number`[];
+  `meanScore`: `number`;
+  `stdScore`: `number`;
+  `nFolds`: `number`;
+  `metadata?`: `Object`;
+  `tableFolds?`: `Object`[];
+\}
 
-Cross-validation results
-
-##### scores
-
-```ts
-scores: number[];
-```
-
-##### meanScore
-
-```ts
-meanScore: number;
-```
-
-##### stdScore
-
-```ts
-stdScore: number;
-```
-
-##### nFolds
-
-```ts
-nFolds: number;
-```
-
-##### metadata?
-
-```ts
-optional metadata?: Object;
-```
-
-##### tableFolds?
-
-```ts
-optional tableFolds?: Object[];
-```
+Cross-validation results (a Promise with `workers`)
