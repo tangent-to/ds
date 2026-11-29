@@ -31,6 +31,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tree is an Observable Plot specification, and the dendrogram works with
   `createD3DendrogramRenderer`.
 
+### Changed
+
+- GAM: default basis `'cr'` (mgcv's cubic regression spline); `'tp'`, a
+  truncated power basis rather than mgcv's thin plate, is refused; new
+  `'ps'`, `'bs'` is mgcv's B-spline (it was the same basis as `'cr'`).
+- GAM: `lambda` is mgcv's `sp`; `lambdaMin`, `lambdaMax` and `nSteps` (the
+  old grid search) are gone; `linear` enters features as parametric terms.
+
 ### Fixed
 
 - **GLM formula fits drop incomplete rows**, like R's `na.omit`: a row missing
@@ -58,6 +66,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   predictor, y was taken from every row and misaligned with X; a missing
   response is now dropped (multinomial and one-vs-rest) instead of becoming
   a class. Checked against `nnet::multinom` and scikit-learn.
+- **GAMs are fitted as mgcv's `gam()`**: smooth edf were diagonal entries of
+  the observation hat matrix and p-values a placeholder (0.999 below edf 0.5);
+  now mgcv's bases, sp by GCV/UBRE or REML (Newton), edf, Vp, Wood (2013)
+  p-values, R-sq.(adj). Matches mgcv to ~1e-8 (fixed sp), ~1e-6 (estimated).
+- **`GAMClassifier` fits mgcv's binomial and `multinom`**: more than two
+  classes were separate one-vs-rest fits read as a softmax, and `smoothMethod`
+  only set `lambda` to 0.1. Classes are sorted; the first is the reference.
 
 ### Documentation
 

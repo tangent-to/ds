@@ -905,7 +905,20 @@ Export tree as ASCII text
 
 ### GAMRegressor
 
+Generalized additive regression model (Gaussian, identity link), fitted as
+mgcv's `gam(y ~ s(x1, bs = "cr", k) + ...)`: same bases, coefficients,
+smoothing parameters (GCV or REML), edf, Bayesian covariance Vp and
+smooth-term p-values (Wood 2013).
+
 Inherited from `Regressor`: `fromJSON()`, `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
+
+#### Example
+
+```ts
+const gam = new GAMRegressor({ nSplines: 10, smoothMethod: 'REML' });
+gam.fit({ data, X: ['x1', 'x2'], y: 'y' });
+gam.summary().smoothTerms; // edf, refDf, F, pValue per smooth
+```
 
 #### Extends
 
@@ -921,9 +934,17 @@ new GAMRegressor(opts?): GAMRegressor;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `nSplines?`: `number` \| `number`[]; `basis?`: `string` \| `string`[]; `smoothMethod?`: `string` \| `null`; `lambda?`: `number` \| `number`[] \| `null`; `penaltyOrder?`: `number`; `knotPlacement?`: `string`; `linear?`: (`string` \| `number`)[]; `maxIter?`: `number`; \} | - |
+| `opts.nSplines?` | `number` \| `number`[] | Basis dimension k of each smooth, mgcv's `k` (default 4; one smooth then has k - 1 coefficients, after centring). One value or one per feature. |
+| `opts.basis?` | `string` \| `string`[] | 'cr' (cubic regression spline, default), 'ps' (P-spline) or 'bs' (B-spline), as mgcv's `bs`. |
+| `opts.smoothMethod?` | `string` \| `null` | 'GCV' (GCV, UBRE for the binomial: mgcv's "GCV.Cp"), 'REML', or null for unpenalized smooths (mgcv's `fx = TRUE`; default). |
+| `opts.lambda?` | `number` \| `number`[] \| `null` | Fixed smoothing parameters, mgcv's `sp` (penalties scaled as mgcv's), one value or one per smooth; overrides smoothMethod. |
+| `opts.penaltyOrder?` | `number` | 'ps': difference order; 'bs': derivative order (default 2). |
+| `opts.knotPlacement?` | `string` | 'cr' knots: 'quantile' (mgcv's, default) or 'uniform'. |
+| `opts.linear?` | (`string` \| `number`)[] | Features entered as linear (parametric) terms, by index or column name, as `y ~ z + s(x)`. |
+| `opts.maxIter?` | `number` | Maximum P-IRLS / Newton iterations of a classifier fit (default 100). |
 
 #### Methods
 
@@ -933,7 +954,8 @@ new GAMRegressor(opts?): GAMRegressor;
 fit(X, y?): GAMRegressor;
 ```
 
-Fit the additive regression model on training data.
+Fit the additive regression model on training data, as mgcv's
+`gam(y ~ s(x1) + ..., family = gaussian)`.
 
 ###### Parameters
 
@@ -974,7 +996,8 @@ Predicted values (one per sample).
 predictWithInterval(X, level?): Object[];
 ```
 
-Get confidence intervals for predictions
+Predictions with standard errors from the Bayesian covariance Vp (as
+mgcv's `predict.gam(se.fit = TRUE)`) and normal confidence bands.
 
 ###### Parameters
 
@@ -995,13 +1018,26 @@ Array of { fitted, se, lower, upper } for each observation
 summary(): Object;
 ```
 
+Summary as mgcv's summary.gam: parametric coefficients with t tests,
+smooth terms with edf, Ref.df, F and p-value, R-sq.(adj), deviance
+explained and the scale estimate.
+
 ###### Returns
 
 `Object`
 
+{ parametricTerms, smoothTerms, sp, criterion, scale,
+  residualStdError, rSquared, adjRSquared, devExplained, edf, residualDf, n, ... }
+
 ***
 
 ### GAMClassifier
+
+Generalized additive classifier: binomial (logit) for two classes, as
+mgcv's `gam(..., family = binomial)`, and mgcv's multinomial logit
+`multinom(K - 1)` for more, the first of the sorted classes as reference.
+Smoothing parameters by UBRE ('GCV') or Laplace REML; mgcv fits multinom by
+REML only, and so does ds.
 
 Inherited from `Classifier`: `fromJSON()`, `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
 
@@ -1019,9 +1055,17 @@ new GAMClassifier(opts?): GAMClassifier;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `nSplines?`: `number` \| `number`[]; `basis?`: `string` \| `string`[]; `smoothMethod?`: `string` \| `null`; `lambda?`: `number` \| `number`[] \| `null`; `penaltyOrder?`: `number`; `knotPlacement?`: `string`; `linear?`: (`string` \| `number`)[]; `maxIter?`: `number`; \} | - |
+| `opts.nSplines?` | `number` \| `number`[] | Basis dimension k of each smooth, mgcv's `k` (default 4; one smooth then has k - 1 coefficients, after centring). One value or one per feature. |
+| `opts.basis?` | `string` \| `string`[] | 'cr' (cubic regression spline, default), 'ps' (P-spline) or 'bs' (B-spline), as mgcv's `bs`. |
+| `opts.smoothMethod?` | `string` \| `null` | 'GCV' (GCV, UBRE for the binomial: mgcv's "GCV.Cp"), 'REML', or null for unpenalized smooths (mgcv's `fx = TRUE`; default). |
+| `opts.lambda?` | `number` \| `number`[] \| `null` | Fixed smoothing parameters, mgcv's `sp` (penalties scaled as mgcv's), one value or one per smooth; overrides smoothMethod. |
+| `opts.penaltyOrder?` | `number` | 'ps': difference order; 'bs': derivative order (default 2). |
+| `opts.knotPlacement?` | `string` | 'cr' knots: 'quantile' (mgcv's, default) or 'uniform'. |
+| `opts.linear?` | (`string` \| `number`)[] | Features entered as linear (parametric) terms, by index or column name, as `y ~ z + s(x)`. |
+| `opts.maxIter?` | `number` | Maximum P-IRLS / Newton iterations of a classifier fit (default 100). |
 
 #### Methods
 
@@ -1031,7 +1075,10 @@ new GAMClassifier(opts?): GAMClassifier;
 fit(X, y?): GAMClassifier;
 ```
 
-Fit the additive classification model on training data.
+Fit the additive classification model: binomial (logit link) for two
+classes, as mgcv's `gam(..., family = binomial)`; for K > 2 classes the
+multinomial logit of mgcv's `multinom(K - 1)` with the first class as
+reference, every smooth repeated in each of the K - 1 linear predictors.
 
 ###### Parameters
 
@@ -1049,21 +1096,22 @@ The fitted estimator (for chaining).
 ##### predictProba()
 
 ```ts
-predictProba(X): object[];
+predictProba(X): Object[];
 ```
 
-Predict probabilities - subclasses should override
-Ensures model is fitted before prediction
+Class probabilities for each sample.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `X` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | Feature matrix, or a declarative options object. |
 
 ###### Returns
 
-`object`[]
+`Object`[]
+
+One { class: probability } object per sample.
 
 ##### predict()
 
@@ -1091,9 +1139,16 @@ Predicted class labels (the highest-probability class per sample).
 summary(): Object;
 ```
 
+Summary as mgcv's summary.gam for a binomial (or multinom) fit:
+parametric coefficients with z tests, smooth terms with edf, Ref.df,
+Chi.sq and p-value, deviance explained, plus training accuracy.
+
 ###### Returns
 
 `Object`
+
+{ parametricTerms, smoothTerms, sp, criterion, adjRSquared,
+  devExplained, deviance, edf, trainingAccuracy, perClassAccuracy, n, ... }
 
 ***
 

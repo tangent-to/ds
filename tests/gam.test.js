@@ -46,12 +46,16 @@ describe('GAM estimators', () => {
       y.push(Math.sin(2 * Math.PI * x));
     }
 
-    it('should work with truncated power basis (tp)', () => {
-      const gam = new GAMRegressor({ nSplines: 6, basis: 'tp' });
+    it("refuses basis 'tp' (formerly a truncated power basis, not mgcv's thin plate)", () => {
+      expect(() => new GAMRegressor({ nSplines: 6, basis: 'tp' })).toThrow(/'tp' is no longer available/);
+    });
+
+    it('should work with P-splines (ps)', () => {
+      const gam = new GAMRegressor({ nSplines: 8, basis: 'ps', smoothMethod: 'REML' });
       gam.fit(X, y);
       const preds = gam.predict([[0.25], [0.75]]);
-      expect(preds[0]).toBeCloseTo(1, 0);
-      expect(preds[1]).toBeCloseTo(-1, 0);
+      expect(preds[0]).toBeCloseTo(1, 1);
+      expect(preds[1]).toBeCloseTo(-1, 1);
     });
 
     it('should work with cubic regression splines (cr)', () => {
@@ -145,9 +149,11 @@ describe('GAM estimators', () => {
       const gam = new GAMRegressor({ nSplines: 8, basis: 'cr', smoothMethod: 'GCV' });
       gam.fit(X, y);
 
+      // a noiseless curve: the smooth is overwhelmingly significant (mgcv's
+      // p-value underflows to 0 here too)
       const summary = gam.summary();
-      expect(summary.smoothTerms[0].pValue).toBeGreaterThan(0);
-      expect(summary.smoothTerms[0].pValue).toBeLessThan(1);
+      expect(summary.smoothTerms[0].pValue).toBeGreaterThanOrEqual(0);
+      expect(summary.smoothTerms[0].pValue).toBeLessThan(1e-10);
     });
 
     it('should compute summary statistics', () => {
@@ -261,6 +267,41 @@ describe('GAM estimators', () => {
       const preds = gam.predict([[0.25], [0.75]]);
       expect(preds[0]).toBeGreaterThan(0.5);
       expect(preds[1]).toBeLessThan(-0.5);
+    });
+  });
+
+  describe('Classifier edge cases', () => {
+    it('separated classes: the fit warns instead of failing, as mgcv', () => {
+      // class 'a' is separated from the others along x1
+      const X = [];
+      const y = [];
+      for (let i = 0; i < 60; i++) {
+        const x1 = i < 20 ? i / 20 : 2 + ((i * 7) % 40) / 40;
+        const x2 = ((i * 13) % 60) / 60;
+        X.push([x1, x2]);
+        y.push(i < 20 ? 'a' : (i * 7) % 3 === 0 ? 'b' : 'c');
+      }
+      const gam = new GAMClassifier({ nSplines: 5, lambda: 0.1 }).fit(X, y);
+      expect(gam.getWarnings().some((w) => w.type === 'convergence')).toBe(true);
+      expect(gam.predict([[0.3, 0.5]])).toEqual(['a']);
+    });
+
+    it('classes are sorted whatever their order of appearance; the first is the reference', () => {
+      const X = Array.from({ length: 40 }, (_, i) => [i / 39]);
+      const y = X.map(([x], i) => (x + ((i * 7) % 10) / 20 > 0.7 ? 'no' : 'maybe'));
+      const gam = new GAMClassifier({ nSplines: 4 }).fit(X, y);
+      expect(gam.gam.classes).toEqual(['maybe', 'no']);
+      const p = gam.predictProba([[0.95]])[0];
+      expect(p.no).toBeGreaterThan(p.maybe);
+    });
+
+    it('a 0/1 feature cannot carry a spline: use linear', () => {
+      const X = Array.from({ length: 40 }, (_, i) => [i / 39, i % 2]);
+      const y = X.map(([x, z]) => Math.sin(3 * x) + z);
+      expect(() => new GAMRegressor({ nSplines: 5 }).fit(X, y)).toThrow(/enter the feature as linear/);
+      const gam = new GAMRegressor({ nSplines: 5, linear: [1] }).fit(X, y);
+      expect(gam.gam.coefNames.slice(0, 2)).toEqual(['(Intercept)', 'x1']);
+      expect(gam.gam.coef[1]).toBeCloseTo(1, 2);
     });
   });
 
