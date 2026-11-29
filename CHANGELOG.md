@@ -83,6 +83,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/convert-notebooks.py`, which the deploy workflow now runs.
 - Removed `npm run docs:generate` (`scripts/generate-docs.js`), an old
   generator that overwrote the TypeDoc reference; use `npm run docs:api`.
+- User-guide notebook 07 (GAM) re-run on the mgcv-matching GAM: `'cr'`
+  instead of `'tp'`, REML for the two-predictor and species models.
 - User-guide notebooks 01–07 re-executed against the current code, after
   fixing cells that failed on a fresh run (an undefined `lm`/`model`, the
   label encoder's key and method, MLP predictions, a canvas-only legend).

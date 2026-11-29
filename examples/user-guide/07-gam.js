@@ -11,7 +11,7 @@ Linear regression assumes relationships are straight lines. Real data rarely coo
 
 $$y = \beta_0 + f_1(x_1) + f_2(x_2) + ... + f_p(x_p) + \varepsilon$$
 
-The `tangent/ds` GAM implementation was inspired by the `mgcv` R package and by Noam Ross's course [GAMs in R](https://noamross.github.io/gams-in-r-course/). Although not as featured as `mgcv`, `tangent/ds` GAMs can model with multiple basis types (B-splines, cubic regression splines, truncated power), automatic smoothness selection (GCV, REML) and statistical inference (EDF, p-values, confidence intervals).
+The `tangent/ds` GAM implementation was inspired by the `mgcv` R package and by Noam Ross's course [GAMs in R](https://noamross.github.io/gams-in-r-course/). Although not as featured as `mgcv`, `tangent/ds` GAMs build their bases as `mgcv` does (cubic regression splines, P-splines, B-splines), select smoothness automatically (GCV, REML) and report `mgcv`'s statistical inference (EDF, p-values, confidence intervals): a ds GAM and `mgcv::gam()` give the same fit.
 */
 
 // %% [javascript]
@@ -48,7 +48,7 @@ Plot.plot({ marks: [ Plot.dot(xy_sine, { x: "x", y: "y" }) ] });
 
 // %% [markdown]
 /*
-By default, `ds.ml.GAMRegressor` uses a truncated power basis (`tp`), no smoothness penalty and 4 spline knots. We can of course modify them (4 is quite low for a 1-cycle sine).
+By default, `ds.ml.GAMRegressor` uses a cubic regression spline basis (`cr`, `mgcv`'s `s(x, bs = "cr")`), no smoothness penalty and 4 basis functions per smooth (3 once the smooth is centred, so its EDF is 3). We can of course modify them (4 is on the low side for a 1-cycle sine, though it already follows most of it here).
 */
 
 // %% [javascript]
@@ -83,12 +83,11 @@ We might want to fit with automatic smoothness (GCV) to find the right amount of
 // %% [javascript]
 
 // Fit GAM with GCV smoothness selection
-const n_splines = 50; // too many (the max allowed is 99)
+const n_splines = 50; // too many (at most the number of distinct x values, 100 here)
 const gam_gcv = new ds.ml.GAMRegressor({
   nSplines: n_splines,
-  basis: 'tp',
-  smoothMethod: 'GCV', // penalizes wiggliness
-  lambda: 1
+  basis: 'cr',
+  smoothMethod: 'GCV' // penalizes wiggliness; a fixed `lambda` would replace the search
 });
 
 gam_gcv.fit(x_sine, y_sine);
@@ -116,7 +115,7 @@ gam_gcv.summary();
 
 // %% [markdown]
 /*
-The `edf` is the effective degrees of freedom. It tells how "wiggly" the smooth is, EDF ≈ 1 being almost linear, EDF ≈ 2-3 meaning modest curvature and EDF > 5 meaning complex non-linearity. The `pValue` test the signifiance of smooth terms. While there is variability in interpreting p-values, it's crucial to emphasize that p-values are not definitive indicators of "real" effects. A p-value less than 0.05 (or another threshold) does not guarantee that a real effect exists; it merely suggests that the observed data is unlikely under the null hypothesis, which is the baseline no effect status quo under the tested model. The `rSquared` is the proportion of variance explained, just like a linear regression.
+The `edf` is the effective degrees of freedom. It tells how "wiggly" the smooth is, EDF ≈ 1 being almost linear, EDF ≈ 2-3 meaning modest curvature and EDF > 5 meaning complex non-linearity. The `pValue` test the signifiance of smooth terms. While there is variability in interpreting p-values, it's crucial to emphasize that p-values are not definitive indicators of "real" effects. A p-value less than 0.05 (or another threshold) does not guarantee that a real effect exists; it merely suggests that the observed data is unlikely under the null hypothesis, which is the baseline no effect status quo under the tested model. The summary follows `mgcv`'s `summary.gam`: each smooth's `refDf` and `F` are the reference degrees of freedom and statistic of that test (Wood 2013), and `sp` is the smoothing parameter GCV selected, on `mgcv`'s scale. The `rSquared` is the proportion of variance explained, just like a linear regression; `adjRSquared` is `mgcv`'s adjusted R-squared and `devExplained` its deviance explained.
 */
 
 // %% [markdown]
@@ -170,7 +169,7 @@ for (let i = 0; i < n_multi_data; i++) {
 }
 
 // Fit GAM with multiple smooths
-const gam_multi = new ds.ml.GAMRegressor({basis: 'cr', nSplines: 8});
+const gam_multi = new ds.ml.GAMRegressor({basis: 'cr', nSplines: 8, smoothMethod: 'REML'});
 
 gam_multi.fit(X_multi, y_multi);
 gam_multi.summary();
@@ -203,17 +202,16 @@ const penguinsData = penguinsDataRaw // there is a row with a "." instead of nul
 
 const prenguinsRecipe = ds.ml.recipe({
     data: penguinsData,
-    X: ["Beak Length (mm)", "Beak Depth (mm)", "Flipper Length (mm)", "Body Mass (g)", "Sex"],
+    X: ["Beak Length (mm)", "Flipper Length (mm)"],
     y: "Species",
   })
-  .oneHot(['Sex'])
   .split({ ratio: 0.7, shuffle: true, seed: 42 });
 
 const penguinsPrepped = prenguinsRecipe.prep();
 
 // %% [markdown]
 /*
-Just like in the ml notebook, we must use another class of model, `ds.ml.GAMClassifier`, then use a similar approch afterwards.
+Just like in the ml notebook, we must use another class of model, `ds.ml.GAMClassifier`, then use a similar approch afterwards. With three species it fits `mgcv`'s multinomial logit (`multinom`), whose smoothing parameters are estimated by REML. We keep two measurements on which the species overlap: with all four, the species are almost perfectly separated, the fitted probabilities reach 0 and 1 and the fit fails (in `mgcv` too).
 */
 
 // %% [javascript]
@@ -222,7 +220,7 @@ Just like in the ml notebook, we must use another class of model, `ds.ml.GAMClas
 const gamClassifier = new ds.ml.GAMClassifier({
   nSplines: 8,
   basis: 'cr',
-  smoothMethod: 'GCV'
+  smoothMethod: 'REML'
 });
 
 // fit
@@ -265,12 +263,14 @@ As for parameters,
 - `'GCV'`: General purpose, fast
 - `'REML'`: When inference is critical
 
-`basis`:
-- `tp`: Simple, stable for gentle curves
-- `cr`: Good default for most problems, but behaves badly on domain boundaries
-- `bs`: Numerically stable for complex shapes, numerical stability, also behaves badly on domain boundaries
+`basis` (as `mgcv`'s `bs`):
+- `cr`: cubic regression spline, knots at quantiles of the data, the default
+- `ps`: P-spline, evenly spaced knots and a difference penalty (`penaltyOrder`)
+- `bs`: B-spline, evenly spaced knots and a derivative penalty (`penaltyOrder`)
 
-`lambda (fixed penalty)`:
+`linear`: features to enter as straight-line terms, such as 0/1 indicators, which cannot carry a spline
+
+`lambda (fixed penalty, mgcv's sp)`:
 - Small (0.001-0.01): Light smoothing
 - Medium (0.1-1): Moderate smoothing
 - Large (10+): Heavy smoothing (almost linear)

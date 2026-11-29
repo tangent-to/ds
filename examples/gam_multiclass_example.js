@@ -8,12 +8,13 @@
 A generalized additive model (GAM) replaces the straight-line terms of a
 linear model with smooth, wiggly functions of each predictor, so it can
 capture curved relationships while staying interpretable. `ds.ml.GAMClassifier`
-wraps that idea for classification: it fits penalised regression splines and,
-for more than two classes, a multinomial (softmax) link.
+wraps that idea for classification: it fits penalised regression splines with
+a logit link, binomial for two classes and, for more, the multinomial logit of
+R's mgcv (`multinom`).
 
-This notebook covers three things: how to control the smoothing-parameter
-search, how to fit and read a three-class model, and that binary
-classification still works through the same object.
+This notebook covers three things: how the smoothing parameters are chosen,
+how to fit and read a three-class model, and that binary classification still
+works through the same object.
 */
 
 // %% [javascript]
@@ -28,32 +29,27 @@ import ds from 'https://esm.sh/@tangent.to/ds';
 
 // %% [markdown]
 /*
-## Controlling the smoothing search
+## Choosing the smoothing parameters
 
-With `smoothMethod: 'GCV'` the model chooses each spline's smoothing penalty
-by minimising generalized cross-validation over a grid of candidate values.
-You can steer that grid: `lambdaMin` and `lambdaMax` bound the penalty and
-`nSteps` sets how many points are tried in log-space (defaults are `1e-8`,
-`1e4`, and `20`). A wider or finer grid trades compute for a better fit.
+With `smoothMethod: 'GCV'` (UBRE for a binomial fit) or `'REML'` the model
+estimates each spline's smoothing parameter by Newton's method on that
+criterion, as mgcv does. With more than two classes mgcv fits its multinomial
+model by REML only, and so does ds: `'GCV'` falls back to REML. A fixed
+`lambda` (mgcv's `sp`) skips the search.
 */
 
 // %% [javascript]
 
-const gcvGam = new ds.ml.GAMClassifier({
+const remlGam = new ds.ml.GAMClassifier({
   nSplines: 10,
   basis: 'cr',        // cubic regression spline basis
-  smoothMethod: 'GCV',
-  lambdaMin: 1e-6,    // custom lower bound
-  lambdaMax: 1e3,     // custom upper bound
-  nSteps: 30,         // finer grid than the default 20
+  smoothMethod: 'REML',
 });
 
-// The estimator stores its resolved configuration on `.params`.
+// The estimator stores its configuration on `.params`.
 ({
-  smoothMethod: gcvGam.params.smoothMethod,
-  lambdaMin: gcvGam.params.lambdaMin,
-  lambdaMax: gcvGam.params.lambdaMax,
-  nSteps: gcvGam.params.nSteps,
+  smoothMethod: remlGam.params.smoothMethod,
+  nSplines: remlGam.params.nSplines,
 });
 
 // %% [markdown]
@@ -102,7 +98,7 @@ const ytrain = [
 Here we fix the smoothing penalty with `lambda: 0.1` instead of searching for
 it, which keeps the fit fast and deterministic. After `fit`, the underlying
 model exposes `K` (the number of classes), the sorted `classes`, and `coef`:
-a multinomial GAM fits K-1 coefficient vectors, one class acting as the
+a multinomial GAM fits K-1 coefficient vectors, the first class acting as the
 reference.
 */
 
@@ -121,10 +117,13 @@ gam3.fit(Xtrain, ytrain);
 /*
 ## Reading the summary
 
-`summary()` reports the family and link (multinomial / softmax for three
-classes), the overall training accuracy, and a per-class accuracy breakdown.
-On this tiny, overlapping dataset the model gets about 77% of the training
-rows right, and does best on the well-separated setosa class.
+`summary()` reports the family and link (mgcv's `multinom` with a logit link
+for three classes), the smooth terms with their effective degrees of freedom
+and p-values, the overall training accuracy, and a per-class accuracy
+breakdown. On this tiny, overlapping dataset the model gets about 87% of the
+training rows right, and all of the setosa class: setosa is separated from
+the others, so its fitted probabilities go to 0 and 1 and the fit carries a
+convergence warning (`getWarnings()`), as mgcv warns on such data.
 */
 
 // %% [javascript]
@@ -133,10 +132,10 @@ const gam3Summary = gam3.summary();
 
 ({
   call: gam3Summary.call,
-  family: gam3Summary.family,             // multinomial
-  link: gam3Summary.link,                 // softmax
-  trainingAccuracy: gam3Summary.trainingAccuracy,   // ~0.767
-  perClassAccuracy: gam3Summary.perClassAccuracy,   // setosa 0.9, others 0.7
+  family: gam3Summary.family,             // multinom
+  link: gam3Summary.link,                 // logit
+  trainingAccuracy: gam3Summary.trainingAccuracy,   // ~0.867
+  perClassAccuracy: gam3Summary.perClassAccuracy,   // setosa 1, versicolor 0.9, virginica 0.7
 });
 
 // %% [markdown]
@@ -169,8 +168,8 @@ plot_gam3Acc;
 a probability object keyed by class name. We score three held-out points, one
 aimed at each class. The setosa point is called confidently; the two larger
 points are genuinely ambiguous between versicolor and virginica, and the model
-leans virginica for both — a fair reflection of how much these two classes
-overlap in just two measurements.
+leans versicolor for both (about 0.66 and 0.53) — a fair reflection of how
+much these two classes overlap in just two measurements.
 */
 
 // %% [javascript]

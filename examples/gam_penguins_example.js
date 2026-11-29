@@ -403,7 +403,8 @@ const regPrep = ds.ml
 ## Fitting the body-mass regressor
 
 We fit a GAM with eight-knot cubic regression splines and let GCV choose each
-smooth's penalty over a custom grid. The summary reports R-squared, the
+smooth's penalty; the 0/1 `sex_female` indicator cannot carry a spline, so it
+enters as a linear term. The summary reports R-squared, the
 residual standard error (in grams), and the effective degrees of freedom
 (EDF) — a GAM's answer to "how many parameters did I really use", summed over
 the smooths. Each smooth term also gets its own EDF and an approximate
@@ -416,9 +417,7 @@ const gamReg = new ds.ml.GAMRegressor({
   nSplines: 8,
   basis: 'cr',
   smoothMethod: 'GCV',
-  lambdaMin: 1e-6,
-  lambdaMax: 1e3,
-  nSteps: 25,
+  linear: ['sex_female'], // a 0/1 indicator enters as a straight-line term
 });
 
 gamReg.fit({ data: regPrep.train.data, X: regPrep.train.X, y: regPrep.train.y });
@@ -427,9 +426,9 @@ const regSummary = gamReg.summary();
 
 ({
   call: regSummary.call,
-  rSquared: regSummary.rSquared,               // ~0.77
-  residualStdError: regSummary.residualStdError, // ~401 g
-  edf: regSummary.edf,                          // ~8.75
+  rSquared: regSummary.rSquared,               // ~0.86
+  residualStdError: regSummary.residualStdError, // ~317 g
+  edf: regSummary.edf,                          // ~11.9
   n: regSummary.n,                              // 233
   smoothTerms: regSummary.smoothTerms.map((t) => ({
     term: t.term,
@@ -454,8 +453,8 @@ const regTestPred = gamReg.predict({ data: regPrep.test.data, X: regPrep.test.X 
 const regTestActual = regPrep.test.data.map((row) => row.body_mass);
 
 ({
-  testR2: ds.ml.metrics.r2(regTestActual, regTestPred),                 // ~0.59
-  testRMSE: Math.sqrt(ds.ml.metrics.mse(regTestActual, regTestPred)),   // ~496 g
+  testR2: ds.ml.metrics.r2(regTestActual, regTestPred),                 // ~0.83
+  testRMSE: Math.sqrt(ds.ml.metrics.mse(regTestActual, regTestPred)),   // ~319 g
 });
 
 // %% [markdown]
@@ -495,7 +494,10 @@ Now a three-class problem: predict species from the four measurements plus
 sex. The recipe encodes the categorical target to integers, so we pass its
 `encoders` to the classifier — that lets predictions come back as species
 names rather than 0/1/2. `nCoefficients` is K-1 = 2, the multinomial's
-reference-coded coefficient vectors.
+reference-coded coefficient vectors (mgcv's `multinom`). The four
+measurements nearly separate the species, so the training accuracy is
+perfect, the fitted probabilities reach 0 and 1, and the fit carries a
+convergence warning (`gamCls.getWarnings()`), as mgcv warns on such data.
 */
 
 // %% [javascript]
@@ -510,7 +512,7 @@ const clsPrep = ds.ml
   .split({ ratio: 0.7, shuffle: true, seed: 42 })
   .prep();
 
-const gamCls = new ds.ml.GAMClassifier({ nSplines: 6, basis: 'cr', lambda: 0.1 });
+const gamCls = new ds.ml.GAMClassifier({ nSplines: 6, basis: 'cr', lambda: 0.1, linear: ['sex_female'] });
 gamCls.fit({
   data: clsPrep.train.data,
   X: clsPrep.train.X,
@@ -521,11 +523,11 @@ gamCls.fit({
 const clsSummary = gamCls.summary();
 
 ({
-  family: clsSummary.family,                     // multinomial
-  link: clsSummary.link,                         // softmax
+  family: clsSummary.family,                     // multinom
+  link: clsSummary.link,                         // logit
   classes: clsSummary.classes,                   // [Adelie, Chinstrap, Gentoo]
   nCoefficients: clsSummary.nCoefficients,       // 2
-  trainingAccuracy: clsSummary.trainingAccuracy, // ~0.906
+  trainingAccuracy: clsSummary.trainingAccuracy, // 1
   perClassAccuracy: clsSummary.perClassAccuracy,
 });
 
@@ -534,9 +536,9 @@ const clsSummary = gamCls.summary();
 ## Test accuracy and confusion matrix
 
 We predict species on the held-out rows, score overall accuracy, and build a
-confusion matrix (rows = actual species, columns = predicted). About 90% of
-test penguins are classified correctly, with the few errors concentrated where
-species overlap.
+confusion matrix (rows = actual species, columns = predicted). 99% of test
+penguins are classified correctly; the one error is an Adelie taken for a
+Chinstrap, where those two species overlap.
 */
 
 // %% [javascript]
@@ -554,7 +556,7 @@ for (let i = 0; i < clsTestActual.length; i++) {
 }
 
 ({
-  testAccuracy: ds.ml.metrics.accuracy(clsTestActual, clsTestPred), // ~0.90
+  testAccuracy: ds.ml.metrics.accuracy(clsTestActual, clsTestPred), // 0.99
   confusionMatrix: confusion,
 });
 
