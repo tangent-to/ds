@@ -1,6 +1,10 @@
 #!/usr/bin/env Rscript
 # R references for GLM log-likelihood, AIC and BIC: logLik(), AIC() and BIC()
-# of glm() for each family, with and without prior weights.
+# of glm() for each family, with and without prior weights; and for the
+# inference of summary.glm(): its coefficient table (t values with the
+# residual df where the dispersion is estimated, z values otherwise), the
+# dispersion, confint.default() (Wald, normal quantiles) and, for gaussian
+# identity fits, confint() of the same model fitted by lm().
 #
 # Writes tests/fixtures/glm-loglik-r.json, or the path given as the first
 # argument. Fits use a tight convergence tolerance so the reference is the
@@ -54,13 +58,28 @@ result <- function(spec, weighted) {
     glm(spec$formula, data = d, family = spec$family, control = control)
   }
   ll <- logLik(model)
+  s <- summary(model)
+  co <- s$coefficients
+  wald <- confint.default(model)
+  inference <- list(
+    statistic = colnames(co)[[3]], estimate = unname(co[, 1]), se = unname(co[, 2]),
+    value = unname(co[, 3]), p = unname(co[, 4]),
+    dispersion = s$dispersion, dfResidual = s$df.residual,
+    confintDefault = list(lower = unname(wald[, 1]), upper = unname(wald[, 2]))
+  )
+  if (spec$ds[[1]] == "gaussian" && spec$ds[[2]] == "identity") {
+    lmFit <- if (weighted) lm(spec$formula, data = d, weights = w) else lm(spec$formula, data = d)
+    ci <- confint(lmFit)
+    inference$confintLm <- list(lower = unname(ci[, 1]), upper = unname(ci[, 2]))
+  }
   list(
     formula = deparse(spec$formula), family = spec$ds[[1]], link = spec$ds[[2]],
     theta = if (is.null(spec$theta)) NULL else spec$theta,
     weights = weighted,
     coefficients = unname(coef(model)), deviance = deviance(model),
     logLik = as.numeric(ll), df = attr(ll, "df"), nobs = nobs(model),
-    aic = AIC(model), bic = BIC(model)
+    aic = AIC(model), bic = BIC(model),
+    summary = inference
   )
 }
 

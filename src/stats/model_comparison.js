@@ -5,14 +5,18 @@
  * Returns Observable-friendly tables and specifications
  */
 
-import { chi2 } from '@tangent.to/proba';
+import { special } from '@tangent.to/proba';
+
+/** Parameters counted in a fit's AIC: `df`, or a multinomial fit's `nParams` */
+const modelDf = (m) => m.df ?? m.nParams;
 
 /**
  * Compare fitted `stats.GLM` models by AIC and BIC (warns when they were fitted
  * to different numbers of rows).
  * @param {Array<Object>} models - Fitted GLMs, named by their formula
  * @param {Object} [options]
- * @param {'aic'|'bic'|'both'} [options.criterion='aic'] - Sort key and best model (`'both'` sorts by AIC)
+ * @param {'aic'|'bic'|'both'} [options.criterion='aic'] - Sort key and best model (`'both'` sorts and picks
+ *   by AIC, and `best.criterion` is `'aic'`)
  * @param {boolean} [options.sort=true]
  * @returns {{comparison: Array<Object>, warning: string|null, best: {name: string, criterion: string, value: number},
  *   table: Array<Object>}} `comparison`: per model `name`, `formula`, `family`, `n`, `df`, `logLik`, `aic`, `bic`,
@@ -42,20 +46,22 @@ export function compareModels(models, options = {}) {
       formula: model._formula || 'N/A',
       family: model.params.family,
       n: m.n,
-      df: m.df,
+      df: modelDf(m),
       logLik: m.logLikelihood,
       aic: m.aic,
       bic: m.bic,
       deviance: m.deviance,
-      nullDeviance: m.nullDeviance,
-      pseudoR2: m.pseudoR2,
+      nullDeviance: m.nullDeviance ?? null,
+      pseudoR2: m.pseudoR2 ?? null, // none for mixed models
       model // Keep reference for downstream use
     };
   });
 
+  // 'both' reports both criteria and ranks by AIC
+  const sortKey = criterion === 'both' ? 'aic' : criterion;
+
   // Sort by criterion if requested
   if (sort) {
-    const sortKey = criterion === 'both' ? 'aic' : criterion;
     comparison.sort((a, b) => a[sortKey] - b[sortKey]);
   }
 
@@ -70,7 +76,7 @@ export function compareModels(models, options = {}) {
   });
 
   // Identify best model
-  const bestModel = criterion === 'bic'
+  const bestModel = sortKey === 'bic'
     ? comparison.find(m => m.bic === bestBIC)
     : comparison.find(m => m.aic === bestAIC);
 
@@ -88,8 +94,8 @@ export function compareModels(models, options = {}) {
     warning,
     best: {
       name: bestModel.name,
-      criterion,
-      value: bestModel[criterion]
+      criterion: sortKey,
+      value: bestModel[sortKey]
     },
     table: formatComparisonTable(comparison, criterion)
   };
@@ -117,7 +123,7 @@ function formatComparisonTable(comparison, _criterion) {
     'AIC Weight': m.aicWeight.toFixed(3),
     'BIC': m.bic.toFixed(2),
     'Δ BIC': m.deltaBIC.toFixed(2),
-    'Pseudo-R²': m.pseudoR2.toFixed(3),
+    'Pseudo-R²': m.pseudoR2 === null ? 'NA' : m.pseudoR2.toFixed(3),
     'df': m.df
   }));
 }
@@ -149,17 +155,19 @@ export function likelihoodRatioTest(model1, model2, _options = {}) {
     );
   }
 
+  const [df1, df2] = [modelDf(m1), modelDf(m2)];
+
   // Check if models are nested (based on df)
-  if (m1.df >= m2.df) {
+  if (!(df1 < df2)) {
     throw new Error('Model 1 should be nested in Model 2 (fewer parameters)');
   }
 
   // Compute likelihood ratio test statistic
   const lrStatistic = 2 * (m2.logLikelihood - m1.logLikelihood);
-  const dfDiff = m2.df - m1.df;
+  const dfDiff = df2 - df1;
 
   // Compute p-value from chi-square distribution
-  const pValue = 1 - chiSquareCDF(lrStatistic, dfDiff);
+  const pValue = chiSquareSF(lrStatistic, dfDiff);
 
   return {
     statistic: lrStatistic,
@@ -169,12 +177,12 @@ export function likelihoodRatioTest(model1, model2, _options = {}) {
     model1: {
       name: model1._name || model1._formula || 'Model 1',
       logLik: m1.logLikelihood,
-      df: m1.df
+      df: df1
     },
     model2: {
       name: model2._name || model2._formula || 'Model 2',
       logLik: m2.logLikelihood,
-      df: m2.df
+      df: df2
     },
     summary: formatLRTSummary(lrStatistic, dfDiff, pValue)
   };
@@ -219,8 +227,8 @@ export function pairwiseLRT(models, _options = {}) {
       const m2 = models[j];
 
       // Determine which model is nested (has fewer parameters)
-      const df1 = m1._model.df;
-      const df2 = m2._model.df;
+      const df1 = modelDf(m1._model);
+      const df2 = modelDf(m2._model);
 
       let nested, full;
       if (df1 < df2) {
@@ -271,7 +279,7 @@ function formatPairwiseTable(results, models) {
  * Bar-chart specifications of the models' AIC or BIC and of their difference from the best.
  * @param {Array<Object>} models - Fitted `stats.GLM` models
  * @param {Object} [options]
- * @param {'aic'|'bic'} [options.criterion='aic']
+ * @param {'aic'|'bic'|'both'} [options.criterion='aic'] - `'both'` plots AIC, as `compareModels` ranks by it
  * @param {number} [options.width=640]
  * @param {number} [options.height=400]
  * @returns {{criterion: Object, delta: Object, data: Array<Object>, best: Object}} Two plot specifications
@@ -279,10 +287,10 @@ function formatPairwiseTable(results, models) {
  */
 export function modelSelectionPlot(models, options = {}) {
   const {
-    criterion = 'aic',
     width = 640,
     height = 400
   } = options;
+  const criterion = options.criterion === 'both' ? 'aic' : (options.criterion ?? 'aic');
 
   const comparison = compareModels(models, { criterion, sort: true });
 
@@ -396,8 +404,11 @@ export function aicWeightPlot(models, options = {}) {
 }
 
 /**
- * Dot-and-interval plot specification comparing coefficients across models.
- * @param {Array<Object>} models - Fitted models
+ * Dot-and-interval plot specification comparing coefficients across models:
+ * each model's coefficients (mixed models: fixed effects), named as in its
+ * summary, with `confint()`'s Wald intervals. Multiclass models, which have
+ * no single coefficient vector, are left out.
+ * @param {Array<Object>} models - Fitted `stats.GLM` models
  * @param {Object} [options]
  * @param {number} [options.width=640]
  * @param {number} [options.height=400]
@@ -412,18 +423,20 @@ export function coefficientComparisonPlot(models, options = {}) {
   models.forEach((model, modelIdx) => {
     const m = model._model;
     const name = model._name || model._formula || `Model ${modelIdx + 1}`;
+    const coefficients = model.coefficients;
 
-    if (!m.coefficientNames || !m.coefficients) return;
+    // One-vs-rest and multinomial fits have no single coefficient vector
+    if (!m || !Array.isArray(coefficients) || !coefficients.every(Number.isFinite)) return;
 
-    m.coefficientNames.forEach((coefName, i) => {
-      const ci = m.confidenceIntervals ? m.confidenceIntervals[i] : null;
-
+    const names = model._getCoefLabels();
+    const cis = model.confint();
+    coefficients.forEach((estimate, i) => {
       allData.push({
         model: name,
-        coefficient: coefName,
-        estimate: m.coefficients[i],
-        lower: ci ? ci.lower : null,
-        upper: ci ? ci.upper : null,
+        coefficient: names[i],
+        estimate,
+        lower: cis[i].lower,
+        upper: cis[i].upper,
         se: m.standardErrors ? m.standardErrors[i] : null
       });
     });
@@ -621,12 +634,13 @@ export function crossValidateModels(modelFactories, X, y, options = {}) {
 // ============================================================================
 
 /**
- * Chi-square CDF, via @tangent.to/proba's exact regularized incomplete gamma
- * (replaces the previous series/Lanczos approximation).
+ * Chi-square upper tail, as R's pchisq(x, df, lower.tail = FALSE): the
+ * regularized upper incomplete gamma of @tangent.to/proba, exact where
+ * 1 - cdf would round to 0
  */
-function chiSquareCDF(x, df) {
-  if (x <= 0) return 0;
-  return chi2.cdf(x, { k: df });
+function chiSquareSF(x, df) {
+  if (x <= 0) return 1;
+  return special.gammaincc(df / 2, x / 2);
 }
 
 /**

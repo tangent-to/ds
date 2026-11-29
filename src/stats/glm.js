@@ -93,6 +93,10 @@ export function fitGLM(X, y, options = {}) {
   const pearsonResiduals = computePearsonResiduals(y, mu, w, familyObj);
   const devianceResiduals = computeDevianceResiduals(y, mu, w, familyObj);
 
+  // Rows with zero weight do not count, as R's glm (n.ok = nobs - sum(w == 0))
+  const nobs = w.filter((wi) => wi !== 0).length;
+  const dfResidual = nobs - ncoef;
+
   // Compute dispersion parameter
   let phi;
   if (typeof dispersion === 'number') {
@@ -102,7 +106,7 @@ export function fitGLM(X, y, options = {}) {
   } else {
     // Estimate dispersion from Pearson chi-square
     const pearsonChiSq = sum(pearsonResiduals.map((r) => r * r));
-    phi = pearsonChiSq / (n - ncoef);
+    phi = pearsonChiSq / dfResidual;
     if (familyObj.family === 'binomial' || familyObj.family === 'poisson') {
       phi = 1.0;
     }
@@ -132,7 +136,6 @@ export function fitGLM(X, y, options = {}) {
   // nonzero weight.
   const logLik = familyObj.logLikelihood(y, mu, w);
   const dfLogLik = ncoef + (DISPERSION_FAMILIES.has(familyObj.family) ? 1 : 0);
-  const nobs = w.filter((wi) => wi !== 0).length;
   const aic = -2 * logLik + 2 * dfLogLik;
   const bic = -2 * logLik + Math.log(nobs) * dfLogLik;
 
@@ -165,7 +168,9 @@ export function fitGLM(X, y, options = {}) {
     n,
     p: ncoef,
     df: dfLogLik,
-    dfResidual: n - ncoef,
+    dfResidual,
+    // the null deviance is that of the weighted mean (an intercept-only fit)
+    dfNull: nobs - 1,
     family: familyObj.family,
     link: familyObj.link.name,
     intercept,

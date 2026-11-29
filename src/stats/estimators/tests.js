@@ -134,7 +134,7 @@ function splitTwoGroups(rows, groupColumn, valueColumn, omitMissing) {
     throw new Error('TwoSampleTTest declarative usage requires exactly two groups.');
   }
 
-  return Array.from(groups.values());
+  return groups;
 }
 
 /**
@@ -143,12 +143,15 @@ function splitTwoGroups(rows, groupColumn, valueColumn, omitMissing) {
  *
  * Options: `alternative` (`'two-sided'`, `'less'`, `'greater'`),
  * `omit_missing` (true). After `fit`, `test.result` (also `test.summary()`)
- * is `{ statistic, pValue, df, mean1, mean2, pooledSE, alternative }`.
+ * is `{ statistic, pValue, df, mean1, mean2, pooledSE, alternative }`, and
+ * `groupNames` (the levels of `mean1` and `mean2`) after a table fit.
  */
 export class TwoSampleTTest extends StatisticalTest {
   /**
    * Run the test on two arrays, or on a table with a two-level group column:
-   * `fit({ data, groups: 'g', value: 'y' })` (groups in order of appearance).
+   * `fit({ data, groups: 'g', value: 'y' })` (groups in order of appearance,
+   * the first is `mean1`; R's `t.test(y ~ g)` takes the first level of
+   * `factor(g)`, sorted).
    * @param {number[]|Object} sample1
    * @param {number[]|null} [sample2]
    * @param {{alternative?: 'two-sided'|'less'|'greater', omit_missing?: boolean}} [opts]
@@ -157,6 +160,7 @@ export class TwoSampleTTest extends StatisticalTest {
   fit(sample1, sample2 = null, opts = {}) {
     let values1 = sample1;
     let values2 = sample2;
+    let names = null;
     let options = { ...TWO_SAMPLE_DEFAULTS, ...this.params, ...opts };
 
     if (
@@ -170,14 +174,14 @@ export class TwoSampleTTest extends StatisticalTest {
       }
       options = { ...options, ...cfg };
       const rows = normalize(cfg.data);
-      const [groupA, groupB] = splitTwoGroups(
+      const byGroup = splitTwoGroups(
         rows,
         cfg.groups,
         cfg.value,
         options.omit_missing
       );
-      values1 = groupA;
-      values2 = groupB;
+      [values1, values2] = byGroup.values();
+      names = Array.from(byGroup.keys(), String);
     }
 
     if (!Array.isArray(values1) || !Array.isArray(values2)) {
@@ -187,6 +191,7 @@ export class TwoSampleTTest extends StatisticalTest {
     this.result = twoSampleTTestFn(values1, values2, {
       alternative: options.alternative
     });
+    if (names) this.result.groupNames = names;
     this.fitted = true;
     return this;
   }
@@ -196,7 +201,14 @@ const ANOVA_DEFAULTS = {
   omit_missing: true
 };
 
+/** A table's values by group, in order of appearance */
 function splitGroups(rows, groupColumn, valueColumn, omitMissing) {
+  const groups = splitGroupMap(rows, groupColumn, valueColumn, omitMissing);
+  return Array.from(groups.values());
+}
+
+/** A table's values by group: a Map from each group's level, in order of appearance */
+function splitGroupMap(rows, groupColumn, valueColumn, omitMissing) {
   const groups = new Map();
   for (const row of rows) {
     const groupKey = row[groupColumn];
@@ -215,7 +227,7 @@ function splitGroups(rows, groupColumn, valueColumn, omitMissing) {
     throw new Error('OneWayAnova declarative usage requires at least two groups.');
   }
 
-  return Array.from(groups.values());
+  return groups;
 }
 
 /**
@@ -337,15 +349,22 @@ const TUKEY_HSD_DEFAULTS = {
  */
 export class TukeyHSD extends StatisticalTest {
   /**
-   * Run the comparisons on an array of groups, or a table:
-   * `fit({ data, groups: 'g', value: 'y' })` (groups in order of appearance,
-   * labelled `'Group 0'`, `'Group 1'`, ...).
+   * Run the comparisons on an array of groups (labelled `'Group 0'`,
+   * `'Group 1'`, ...), or a table: `fit({ data, groups: 'g', value: 'y' })`
+   * (groups in order of appearance, labelled by their levels).
+   *
+   * Each comparison is `diff` = mean(first) − mean(second) of its
+   * `groupLabels`, pairs in group order. R's `TukeyHSD` orders the levels as
+   * `factor()` does (sorted) and names its rows `'b-a'`, mean(b) − mean(a): its
+   * row `'b-a'` is the comparison `['a', 'b']` here with `diff` negated and
+   * the interval reversed (the p-value is the same).
    * @param {number[][]|Object} groups
    * @param {{alpha?: number, anovaResult?: Object, omit_missing?: boolean}} [opts]
    * @returns {this}
    */
   fit(groups, opts = {}) {
     let samples = groups;
+    let names = null;
     let options = { ...TUKEY_HSD_DEFAULTS, ...this.params, ...opts };
 
     if (
@@ -358,7 +377,9 @@ export class TukeyHSD extends StatisticalTest {
       }
       options = { ...options, ...groups };
       const rows = normalize(groups.data);
-      samples = splitGroups(rows, groups.groups, groups.value, options.omit_missing);
+      const byGroup = splitGroupMap(rows, groups.groups, groups.value, options.omit_missing);
+      samples = Array.from(byGroup.values());
+      names = Array.from(byGroup.keys(), String);
     }
 
     if (!Array.isArray(samples) || samples.length === 0 || !Array.isArray(samples[0])) {
@@ -369,6 +390,14 @@ export class TukeyHSD extends StatisticalTest {
       alpha: options.alpha,
       anovaResult: options.anovaResult
     });
+    if (names) {
+      // Label by the table's levels (an object keyed by them would reorder
+      // integer-like levels)
+      this.result.groupNames = names;
+      for (const comparison of this.result.comparisons) {
+        comparison.groupLabels = comparison.groups.map((i) => names[i]);
+      }
+    }
     this.fitted = true;
     return this;
   }

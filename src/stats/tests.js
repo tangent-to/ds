@@ -2,7 +2,7 @@
  * Statistical hypothesis tests, effect sizes, and multiple testing corrections
  */
 
-import { chi2, f as fDistribution, studentT } from '@tangent.to/proba';
+import { special, studentT } from '@tangent.to/proba';
 import { mean, variance } from '../core/math.js';
 import { normal } from './distribution.js';
 import { studentizedRangeCriticalValue, studentizedRangeSF } from './studentizedRange.js';
@@ -71,11 +71,11 @@ export function oneSampleTTest(sample, { mu = 0, alternative = 'two-sided' } = {
 
   let pValue;
   if (alternative === 'two-sided') {
-    pValue = 2 * (1 - tCDF(Math.abs(statistic), df));
+    pValue = 2 * tCDF(-Math.abs(statistic), df);
   } else if (alternative === 'less') {
     pValue = tCDF(statistic, df);
   } else {
-    pValue = 1 - tCDF(statistic, df);
+    pValue = tCDF(-statistic, df);
   }
 
   return {
@@ -117,11 +117,11 @@ export function twoSampleTTest(sample1, sample2, { alternative = 'two-sided' } =
   
   let pValue;
   if (alternative === 'two-sided') {
-    pValue = 2 * (1 - tCDF(Math.abs(statistic), df));
+    pValue = 2 * tCDF(-Math.abs(statistic), df);
   } else if (alternative === 'less') {
     pValue = tCDF(statistic, df);
   } else {
-    pValue = 1 - tCDF(statistic, df);
+    pValue = tCDF(-statistic, df);
   }
   
   return {
@@ -161,7 +161,7 @@ export function chiSquareTest(observed, expected) {
   }
   
   const df = observed.length - 1;
-  const pValue = 1 - chiSquareCDF(statistic, df);
+  const pValue = chiSquareSF(statistic, df);
   
   return {
     statistic,
@@ -171,10 +171,12 @@ export function chiSquareTest(observed, expected) {
 }
 
 /**
- * Chi-square CDF (exact, via @tangent.to/proba's regularized incomplete gamma).
+ * Chi-square upper tail, as R's pchisq(lower.tail = FALSE): the regularized
+ * upper incomplete gamma, exact where 1 - cdf would round to 0.
  */
-function chiSquareCDF(x, k) {
-  return chi2.cdf(x, { k });
+function chiSquareSF(x, k) {
+  if (Number.isNaN(x)) return NaN;
+  return x <= 0 ? 1 : special.gammaincc(k / 2, x / 2);
 }
 
 // ============= ANOVA =============
@@ -221,7 +223,7 @@ export function oneWayAnova(groups) {
   const statistic = MSbetween / MSwithin;
   
   // F-test p-value (approximation)
-  const pValue = 1 - fCDF(statistic, dfBetween, dfWithin);
+  const pValue = fSF(statistic, dfBetween, dfWithin);
   
   return {
     statistic,
@@ -234,10 +236,12 @@ export function oneWayAnova(groups) {
 }
 
 /**
- * F-distribution CDF (exact, via @tangent.to/proba's incomplete beta).
+ * F-distribution upper tail, as R's pf(lower.tail = FALSE): the incomplete
+ * beta I_{d2 / (d2 + d1 f)}(d2 / 2, d1 / 2), exact where 1 - cdf would round to 0.
  */
-function fCDF(f, d1, d2) {
-  return fDistribution.cdf(f, { d1, d2 });
+function fSF(f, d1, d2) {
+  if (Number.isNaN(f)) return NaN;
+  return f <= 0 ? 1 : special.betainc(d2 / 2, d1 / 2, d2 / (d2 + d1 * f));
 }
 
 // ============= Tukey HSD (Post-hoc test) =============
@@ -433,11 +437,11 @@ export function mannWhitneyU(sample1, sample2, { alternative = 'two-sided' } = {
 
   let pValue;
   if (alternative === 'two-sided') {
-    pValue = 2 * (1 - normal.cdf(Math.abs(z), { mean: 0, sd: 1 }));
+    pValue = 2 * normal.cdf(-Math.abs(z), { mean: 0, sd: 1 });
   } else if (alternative === 'less') {
     pValue = normal.cdf(z, { mean: 0, sd: 1 });
   } else {
-    pValue = 1 - normal.cdf(z, { mean: 0, sd: 1 });
+    pValue = normal.cdf(-z, { mean: 0, sd: 1 });
   }
 
   return {
@@ -509,7 +513,7 @@ export function kruskalWallis(groups) {
   const df = k - 1;
 
   // p-value using chi-square approximation
-  const pValue = 1 - chiSquareCDF(H, df);
+  const pValue = chiSquareSF(H, df);
 
   return {
     statistic: H,
@@ -693,7 +697,7 @@ export function pearsonCorrelation(x, y) {
     pValue = 0.0;
   } else {
     t = r * Math.sqrt(df / (1 - r * r));
-    pValue = 2 * (1 - tCDF(Math.abs(t), df));
+    pValue = 2 * tCDF(-Math.abs(t), df);
   }
 
   // Fisher's z transformation for confidence interval

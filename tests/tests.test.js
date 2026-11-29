@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { OneSampleTTest, TwoSampleTTest, ChiSquareTest, OneWayAnova, TukeyHSD } from '../src/stats/index.js';
+import { OneSampleTTest, TwoSampleTTest, ChiSquareTest, OneWayAnova, TukeyHSD, hypothesis, pearsonCorrelation } from '../src/stats/index.js';
 import { approxEqual } from '../src/core/math.js';
 
 describe('statistical tests', () => {
@@ -113,6 +113,15 @@ describe('statistical tests', () => {
     });
   });
 
+  it('names the groups of a two-sample table fit, mean1 the first to appear', () => {
+    const data = [['b', 5.1], ['a', 1.1], ['b', 5.3], ['a', 1.3], ['b', 4.9], ['a', 0.9]]
+      .map(([group, y]) => ({ group, y }));
+    const { groupNames, mean1, mean2 } = new TwoSampleTTest().fit({ data, groups: 'group', value: 'y' }).summary();
+    expect(groupNames).toEqual(['b', 'a']);
+    expect(mean1).toBeCloseTo(5.1, 12);
+    expect(mean2).toBeCloseTo(1.1, 12);
+  });
+
   describe('tukeyHSD', () => {
     it.each([
       {
@@ -156,6 +165,41 @@ describe('statistical tests', () => {
         expect(upperCI).toBeCloseTo(upper, 7);
         expect(significant).toBe(p < alpha);
       });
+    });
+
+    it('labels a table fit by its groups\' levels, as R\'s TukeyHSD(aov(y ~ g))', () => {
+      const g = ['ctrl', 'trtB', 'trtA', 'ctrl', 'trtB', 'trtA', 'ctrl', 'trtB', 'trtA', 'trtB'];
+      const y = [4.2, 5.9, 5.1, 3.9, 6.3, 4.8, 4.5, 6.1, 5.3, 5.8];
+      const data = g.map((group, i) => ({ group, y: y[i] }));
+      // R: rows 'b-a' (levels in factor order) with diff = mean(b) - mean(a),
+      // lwr, upr, p adj
+      const R = {
+        'trtA-ctrl': [0.866666666667, 0.254165547628, 1.47916778571, 0.010227584916],
+        'trtB-ctrl': [1.825, 1.252057665885, 2.39794233411, 0.000082871819],
+        'trtB-trtA': [0.958333333333, 0.385390999219, 1.53127566745, 0.004203850488],
+      };
+      // scipy.stats.tukey_hsd, same rows: R's qtukey iterates to eps = 1e-4
+      // and its ptukey is about 2e-8 off here (2e-4 relative); ds agrees with
+      // SciPy much more closely
+      const scipy = {
+        'trtA-ctrl': [0.8666666666666663, 0.2541655513750005, 1.479167781958332, 0.010227583070570923],
+        'trtB-ctrl': [1.8249999999999993, 1.2520576693904146, 2.3979423306095837, 8.285231301019547e-05],
+        'trtB-trtA': [0.958333333333333, 0.3853910027237484, 1.5312756639429177, 0.004203847778375125],
+      };
+      const result = new TukeyHSD().fit({ data, groups: 'group', value: 'y' }).summary();
+      expect(result.groupNames).toEqual(['ctrl', 'trtB', 'trtA']);
+      expect(result.comparisons.map((c) => c.groupLabels)).toEqual([['ctrl', 'trtB'], ['ctrl', 'trtA'], ['trtB', 'trtA']]);
+      for (const { groupLabels: [a, b], diff, lowerCI, upperCI, pValue } of result.comparisons) {
+        // ds reports a - b; R's row is either 'a-b' or 'b-a'
+        const row = R[`${a}-${b}`] ? `${a}-${b}` : `${b}-${a}`;
+        const sign = row === `${a}-${b}` ? 1 : -1;
+        const ours = [sign * diff, sign > 0 ? lowerCI : -upperCI, sign > 0 ? upperCI : -lowerCI, pValue];
+        ours.slice(0, 3).forEach((v, k) => expect(v).toBeCloseTo(R[row][k], 7));
+        expect(Math.abs(pValue - R[row][3]) / R[row][3]).toBeLessThan(5e-4);
+        ours.slice(0, 3).forEach((v, k) => expect(Math.abs(v - scipy[row][k]) / scipy[row][k]).toBeLessThan(1e-9));
+        // Both integrate the studentized range numerically: 1e-7 apart at p = 8e-5
+        expect(Math.abs(pValue - scipy[row][3]) / scipy[row][3]).toBeLessThan(2e-7);
+      }
     });
 
     it('handles zero pooled variance and rejects undefined pooled variance', () => {
@@ -288,5 +332,30 @@ describe('statistical tests', () => {
         expect(comp.groupLabels[1]).toContain('Group');
       });
     });
+  });
+
+  it('gives small p-values to full precision, as R (upper tails, not 1 - cdf)', () => {
+    // R 4.5: t.test(var.equal = TRUE), t.test(mu = -3), chisq.test(p = ),
+    // kruskal.test, summary(aov()), cor.test, wilcox.test(exact = FALSE, correct = FALSE)
+    const x = [1.1, 1.3, 0.9, 1.2, 1.0, 1.15];
+    const y = [5.1, 5.3, 4.9, 5.2, 5.0, 5.25];
+    const seq = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const relErr = (p, ref) => Math.abs(p / ref - 1);
+    expect(relErr(hypothesis.twoSampleTTest(x, y).pValue, 4.7653853002808679e-13)).toBeLessThan(1e-9);
+    expect(relErr(hypothesis.twoSampleTTest(x, y, { alternative: 'less' }).pValue, 2.3826926501404339e-13))
+      .toBeLessThan(1e-9);
+    expect(relErr(hypothesis.twoSampleTTest(y, x, { alternative: 'greater' }).pValue, 2.3826926501404339e-13))
+      .toBeLessThan(1e-9);
+    expect(relErr(hypothesis.oneSampleTTest(x, { mu: -3 }).pValue, 1.0930041767686544e-08)).toBeLessThan(1e-9);
+    expect(relErr(hypothesis.chiSquareTest([300, 10, 10], [320 / 3, 320 / 3, 320 / 3]).pValue,
+      7.2774876113589556e-115)).toBeLessThan(1e-9);
+    expect(relErr(hypothesis.kruskalWallis([seq(1, 20), seq(21, 40), seq(41, 60)]).pValue, 4.0613398001284146e-12))
+      .toBeLessThan(1e-9);
+    expect(relErr(hypothesis.oneWayAnova([x, y]).pValue, 4.7653853002808174e-13)).toBeLessThan(1e-9);
+    const z = seq(1, 20);
+    expect(relErr(pearsonCorrelation(z, z.map((v) => v + Math.sin(v) / 10)).pValue,
+      8.5446283014532244e-36)).toBeLessThan(1e-9);
+    expect(relErr(hypothesis.mannWhitneyU(seq(1, 30), seq(31, 60)).pValue, 2.8719490663203293e-11))
+      .toBeLessThan(1e-9);
   });
 });

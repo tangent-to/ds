@@ -67,6 +67,35 @@ describe('Model Comparison', () => {
       }
     });
 
+    it("gives the best model's AIC as best.value with criterion 'both'", () => {
+      const X1 = [[1], [2], [3], [4], [5]];
+      const X2 = [[1, 1], [2, 1], [3, 2], [4, 2], [5, 3]];
+      const y = [6.1, 8.0, 10.9, 13.1, 16.0];
+      const m1 = new GLM().fit(X1, y);
+      const m2 = new GLM().fit(X2, y);
+      const { best, comparison } = compareModels([m1, m2], { criterion: 'both' });
+      expect(best.criterion).toBe('aic');
+      expect(best.value).toBe(Math.min(m1.aic, m2.aic));
+      expect(best.name).toBe(comparison[0].name);
+      expect(modelSelectionPlot([m1, m2], { criterion: 'both' }).data.every((d) => Number.isFinite(d.value))).toBe(true);
+    });
+
+    it('compares mixed and multinomial fits, which have no pseudo-R² or no df field', () => {
+      const rows = Array.from({ length: 40 }, (_, i) => ({ y: Math.sin(i) + i / 10 + (i % 4), x: i / 10, g: `g${i % 4}` }));
+      const mixed = new GLM({ REML: false }).fit('y ~ x + (1 | g)', rows);
+      const fixed = new GLM().fit('y ~ x', rows);
+      const { comparison, table } = compareModels([mixed, fixed]);
+      expect(comparison.find((m) => m.model === mixed).pseudoR2).toBeNull();
+      expect(table.find((row) => row.Model === 'y ~ x + (1 | g)')['Pseudo-R²']).toBe('NA');
+      expect(likelihoodRatioTest(fixed, mixed).df).toBe(1);
+
+      const one = new GLM({ family: 'binomial', multiclass: 'multinomial' }).fit('g ~ 1', rows);
+      const two = new GLM({ family: 'binomial', multiclass: 'multinomial' }).fit('g ~ x', rows);
+      // nnet::multinom: (K - 1) * p parameters
+      expect(compareModels([one, two]).comparison.map((m) => m.df).sort()).toEqual([3, 6]);
+      expect(likelihoodRatioTest(one, two).df).toBe(3);
+    });
+
     it('should compute AIC weights', () => {
       const X1 = [[1], [2], [3], [4]];
       const X2 = [[1, 1], [2, 1], [3, 2], [4, 2]];
@@ -114,6 +143,15 @@ describe('Model Comparison', () => {
       expect(lrt.df).toBe(1); // One additional parameter
       expect(lrt.pValue).toBeGreaterThanOrEqual(0);
       expect(lrt.pValue).toBeLessThanOrEqual(1);
+    });
+
+    it('gives the chi-squared upper tail to full precision, as R\'s pchisq(lower.tail = FALSE)', () => {
+      const fake = (logLikelihood, df) => ({ fitted: true, _model: { n: 50, df, logLikelihood } });
+      const relErr = (p, ref) => Math.abs(p / ref - 1);
+      expect(relErr(likelihoodRatioTest(fake(-100, 2), fake(-50, 3)).pValue, 1.5239706048321054e-23))
+        .toBeLessThan(1e-12);
+      expect(relErr(likelihoodRatioTest(fake(-100, 2), fake(-98.5, 4)).pValue, 0.22313016014842982))
+        .toBeLessThan(1e-14);
     });
 
     it('should throw error if models not nested', () => {
@@ -263,10 +301,29 @@ describe('Model Comparison', () => {
 
       const plotSpec = coefficientComparisonPlot([m1, m2]);
 
+      // One point per coefficient of each model, named and with confint()'s intervals
+      const data = plotSpec.marks.find((mark) => mark.mark === 'dot').data;
+      expect(data).toHaveLength(6);
+      expect(data.map((d) => d.coefficient)).toEqual(['(Intercept)', 'X1', 'X2', '(Intercept)', 'X1', 'X2']);
+      const ci = m2.confint();
+      expect(data[4]).toMatchObject({
+        model: 'Poisson', estimate: m2.coefficients[1], lower: ci[1].lower, upper: ci[1].upper,
+      });
+      expect(plotSpec.marks.find((mark) => mark.mark === 'errorbarX').data).toHaveLength(6);
+
       expect(plotSpec).toHaveProperty('marks');
       expect(plotSpec).toHaveProperty('x');
       expect(plotSpec).toHaveProperty('y');
       expect(Array.isArray(plotSpec.marks)).toBe(true);
+    });
+
+    it('labels formula fits by their coefficient names', () => {
+      const rows = [[1, 6, 'a'], [2, 8, 'b'], [3, 11, 'a'], [4, 13, 'b'], [5, 15, 'a'], [6, 18, 'b']]
+        .map(([x, y, g]) => ({ x, y, g }));
+      const m = new GLM().fit('y ~ x + g', rows);
+      const data = coefficientComparisonPlot([m]).marks.find((mark) => mark.mark === 'dot').data;
+      expect(data.map((d) => d.coefficient)).toEqual(['(Intercept)', 'x', 'gb']);
+      expect(data.map((d) => d.model)).toEqual(['y ~ x + g', 'y ~ x + g', 'y ~ x + g']);
     });
   });
 
