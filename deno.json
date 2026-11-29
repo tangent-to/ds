@@ -1,12 +1,14 @@
 {
   "name": "@tangent/ds",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "exports": "./src/index.js",
   "publish": {
     "include": [
       "src/**/*.js",
       "README.md",
-      "LICENSE"
+      "LICENSE",
+      "llms.txt",
+      "llms-full.txt"
     ],
     "exclude": [
       "**/*.test.js",

@@ -1,6 +1,6 @@
 {
   "name": "@tangent.to/ds",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "A minimalist, browser-friendly data-science library in modern JavaScript (ESM)",
   "type": "module",
   "main": "./dist/index.js",
@@ -66,11 +66,11 @@
     "node": ">=16.0.0"
   },
   "dependencies": {
-    "@tangent.to/grad": "^0.3.1",
-    "@tangent.to/lina": "^0.1.3",
-    "@tangent.to/nn": "^0.1.1",
-    "@tangent.to/opt": "^0.2.0",
-    "@tangent.to/proba": "^0.2.1"
+    "@tangent.to/grad": "^0.5.0",
+    "@tangent.to/lina": "^0.1.5",
+    "@tangent.to/nn": "^0.2.0",
+    "@tangent.to/opt": "^0.2.2",
+    "@tangent.to/proba": "^0.2.4"
   },
   "peerDependencies": {
     "@observablehq/plot": "^0.6.0"
