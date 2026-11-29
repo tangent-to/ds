@@ -82,7 +82,7 @@ const pcaEstimator = new ds.mva.PCA({
 });
 
 ds.plot.ordiplot(pcaEstimator.model, {
-  colorBy: penguinsOutliers.map((d) => d.outlier)
+  colorBy: penguinsOutliers.map((d) => (d.outlier === -1 ? 'outlier' : 'inlier'))
 }).show(Plot);
 
 // %% [markdown]

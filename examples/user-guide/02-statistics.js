@@ -268,7 +268,7 @@ const xValues = ds.core.math.range(xMin, xMax, 0.5).map(x => ({
 }));
 
 // predict
-const predictions = lm.predict({
+const predictions = simple_lm.predict({
   X: "Beak Length (mm)",
   data: xValues
 });

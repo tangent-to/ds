@@ -268,7 +268,7 @@ const newPenguin = [
 ];
 
 const newPrepped = preprocessRecipe.bake(newPenguin);// bake() applies all fitted transformers
-const newPrediction = model.predict({
+const newPrediction = knnRecipe.predict({
   data: newPrepped.data,
   X: newPrepped.X
 });

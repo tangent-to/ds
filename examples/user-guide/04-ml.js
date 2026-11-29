@@ -303,7 +303,7 @@ We will run a small MLP neural network with two layers of 32 neurons, a total of
 const diamondsMLP = new ds.ml.MLPRegressor({
   hiddenLayers: [32, 32],
   activation: 'relu',
-  learningRate: 1e-5,
+  learningRate: 1e-3,
   epochs: 20,
   batchSize: 512,
   verbose: false
@@ -315,11 +315,10 @@ diamondsMLP.fit({
   y: diamondsRecipePrepped.train.y
 });
 
-const diamondTestPredsRaw = diamondsMLP.predict({
+const diamondTestPreds = diamondsMLP.predict({
   data: diamondsRecipePrepped.test.data,
   X: diamondsRecipePrepped.test.X
 });
-const diamondTestPreds = diamondTestPredsRaw.map((row) => row[0]);
 
 const diamondTestActual = diamondsRecipePrepped.test.data.map((row) => row.price);
 
@@ -376,8 +375,8 @@ const ensemblePredictions = ensembleClassifier.predict(
 );
 
 // Decode predictions using the original split's encoder
-const speciesEncoder = penguinsSplit.train.metadata.encoders.Species;
-const ensembleLabels = ensemblePredictions.map(idx => speciesEncoder.decode(idx));
+const speciesEncoder = penguinsSplit.train.metadata.encoders.y;
+const ensembleLabels = speciesEncoder.inverseTransform(ensemblePredictions);
 
 // Evaluate
 console.log('Ensemble Accuracy:',
