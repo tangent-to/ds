@@ -15,23 +15,14 @@ permalink: /api/machine-learning/hca
 function fit(X, options?): Object;
 ```
 
-Defined in: [src/ml/hca.js:132](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/hca.js#L132)
-
 Fit hierarchical clustering
 
 #### Parameters
 
-##### X
-
-`number`[][]
-
-Data matrix
-
-##### options?
-
-`Object` = `{}`
-
-{linkage: 'single'|'complete'|'average'|'ward'}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `number`[][] | Data matrix |
+| `options` | `Object` | {linkage: 'single'|'complete'|'average'|'ward'} |
 
 #### Returns
 
@@ -47,23 +38,14 @@ Data matrix
 function cut(model, k): number[];
 ```
 
-Defined in: [src/ml/hca.js:233](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/hca.js#L233)
-
 Cut a hierarchical clustering dendrogram into k flat clusters
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted HCA model with { dendrogram, linkage, n }
-
-##### k
-
-`number`
-
-Desired number of clusters (1 ≤ k ≤ n)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted HCA model with { dendrogram, linkage, n } |
+| `k` | `number` | Desired number of clusters (1 ≤ k ≤ n) |
 
 #### Returns
 
@@ -79,23 +61,14 @@ Cluster label for each of the n samples
 function cutHeight(model, height): number[];
 ```
 
-Defined in: [src/ml/hca.js:287](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/hca.js#L287)
-
 Cut a hierarchical clustering dendrogram at a given merge height
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted HCA model with { dendrogram, linkage, n }
-
-##### height
-
-`number`
-
-Non-negative distance threshold; merges with distance above it are not applied
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted HCA model with { dendrogram, linkage, n } |
+| `height` | `number` | Non-negative distance threshold; merges with distance above it are not applied |
 
 #### Returns
 

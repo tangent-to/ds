@@ -15,17 +15,13 @@ permalink: /api/machine-learning/utils
 function setSeed(value): void;
 ```
 
-Defined in: [src/ml/utils.js:11](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/utils.js#L11)
-
 Set random seed for reproducibility
 
 #### Parameters
 
-##### value
-
-`number`
-
-Seed value
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `value` | `number` | Seed value |
 
 #### Returns
 
@@ -38,8 +34,6 @@ Seed value
 ```ts
 function random(): number;
 ```
-
-Defined in: [src/ml/utils.js:19](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/utils.js#L19)
 
 Seeded random number generator (LCG)
 
@@ -57,23 +51,14 @@ Random number between 0 and 1
 function randomInt(min, max): number;
 ```
 
-Defined in: [src/ml/utils.js:30](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/utils.js#L30)
-
 Random integer in range [min, max)
 
 #### Parameters
 
-##### min
-
-`number`
-
-Minimum value (inclusive)
-
-##### max
-
-`number`
-
-Maximum value (exclusive)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `min` | `number` | Minimum value (inclusive) |
+| `max` | `number` | Maximum value (exclusive) |
 
 #### Returns
 
@@ -89,17 +74,13 @@ Random integer
 function shuffle(arr): any[];
 ```
 
-Defined in: [src/ml/utils.js:39](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/utils.js#L39)
-
 Shuffle array in place using seeded random
 
 #### Parameters
 
-##### arr
-
-`any`[]
-
-Array to shuffle
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `arr` | `any`[] | Array to shuffle |
 
 #### Returns
 
@@ -115,23 +96,14 @@ Shuffled array
 function sample(arr, k): any[];
 ```
 
-Defined in: [src/ml/utils.js:54](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/utils.js#L54)
-
 Sample without replacement
 
 #### Parameters
 
-##### arr
-
-`any`[]
-
-Array to sample from
-
-##### k
-
-`number`
-
-Number of samples
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `arr` | `any`[] | Array to sample from |
+| `k` | `number` | Number of samples |
 
 #### Returns
 

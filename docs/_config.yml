@@ -1,8 +1,7 @@
 # Site settings
 title: "tangent/ds"
 tagline: "data science toolkit for JavaScript"
-description: "Statistical analysis and machine learning for JavaScript/TypeScript. Analyze data, build models, visualize results."
-version: "0.3.1"
+description: "Statistics, machine learning and multivariate analysis in JavaScript."
 url: "https://tangent-to.github.io"
 baseurl: "/ds"
 
@@ -35,7 +34,7 @@ aux_links:
   "View on GitHub":
     - "https://github.com/tangent-to/ds"
   "NPM Package":
-    - "https://www.npmjs.com/package/@tangent/ds"
+    - "https://www.npmjs.com/package/@tangent.to/ds"
 
 # Footer
 footer_content: 'Copyright &copy; 2025 Tangent. Distributed under the <a href="https://github.com/tangent-to/ds/blob/main/LICENSE">GPL-3 License</a>.'
@@ -76,9 +75,4 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - README.md
-  - _api/
   - _tutorials/
-  - DOCUMENTATION_GUIDE.md
-  - QUICK_REFERENCE.md
-  - README_DOCS.md
-  - API.md

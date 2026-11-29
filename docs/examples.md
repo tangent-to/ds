@@ -7,7 +7,7 @@ permalink: /examples
 
 # Examples
 
-Quick code snippets to get you started. For in-depth tutorials, see the [Tutorials](tutorials) section.
+Short snippets. `myData` is an array of row objects and `features` a list of column names. For longer walkthroughs, see [Tutorials](tutorials).
 
 ## Statistical analysis
 
@@ -36,19 +36,13 @@ glm.fit({
 console.log(glm.summary());
 ```
 
----
-
 ## Machine learning
 
 ### Classification
 
 ```javascript
 const knn = new ds.ml.KNNClassifier({ k: 5 });
-knn.fit({
-  data: trainData,
-  X: ['feature1', 'feature2', 'feature3'],
-  y: 'species'
-});
+knn.fit({ data: trainData, X: features, y: 'species' });
 
 const predictions = knn.predict({ data: testData, X: features });
 ```
@@ -63,10 +57,8 @@ const cv = ds.ml.validation.crossValidate(
   { k: 5, shuffle: true }
 );
 
-console.log(`Mean accuracy: ${cv.mean}`);
+console.log(`Mean accuracy: ${cv.meanScore}`);
 ```
-
----
 
 ## Ordination
 
@@ -76,7 +68,7 @@ console.log(`Mean accuracy: ${cv.mean}`);
 import * as Plot from '@observablehq/plot';
 
 const pca = new ds.mva.PCA({ center: true, scale: true });
-pca.fit({ data: myData, X: features });
+pca.fit({ data: myData, columns: features });
 
 // Visualize
 const biplot = ds.plot.ordiplot(pca.model);
@@ -97,8 +89,6 @@ const biplot = ds.plot.ordiplot(lda.model, {
   colorBy: myData.map(d => d.group)
 });
 ```
-
----
 
 ## Clustering
 
@@ -123,12 +113,3 @@ hca.fit({ data: myData, columns: features });
 // Plot dendrogram
 const dendrogram = ds.plot.plotHCA(hca.model);
 ```
-
----
-
-## More examples
-
-For complete, runnable examples with explanations, check out:
-
-- [Observable Notebooks](https://observablehq.com/@essi) — interactive tutorials
-- [Tutorials](tutorials)

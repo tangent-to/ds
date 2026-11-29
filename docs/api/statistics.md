@@ -12,7 +12,7 @@ permalink: /api/statistics
 
 ### GLM
 
-Defined in: [src/stats/estimators/GLM.js:19](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L19)
+Inherited from `Estimator`: `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `transform()`.
 
 #### Extends
 
@@ -26,356 +26,26 @@ Defined in: [src/stats/estimators/GLM.js:19](https://github.com/tangent-to/ds/bl
 new GLM(params?): GLM;
 ```
 
-Defined in: [src/stats/estimators/GLM.js:38](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L38)
-
 ###### Parameters
 
-###### params?
-
-Model parameters
-
-###### family
-
-`string`
-
-GLM family (gaussian, binomial, poisson, gamma, inverse_gaussian, negative_binomial)
-
-###### link
-
-`string`
-
-Link function (default: canonical link for family)
-
-###### multiclass
-
-`string`
-
-Multiclass strategy: 'ovr' (one-vs-rest), 'multinomial' (softmax), or null (binary/regression)
-
-###### randomEffects
-
-`Object`
-
-Random effects specification {intercept: [...], slopes: {...}}
-
-###### intercept
-
-`boolean`
-
-Include intercept term (default: true)
-
-###### maxIter
-
-`number`
-
-Maximum iterations (default: 100)
-
-###### tol
-
-`number`
-
-Convergence tolerance (default: 1e-8 for GLM, 1e-6 for GLMM)
-
-###### regularization
-
-`Object`
-
-Regularization {alpha, l1_ratio}
-
-###### dispersion
-
-`string` \| `number`
-
-Dispersion estimation: 'estimate', 'fixed', or numeric
-
-###### theta
-
-`number`
-
-Theta parameter for negative binomial (default: 1)
-
-###### alpha
-
-`number`
-
-Significance level for confidence intervals (default: 0.05 for 95% CIs)
-
-###### compress
-
-`boolean`
-
-Compress model to save memory (default: false)
-
-###### keepFittedValues
-
-`boolean`
-
-Keep fitted values and residuals (default: true)
-
-###### warnOnNoConvergence
-
-`boolean`
-
-Warn if model doesn't converge (default: true)
-
-###### warnLargeDataset
-
-`boolean`
-
-Warn about large datasets in browser (default: true)
-
-###### Returns
-
-[`GLM`](#glm)
-
-###### Overrides
-
-```ts
-Estimator.constructor
-```
-
-#### Properties
-
-##### fitted
-
-```ts
-fitted: boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:25](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L25)
-
-###### Inherited from
-
-[`OneSampleTTest`](#onesamplettest).[`fitted`](#fitted-1)
-
-##### \_state
-
-```ts
-_state: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:27](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L27)
-
-###### Inherited from
-
-```ts
-Estimator._state
-```
-
-##### \_warnings
-
-```ts
-_warnings: any[];
-```
-
-Defined in: [src/core/estimators/estimator.js:29](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L29)
-
-###### Inherited from
-
-[`OneSampleTTest`](#onesamplettest).[`_warnings`](#_warnings-1)
-
-##### params
-
-```ts
-params: object;
-```
-
-Defined in: [src/stats/estimators/GLM.js:42](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L42)
-
-###### family
-
-```ts
-family: string;
-```
-
-###### link
-
-```ts
-link: string;
-```
-
-###### multiclass
-
-```ts
-multiclass: string;
-```
-
-###### randomEffects
-
-```ts
-randomEffects: Object;
-```
-
-###### intercept
-
-```ts
-intercept: boolean;
-```
-
-###### maxIter
-
-```ts
-maxIter: number;
-```
-
-###### tol
-
-```ts
-tol: number;
-```
-
-###### regularization
-
-```ts
-regularization: Object;
-```
-
-###### dispersion
-
-```ts
-dispersion: string | number;
-```
-
-###### theta
-
-```ts
-theta: number;
-```
-
-###### alpha
-
-```ts
-alpha: number;
-```
-
-###### compress
-
-```ts
-compress: boolean;
-```
-
-###### keepFittedValues
-
-```ts
-keepFittedValues: boolean;
-```
-
-###### warnOnNoConvergence
-
-```ts
-warnOnNoConvergence: boolean;
-```
-
-###### warnLargeDataset
-
-```ts
-warnLargeDataset: boolean;
-```
-
-###### Inherited from
-
-```ts
-Estimator.params
-```
-
-##### \_model
-
-```ts
-_model: Object | null;
-```
-
-Defined in: [src/stats/estimators/GLM.js:71](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L71)
-
-##### \_models
-
-```ts
-_models: 
-  | {
-}
-  | null;
-```
-
-Defined in: [src/stats/estimators/GLM.js:72](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L72)
-
-##### \_classes
-
-```ts
-_classes: any[] | null;
-```
-
-Defined in: [src/stats/estimators/GLM.js:73](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L73)
-
-##### \_targetNames
-
-```ts
-_targetNames: any;
-```
-
-Defined in: [src/stats/estimators/GLM.js:74](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L74)
-
-##### \_isMulticlass
-
-```ts
-_isMulticlass: boolean;
-```
-
-Defined in: [src/stats/estimators/GLM.js:75](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L75)
-
-##### \_isMultiOutput
-
-```ts
-_isMultiOutput: boolean;
-```
-
-Defined in: [src/stats/estimators/GLM.js:76](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L76)
-
-##### \_isMixed
-
-```ts
-_isMixed: boolean;
-```
-
-Defined in: [src/stats/estimators/GLM.js:77](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L77)
-
-##### \_columnsX
-
-```ts
-_columnsX: any;
-```
-
-Defined in: [src/stats/estimators/GLM.js:78](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L78)
-
-##### \_columnY
-
-```ts
-_columnY: any;
-```
-
-Defined in: [src/stats/estimators/GLM.js:79](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L79)
-
-##### \_formula
-
-```ts
-_formula: any;
-```
-
-Defined in: [src/stats/estimators/GLM.js:208](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L208)
-
-##### \_indicatorColumns
-
-```ts
-_indicatorColumns: string[] | undefined;
-```
-
-Defined in: [src/stats/estimators/GLM.js:382](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L382)
-
-##### \_isMultinomial
-
-```ts
-_isMultinomial: boolean | undefined;
-```
-
-Defined in: [src/stats/estimators/GLM.js:448](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L448)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `params` | \{ `family`: `string`; `link`: `string`; `multiclass`: `string`; `randomEffects`: `Object`; `intercept`: `boolean`; `maxIter`: `number`; `tol`: `number`; `regularization`: `Object`; `dispersion`: `string` \| `number`; `theta`: `number`; `alpha`: `number`; `compress`: `boolean`; `keepFittedValues`: `boolean`; `warnOnNoConvergence`: `boolean`; `warnLargeDataset`: `boolean`; \} | Model parameters |
+| `params.family` | `string` | GLM family (gaussian, binomial, poisson, gamma, inverse_gaussian, negative_binomial) |
+| `params.link` | `string` | Link function (default: canonical link for family) |
+| `params.multiclass` | `string` | Multiclass strategy: 'ovr' (one-vs-rest), 'multinomial' (softmax), or null (binary/regression) |
+| `params.randomEffects` | `Object` | Random effects specification {intercept: [...], slopes: {...}} |
+| `params.intercept` | `boolean` | Include intercept term (default: true) |
+| `params.maxIter` | `number` | Maximum iterations (default: 100) |
+| `params.tol` | `number` | Convergence tolerance (default: 1e-8 for GLM, 1e-6 for GLMM) |
+| `params.regularization` | `Object` | Regularization {alpha, l1_ratio} |
+| `params.dispersion` | `string` \| `number` | Dispersion estimation: 'estimate', 'fixed', or numeric |
+| `params.theta` | `number` | Theta parameter for negative binomial (default: 1) |
+| `params.alpha` | `number` | Significance level for confidence intervals (default: 0.05 for 95% CIs) |
+| `params.compress` | `boolean` | Compress model to save memory (default: false) |
+| `params.keepFittedValues` | `boolean` | Keep fitted values and residuals (default: true) |
+| `params.warnOnNoConvergence` | `boolean` | Warn if model doesn't converge (default: true) |
+| `params.warnLargeDataset` | `boolean` | Warn about large datasets in browser (default: true) |
 
 #### Accessors
 
@@ -386,8 +56,6 @@ Defined in: [src/stats/estimators/GLM.js:448](https://github.com/tangent-to/ds/b
 ```ts
 get coefficients(): any;
 ```
-
-Defined in: [src/stats/estimators/GLM.js:85](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L85)
 
 Get coefficients (for backward compatibility with lm interface)
 
@@ -403,8 +71,6 @@ Get coefficients (for backward compatibility with lm interface)
 get intercept(): boolean;
 ```
 
-Defined in: [src/stats/estimators/GLM.js:93](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L93)
-
 Get intercept flag (for backward compatibility)
 
 ###### Returns
@@ -413,376 +79,11 @@ Get intercept flag (for backward compatibility)
 
 #### Methods
 
-##### isFitted()
-
-```ts
-isFitted(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:36](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L36)
-
-Check if model is fitted
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-Estimator.isFitted
-```
-
-##### getState()
-
-```ts
-getState(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:65](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L65)
-
-Get comprehensive model state
-
-###### Returns
-
-`Object`
-
-State information including fitted status, memory estimate, warnings
-
-###### Inherited from
-
-```ts
-Estimator.getState
-```
-
-##### getMemoryUsage()
-
-```ts
-getMemoryUsage(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:97](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L97)
-
-Get memory usage in human-readable format
-
-###### Returns
-
-`string`
-
-Memory usage string (e.g., "2.3 MB" or "145 KB")
-
-###### Inherited from
-
-```ts
-Estimator.getMemoryUsage
-```
-
-##### getWarnings()
-
-```ts
-getWarnings(): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:124](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L124)
-
-Get all warnings
-
-###### Returns
-
-`Object`[]
-
-Array of warning objects
-
-###### Inherited from
-
-```ts
-Estimator.getWarnings
-```
-
-##### hasWarnings()
-
-```ts
-hasWarnings(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:132](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L132)
-
-Check if model has warnings
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-Estimator.hasWarnings
-```
-
-##### clearWarnings()
-
-```ts
-clearWarnings(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:139](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L139)
-
-Clear all warnings
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-Estimator.clearWarnings
-```
-
-##### getWarningsByType()
-
-```ts
-getWarningsByType(type): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:148](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L148)
-
-Get warnings of a specific type
-
-###### Parameters
-
-###### type
-
-`string`
-
-Warning type
-
-###### Returns
-
-`Object`[]
-
-Filtered warnings
-
-###### Inherited from
-
-```ts
-Estimator.getWarningsByType
-```
-
-##### setParams()
-
-```ts
-setParams(params?): GLM;
-```
-
-Defined in: [src/core/estimators/estimator.js:285](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L285)
-
-Set parameters (mutates instance).
-
-###### Parameters
-
-###### params?
-
-`Object` = `{}`
-
-###### Returns
-
-[`GLM`](#glm)
-
-###### Inherited from
-
-```ts
-Estimator.setParams
-```
-
-##### getParams()
-
-```ts
-getParams(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:294](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L294)
-
-Get a shallow copy of parameters.
-
-###### Returns
-
-`Object`
-
-###### Inherited from
-
-```ts
-Estimator.getParams
-```
-
-##### save()
-
-```ts
-save(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:329](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L329)
-
-Save model to JSON string
-
-###### Returns
-
-`string`
-
-JSON representation of the model
-
-###### Inherited from
-
-```ts
-Estimator.save
-```
-
-##### load()
-
-```ts
-static load(jsonString): Estimator;
-```
-
-Defined in: [src/core/estimators/estimator.js:346](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L346)
-
-Load model from JSON string
-
-###### Parameters
-
-###### jsonString
-
-`string`
-
-JSON representation
-
-###### Returns
-
-`Estimator`
-
-Reconstructed estimator instance
-
-###### Inherited from
-
-```ts
-Estimator.load
-```
-
-##### \_prepareArgsForFit()
-
-```ts
-_prepareArgsForFit(args?): 
-  | {
-  X: any[][];
-  y: any[];
-  columnsX: any[];
-  rows: any[];
-  prepared: boolean;
-  columns?: undefined;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X: any[][];
-  columns: any[];
-  rows: any[];
-  prepared: boolean;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X?: undefined;
-  columns?: undefined;
-  rows?: undefined;
-  prepared?: undefined;
-  raw: any[];
-};
-```
-
-Defined in: [src/core/estimators/estimator.js:367](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L367)
-
-Convenience helper: parse arguments passed to fit/predict/transform.
-
-Supports declarative table-style inputs:
- - fit({ X, y, data, omit_missing })
- - fit({ data, columns, ... })
-
-Returns an object { X, y, prepared, rows } where X/y are numeric arrays
-if preparation was required, otherwise returns the original values.
-
-Note: this helper only prepares numeric matrices/vectors using core table utilities;
-it does not perform encoding of categorical predictors.
-
-###### Parameters
-
-###### args?
-
-`any`[] = `[]`
-
-###### Returns
-
-  \| \{
-  `X`: `any`[][];
-  `y`: `any`[];
-  `columnsX`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `columns?`: `undefined`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X`: `any`[][];
-  `columns`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X?`: `undefined`;
-  `columns?`: `undefined`;
-  `rows?`: `undefined`;
-  `prepared?`: `undefined`;
-  `raw`: `any`[];
-\}
-
-###### Inherited from
-
-```ts
-Estimator._prepareArgsForFit
-```
-
-##### transform()
-
-```ts
-transform(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:431](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L431)
-
-Transform should be implemented by transformers.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-Estimator.transform
-```
-
 ##### fit()
 
 ```ts
 fit(...args): GLM;
 ```
-
-Defined in: [src/stats/estimators/GLM.js:108](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L108)
 
 Fit the GLM or GLMM
 
@@ -796,86 +97,13 @@ Supports multiple calling conventions:
 
 ###### Parameters
 
-###### args
-
-...`any`[]
+| Parameter | Type |
+| ------ | ------ |
+| ...`args` | `any`[] |
 
 ###### Returns
 
 [`GLM`](#glm)
-
-###### Overrides
-
-```ts
-Estimator.fit
-```
-
-##### \_parseRandomEffects()
-
-```ts
-_parseRandomEffects(opts, rows): object;
-```
-
-Defined in: [src/stats/estimators/GLM.js:686](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L686)
-
-Parse random effects specification from table-style input
-
-###### Parameters
-
-###### opts
-
-`any`
-
-###### rows
-
-`any`
-
-###### Returns
-
-`object`
-
-###### intercept
-
-```ts
-intercept: any;
-```
-
-###### slopes
-
-```ts
-slopes: object;
-```
-
-##### \_extractColumn()
-
-```ts
-_extractColumn(
-   columnName, 
-   _data, 
-   rows): any;
-```
-
-Defined in: [src/stats/estimators/GLM.js:713](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L713)
-
-Extract a column from table data
-
-###### Parameters
-
-###### columnName
-
-`any`
-
-###### \_data
-
-`any`
-
-###### rows
-
-`any`
-
-###### Returns
-
-`any`
 
 ##### predict()
 
@@ -883,45 +111,18 @@ Extract a column from table data
 predict(X, options?): any[];
 ```
 
-Defined in: [src/stats/estimators/GLM.js:941](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L941)
-
 Predict from the fitted model
 
 ###### Parameters
 
-###### X
-
-`Object` \| `any`[]
-
-Predictors or table-style object
-
-###### options?
-
-Prediction options
-
-###### type
-
-`string`
-
-Prediction type: 'link', 'response', 'class' (multiclass), 'proba' (multiclass)
-
-###### interval
-
-`boolean`
-
-Compute confidence intervals (default: false)
-
-###### level
-
-`number`
-
-Confidence level (default: 0.95)
-
-###### allowNewGroups
-
-`boolean`
-
-For GLMM: allow new groups (default: true)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `any`[] | Predictors or table-style object |
+| `options` | \{ `type`: `string`; `interval`: `boolean`; `level`: `number`; `allowNewGroups`: `boolean`; \} | Prediction options |
+| `options.type` | `string` | Prediction type: 'link', 'response', 'class' (multiclass), 'proba' (multiclass) |
+| `options.interval` | `boolean` | For a single-response fixed-effects GLM, return pointwise Wald confidence intervals for the fitted mean (default: false) |
+| `options.level` | `number` | Confidence level, strictly between zero and one (default: 0.95) |
+| `options.allowNewGroups` | `boolean` | For GLMM: allow new groups (default: true) |
 
 ###### Returns
 
@@ -929,33 +130,20 @@ For GLMM: allow new groups (default: true)
 
 Predictions
 
-###### Overrides
-
-```ts
-Estimator.predict
-```
-
 ##### summary()
 
 ```ts
 summary(options?): string;
 ```
 
-Defined in: [src/stats/estimators/GLM.js:1015](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1015)
-
 Get model summary (lme4-style for mixed models)
 
 ###### Parameters
 
-###### options?
-
-Summary options
-
-###### alpha
-
-`number`
-
-Significance level for CIs (default: from constructor)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options` | \{ `alpha`: `number`; \} | Summary options |
+| `options.alpha` | `number` | Significance level for CIs (default: from constructor) |
 
 ###### Returns
 
@@ -967,17 +155,13 @@ Significance level for CIs (default: from constructor)
 confint(alpha?): Object[];
 ```
 
-Defined in: [src/stats/estimators/GLM.js:1036](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1036)
-
 Compute confidence intervals for coefficients
 
 ###### Parameters
 
-###### alpha?
-
-`number` = `null`
-
-Significance level (default: 0.05 for 95% CIs)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `alpha` | `number` | `null` | Significance level (default: 0.05 for 95% CIs) |
 
 ###### Returns
 
@@ -991,8 +175,6 @@ Array of {lower, upper} for each coefficient
 pvalues(): number[];
 ```
 
-Defined in: [src/stats/estimators/GLM.js:1059](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1059)
-
 Compute p-values for coefficients (Wald test)
 
 Note: For mixed models, p-values are controversial and should be
@@ -1004,169 +186,6 @@ interpreted with caution. Prefer confidence intervals.
 
 P-values for each coefficient
 
-##### \_repr\_html\_()
-
-```ts
-_repr_html_(): string;
-```
-
-Defined in: [src/stats/estimators/GLM.js:1138](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1138)
-
-Jupyter notebook display support
-Returns HTML representation for better notebook rendering
-
-###### Returns
-
-`string`
-
-###### Overrides
-
-```ts
-Estimator._repr_html_
-```
-
-##### \_summaryGLM()
-
-```ts
-_summaryGLM(alpha?): string;
-```
-
-Defined in: [src/stats/estimators/GLM.js:1161](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1161)
-
-Format GLM summary
-
-###### Parameters
-
-###### alpha?
-
-`number` = `0.05`
-
-###### Returns
-
-`string`
-
-##### \_summaryMulticlass()
-
-```ts
-_summaryMulticlass(alpha?): string;
-```
-
-Defined in: [src/stats/estimators/GLM.js:1225](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1225)
-
-Format multiclass GLM summary
-
-###### Parameters
-
-###### alpha?
-
-`number` = `0.05`
-
-###### Returns
-
-`string`
-
-##### \_summaryMultiOutput()
-
-```ts
-_summaryMultiOutput(alpha?): string;
-```
-
-Defined in: [src/stats/estimators/GLM.js:1248](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1248)
-
-Format multi-output GLM summary
-
-###### Parameters
-
-###### alpha?
-
-`number` = `0.05`
-
-###### Returns
-
-`string`
-
-##### \_summaryTrueMultinomial()
-
-```ts
-_summaryTrueMultinomial(alpha?): string;
-```
-
-Defined in: [src/stats/estimators/GLM.js:1289](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1289)
-
-Format true multinomial logistic regression summary
-
-###### Parameters
-
-###### alpha?
-
-`number` = `0.05`
-
-###### Returns
-
-`string`
-
-##### \_summaryGLMHTML()
-
-```ts
-_summaryGLMHTML(): string;
-```
-
-Defined in: [src/stats/estimators/GLM.js:1373](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1373)
-
-Format GLM summary as HTML for Jupyter
-
-###### Returns
-
-`string`
-
-##### \_summaryGLMM()
-
-```ts
-_summaryGLMM(alpha?): string;
-```
-
-Defined in: [src/stats/estimators/GLM.js:1448](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1448)
-
-Format GLMM summary (lme4-style, no p-values)
-
-###### Parameters
-
-###### alpha?
-
-`number` = `0.05`
-
-###### Returns
-
-`string`
-
-##### \_summaryGLMMHTML()
-
-```ts
-_summaryGLMMHTML(): string;
-```
-
-Defined in: [src/stats/estimators/GLM.js:1528](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1528)
-
-Format GLMM summary as HTML for Jupyter
-
-###### Returns
-
-`string`
-
-##### \_getCoefLabels()
-
-```ts
-_getCoefLabels(): any[];
-```
-
-Defined in: [src/stats/estimators/GLM.js:1632](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1632)
-
-Get coefficient labels
-
-###### Returns
-
-`any`[]
-
 ##### score()
 
 ```ts
@@ -1176,23 +195,15 @@ score(
    args): number;
 ```
 
-Defined in: [src/stats/estimators/GLM.js:1660](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1660)
-
 Score the model (R² for regression families, accuracy for binomial/multiclass)
 
 ###### Parameters
 
-###### yTrue
-
-`any`
-
-###### yPred
-
-`any`
-
-###### args
-
-...`any`[]
+| Parameter | Type |
+| ------ | ------ |
+| `yTrue` | `any` |
+| `yPred` | `any` |
+| ...`args` | `any`[] |
 
 ###### Returns
 
@@ -1203,8 +214,6 @@ Score the model (R² for regression families, accuracy for binomial/multiclass)
 ```ts
 toJSON(): object;
 ```
-
-Defined in: [src/stats/estimators/GLM.js:1709](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1709)
 
 Serialize to JSON
 
@@ -1384,740 +393,31 @@ columnsX: any;
 columnY: any;
 ```
 
-###### Overrides
-
-```ts
-Estimator.toJSON
-```
-
 ##### fromJSON()
 
 ```ts
 static fromJSON(obj): GLM;
 ```
 
-Defined in: [src/stats/estimators/GLM.js:1734](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/GLM.js#L1734)
-
 Deserialize from JSON
 
 ###### Parameters
 
-###### obj
-
-`any`
-
-###### Returns
-
-[`GLM`](#glm)
-
-###### Overrides
-
-```ts
-Estimator.fromJSON
-```
+| Parameter | Type |
+| ------ | ------ |
+| `obj` | `any` |
 
 ***
 
 ### OneSampleTTest
 
-Defined in: [src/stats/estimators/tests.js:69](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L69)
+Inherited from `StatisticalTest`: `fromJSON()`, `load()`, `summary()`, `toJSON()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`, `transform()`.
 
 #### Extends
 
 - `StatisticalTest`
 
-#### Constructors
-
-##### Constructor
-
-```ts
-new OneSampleTTest(params?): OneSampleTTest;
-```
-
-Defined in: [src/stats/estimators/tests.js:32](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L32)
-
-###### Parameters
-
-###### params?
-
-###### Returns
-
-[`OneSampleTTest`](#onesamplettest)
-
-###### Inherited from
-
-```ts
-StatisticalTest.constructor
-```
-
-#### Properties
-
-##### params
-
-```ts
-params: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:24](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L24)
-
-###### constructor
-
-```ts
-constructor: Function;
-```
-
-The initial value of Object.prototype.constructor is the standard built-in Object constructor.
-
-###### toString()
-
-```ts
-toString(): string;
-```
-
-Returns a string representation of an object.
-
-###### Returns
-
-`string`
-
-###### toLocaleString()
-
-```ts
-toLocaleString(): string;
-```
-
-Returns a date converted to a string using the current locale.
-
-###### Returns
-
-`string`
-
-###### valueOf()
-
-```ts
-valueOf(): Object;
-```
-
-Returns the primitive value of the specified object.
-
-###### Returns
-
-`Object`
-
-###### hasOwnProperty()
-
-```ts
-hasOwnProperty(v): boolean;
-```
-
-Determines whether an object has a property with the specified name.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### isPrototypeOf()
-
-```ts
-isPrototypeOf(v): boolean;
-```
-
-Determines whether an object exists in another object's prototype chain.
-
-###### Parameters
-
-###### v
-
-`Object`
-
-Another object whose prototype chain is to be checked.
-
-###### Returns
-
-`boolean`
-
-###### propertyIsEnumerable()
-
-```ts
-propertyIsEnumerable(v): boolean;
-```
-
-Determines whether a specified property is enumerable.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.params
-```
-
-##### fitted
-
-```ts
-fitted: boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:25](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L25)
-
-###### Inherited from
-
-```ts
-StatisticalTest.fitted
-```
-
-##### \_state
-
-```ts
-_state: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:27](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L27)
-
-###### Inherited from
-
-```ts
-StatisticalTest._state
-```
-
-##### \_warnings
-
-```ts
-_warnings: any[];
-```
-
-Defined in: [src/core/estimators/estimator.js:29](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L29)
-
-###### Inherited from
-
-```ts
-StatisticalTest._warnings
-```
-
-##### result
-
-```ts
-result: any;
-```
-
-Defined in: [src/stats/estimators/tests.js:34](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L34)
-
-###### Inherited from
-
-[`TwoSampleTTest`](#twosamplettest).[`result`](#result-1)
-
 #### Methods
-
-##### isFitted()
-
-```ts
-isFitted(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:36](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L36)
-
-Check if model is fitted
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.isFitted
-```
-
-##### getState()
-
-```ts
-getState(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:65](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L65)
-
-Get comprehensive model state
-
-###### Returns
-
-`Object`
-
-State information including fitted status, memory estimate, warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getState
-```
-
-##### getMemoryUsage()
-
-```ts
-getMemoryUsage(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:97](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L97)
-
-Get memory usage in human-readable format
-
-###### Returns
-
-`string`
-
-Memory usage string (e.g., "2.3 MB" or "145 KB")
-
-###### Inherited from
-
-```ts
-StatisticalTest.getMemoryUsage
-```
-
-##### getWarnings()
-
-```ts
-getWarnings(): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:124](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L124)
-
-Get all warnings
-
-###### Returns
-
-`Object`[]
-
-Array of warning objects
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarnings
-```
-
-##### hasWarnings()
-
-```ts
-hasWarnings(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:132](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L132)
-
-Check if model has warnings
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.hasWarnings
-```
-
-##### clearWarnings()
-
-```ts
-clearWarnings(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:139](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L139)
-
-Clear all warnings
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.clearWarnings
-```
-
-##### getWarningsByType()
-
-```ts
-getWarningsByType(type): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:148](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L148)
-
-Get warnings of a specific type
-
-###### Parameters
-
-###### type
-
-`string`
-
-Warning type
-
-###### Returns
-
-`Object`[]
-
-Filtered warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarningsByType
-```
-
-##### \_repr\_html\_()
-
-```ts
-_repr_html_(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:201](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L201)
-
-Observable/Jupyter HTML representation
-
-###### Returns
-
-`string`
-
-HTML representation
-
-###### Inherited from
-
-```ts
-StatisticalTest._repr_html_
-```
-
-##### setParams()
-
-```ts
-setParams(params?): OneSampleTTest;
-```
-
-Defined in: [src/core/estimators/estimator.js:285](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L285)
-
-Set parameters (mutates instance).
-
-###### Parameters
-
-###### params?
-
-`Object` = `{}`
-
-###### Returns
-
-[`OneSampleTTest`](#onesamplettest)
-
-###### Inherited from
-
-```ts
-StatisticalTest.setParams
-```
-
-##### getParams()
-
-```ts
-getParams(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:294](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L294)
-
-Get a shallow copy of parameters.
-
-###### Returns
-
-`Object`
-
-###### Inherited from
-
-```ts
-StatisticalTest.getParams
-```
-
-##### save()
-
-```ts
-save(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:329](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L329)
-
-Save model to JSON string
-
-###### Returns
-
-`string`
-
-JSON representation of the model
-
-###### Inherited from
-
-```ts
-StatisticalTest.save
-```
-
-##### load()
-
-```ts
-static load(jsonString): Estimator;
-```
-
-Defined in: [src/core/estimators/estimator.js:346](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L346)
-
-Load model from JSON string
-
-###### Parameters
-
-###### jsonString
-
-`string`
-
-JSON representation
-
-###### Returns
-
-`Estimator`
-
-Reconstructed estimator instance
-
-###### Inherited from
-
-```ts
-StatisticalTest.load
-```
-
-##### \_prepareArgsForFit()
-
-```ts
-_prepareArgsForFit(args?): 
-  | {
-  X: any[][];
-  y: any[];
-  columnsX: any[];
-  rows: any[];
-  prepared: boolean;
-  columns?: undefined;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X: any[][];
-  columns: any[];
-  rows: any[];
-  prepared: boolean;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X?: undefined;
-  columns?: undefined;
-  rows?: undefined;
-  prepared?: undefined;
-  raw: any[];
-};
-```
-
-Defined in: [src/core/estimators/estimator.js:367](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L367)
-
-Convenience helper: parse arguments passed to fit/predict/transform.
-
-Supports declarative table-style inputs:
- - fit({ X, y, data, omit_missing })
- - fit({ data, columns, ... })
-
-Returns an object { X, y, prepared, rows } where X/y are numeric arrays
-if preparation was required, otherwise returns the original values.
-
-Note: this helper only prepares numeric matrices/vectors using core table utilities;
-it does not perform encoding of categorical predictors.
-
-###### Parameters
-
-###### args?
-
-`any`[] = `[]`
-
-###### Returns
-
-  \| \{
-  `X`: `any`[][];
-  `y`: `any`[];
-  `columnsX`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `columns?`: `undefined`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X`: `any`[][];
-  `columns`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X?`: `undefined`;
-  `columns?`: `undefined`;
-  `rows?`: `undefined`;
-  `prepared?`: `undefined`;
-  `raw`: `any`[];
-\}
-
-###### Inherited from
-
-```ts
-StatisticalTest._prepareArgsForFit
-```
-
-##### predict()
-
-```ts
-predict(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:424](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L424)
-
-Predict should be implemented by supervised estimators.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.predict
-```
-
-##### transform()
-
-```ts
-transform(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:431](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L431)
-
-Transform should be implemented by transformers.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.transform
-```
-
-##### summary()
-
-```ts
-summary(): any;
-```
-
-Defined in: [src/stats/estimators/tests.js:37](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L37)
-
-###### Returns
-
-`any`
-
-###### Inherited from
-
-```ts
-StatisticalTest.summary
-```
-
-##### toJSON()
-
-```ts
-toJSON(): object;
-```
-
-Defined in: [src/stats/estimators/tests.js:44](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L44)
-
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
-
-###### Returns
-
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string;
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### result
-
-```ts
-result: any;
-```
-
-###### Inherited from
-
-```ts
-StatisticalTest.toJSON
-```
-
-##### fromJSON()
-
-```ts
-static fromJSON(obj?): StatisticalTest;
-```
-
-Defined in: [src/stats/estimators/tests.js:53](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L53)
-
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
-
-###### Parameters
-
-###### obj?
-
-###### Returns
-
-`StatisticalTest`
-
-###### Inherited from
-
-```ts
-StatisticalTest.fromJSON
-```
 
 ##### fit()
 
@@ -2125,733 +425,27 @@ StatisticalTest.fromJSON
 fit(sample, opts?): OneSampleTTest;
 ```
 
-Defined in: [src/stats/estimators/tests.js:70](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L70)
-
 Fit should be implemented by subclasses.
 Return `this` for chaining.
 
 ###### Parameters
 
-###### sample
-
-`any`
-
-###### opts?
-
-###### Returns
-
-[`OneSampleTTest`](#onesamplettest)
-
-###### Overrides
-
-```ts
-StatisticalTest.fit
-```
+| Parameter | Type |
+| ------ | ------ |
+| `sample` | `any` |
+| `opts` | \{ \} |
 
 ***
 
 ### TwoSampleTTest
 
-Defined in: [src/stats/estimators/tests.js:126](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L126)
+Inherited from `StatisticalTest`: `fromJSON()`, `load()`, `summary()`, `toJSON()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`, `transform()`.
 
 #### Extends
 
 - `StatisticalTest`
 
-#### Constructors
-
-##### Constructor
-
-```ts
-new TwoSampleTTest(params?): TwoSampleTTest;
-```
-
-Defined in: [src/stats/estimators/tests.js:32](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L32)
-
-###### Parameters
-
-###### params?
-
-###### Returns
-
-[`TwoSampleTTest`](#twosamplettest)
-
-###### Inherited from
-
-```ts
-StatisticalTest.constructor
-```
-
-#### Properties
-
-##### params
-
-```ts
-params: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:24](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L24)
-
-###### constructor
-
-```ts
-constructor: Function;
-```
-
-The initial value of Object.prototype.constructor is the standard built-in Object constructor.
-
-###### toString()
-
-```ts
-toString(): string;
-```
-
-Returns a string representation of an object.
-
-###### Returns
-
-`string`
-
-###### toLocaleString()
-
-```ts
-toLocaleString(): string;
-```
-
-Returns a date converted to a string using the current locale.
-
-###### Returns
-
-`string`
-
-###### valueOf()
-
-```ts
-valueOf(): Object;
-```
-
-Returns the primitive value of the specified object.
-
-###### Returns
-
-`Object`
-
-###### hasOwnProperty()
-
-```ts
-hasOwnProperty(v): boolean;
-```
-
-Determines whether an object has a property with the specified name.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### isPrototypeOf()
-
-```ts
-isPrototypeOf(v): boolean;
-```
-
-Determines whether an object exists in another object's prototype chain.
-
-###### Parameters
-
-###### v
-
-`Object`
-
-Another object whose prototype chain is to be checked.
-
-###### Returns
-
-`boolean`
-
-###### propertyIsEnumerable()
-
-```ts
-propertyIsEnumerable(v): boolean;
-```
-
-Determines whether a specified property is enumerable.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.params
-```
-
-##### fitted
-
-```ts
-fitted: boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:25](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L25)
-
-###### Inherited from
-
-```ts
-StatisticalTest.fitted
-```
-
-##### \_state
-
-```ts
-_state: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:27](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L27)
-
-###### Inherited from
-
-```ts
-StatisticalTest._state
-```
-
-##### \_warnings
-
-```ts
-_warnings: any[];
-```
-
-Defined in: [src/core/estimators/estimator.js:29](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L29)
-
-###### Inherited from
-
-```ts
-StatisticalTest._warnings
-```
-
-##### result
-
-```ts
-result: any;
-```
-
-Defined in: [src/stats/estimators/tests.js:34](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L34)
-
-###### Inherited from
-
-```ts
-StatisticalTest.result
-```
-
 #### Methods
-
-##### isFitted()
-
-```ts
-isFitted(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:36](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L36)
-
-Check if model is fitted
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.isFitted
-```
-
-##### getState()
-
-```ts
-getState(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:65](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L65)
-
-Get comprehensive model state
-
-###### Returns
-
-`Object`
-
-State information including fitted status, memory estimate, warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getState
-```
-
-##### getMemoryUsage()
-
-```ts
-getMemoryUsage(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:97](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L97)
-
-Get memory usage in human-readable format
-
-###### Returns
-
-`string`
-
-Memory usage string (e.g., "2.3 MB" or "145 KB")
-
-###### Inherited from
-
-```ts
-StatisticalTest.getMemoryUsage
-```
-
-##### getWarnings()
-
-```ts
-getWarnings(): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:124](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L124)
-
-Get all warnings
-
-###### Returns
-
-`Object`[]
-
-Array of warning objects
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarnings
-```
-
-##### hasWarnings()
-
-```ts
-hasWarnings(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:132](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L132)
-
-Check if model has warnings
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.hasWarnings
-```
-
-##### clearWarnings()
-
-```ts
-clearWarnings(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:139](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L139)
-
-Clear all warnings
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.clearWarnings
-```
-
-##### getWarningsByType()
-
-```ts
-getWarningsByType(type): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:148](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L148)
-
-Get warnings of a specific type
-
-###### Parameters
-
-###### type
-
-`string`
-
-Warning type
-
-###### Returns
-
-`Object`[]
-
-Filtered warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarningsByType
-```
-
-##### \_repr\_html\_()
-
-```ts
-_repr_html_(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:201](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L201)
-
-Observable/Jupyter HTML representation
-
-###### Returns
-
-`string`
-
-HTML representation
-
-###### Inherited from
-
-```ts
-StatisticalTest._repr_html_
-```
-
-##### setParams()
-
-```ts
-setParams(params?): TwoSampleTTest;
-```
-
-Defined in: [src/core/estimators/estimator.js:285](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L285)
-
-Set parameters (mutates instance).
-
-###### Parameters
-
-###### params?
-
-`Object` = `{}`
-
-###### Returns
-
-[`TwoSampleTTest`](#twosamplettest)
-
-###### Inherited from
-
-```ts
-StatisticalTest.setParams
-```
-
-##### getParams()
-
-```ts
-getParams(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:294](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L294)
-
-Get a shallow copy of parameters.
-
-###### Returns
-
-`Object`
-
-###### Inherited from
-
-```ts
-StatisticalTest.getParams
-```
-
-##### save()
-
-```ts
-save(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:329](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L329)
-
-Save model to JSON string
-
-###### Returns
-
-`string`
-
-JSON representation of the model
-
-###### Inherited from
-
-```ts
-StatisticalTest.save
-```
-
-##### load()
-
-```ts
-static load(jsonString): Estimator;
-```
-
-Defined in: [src/core/estimators/estimator.js:346](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L346)
-
-Load model from JSON string
-
-###### Parameters
-
-###### jsonString
-
-`string`
-
-JSON representation
-
-###### Returns
-
-`Estimator`
-
-Reconstructed estimator instance
-
-###### Inherited from
-
-```ts
-StatisticalTest.load
-```
-
-##### \_prepareArgsForFit()
-
-```ts
-_prepareArgsForFit(args?): 
-  | {
-  X: any[][];
-  y: any[];
-  columnsX: any[];
-  rows: any[];
-  prepared: boolean;
-  columns?: undefined;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X: any[][];
-  columns: any[];
-  rows: any[];
-  prepared: boolean;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X?: undefined;
-  columns?: undefined;
-  rows?: undefined;
-  prepared?: undefined;
-  raw: any[];
-};
-```
-
-Defined in: [src/core/estimators/estimator.js:367](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L367)
-
-Convenience helper: parse arguments passed to fit/predict/transform.
-
-Supports declarative table-style inputs:
- - fit({ X, y, data, omit_missing })
- - fit({ data, columns, ... })
-
-Returns an object { X, y, prepared, rows } where X/y are numeric arrays
-if preparation was required, otherwise returns the original values.
-
-Note: this helper only prepares numeric matrices/vectors using core table utilities;
-it does not perform encoding of categorical predictors.
-
-###### Parameters
-
-###### args?
-
-`any`[] = `[]`
-
-###### Returns
-
-  \| \{
-  `X`: `any`[][];
-  `y`: `any`[];
-  `columnsX`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `columns?`: `undefined`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X`: `any`[][];
-  `columns`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X?`: `undefined`;
-  `columns?`: `undefined`;
-  `rows?`: `undefined`;
-  `prepared?`: `undefined`;
-  `raw`: `any`[];
-\}
-
-###### Inherited from
-
-```ts
-StatisticalTest._prepareArgsForFit
-```
-
-##### predict()
-
-```ts
-predict(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:424](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L424)
-
-Predict should be implemented by supervised estimators.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.predict
-```
-
-##### transform()
-
-```ts
-transform(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:431](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L431)
-
-Transform should be implemented by transformers.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.transform
-```
-
-##### summary()
-
-```ts
-summary(): any;
-```
-
-Defined in: [src/stats/estimators/tests.js:37](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L37)
-
-###### Returns
-
-`any`
-
-###### Inherited from
-
-```ts
-StatisticalTest.summary
-```
-
-##### toJSON()
-
-```ts
-toJSON(): object;
-```
-
-Defined in: [src/stats/estimators/tests.js:44](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L44)
-
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
-
-###### Returns
-
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string;
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### result
-
-```ts
-result: any;
-```
-
-###### Inherited from
-
-```ts
-StatisticalTest.toJSON
-```
-
-##### fromJSON()
-
-```ts
-static fromJSON(obj?): StatisticalTest;
-```
-
-Defined in: [src/stats/estimators/tests.js:53](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L53)
-
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
-
-###### Parameters
-
-###### obj?
-
-###### Returns
-
-`StatisticalTest`
-
-###### Inherited from
-
-```ts
-StatisticalTest.fromJSON
-```
 
 ##### fit()
 
@@ -2862,737 +456,28 @@ fit(
    opts?): TwoSampleTTest;
 ```
 
-Defined in: [src/stats/estimators/tests.js:127](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L127)
-
 Fit should be implemented by subclasses.
 Return `this` for chaining.
 
 ###### Parameters
 
-###### sample1
-
-`any`
-
-###### sample2?
-
-`null` = `null`
-
-###### opts?
-
-###### Returns
-
-[`TwoSampleTTest`](#twosamplettest)
-
-###### Overrides
-
-```ts
-StatisticalTest.fit
-```
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `sample1` | `any` | `undefined` |
+| `sample2` | `null` | `null` |
+| `opts` | \{ \} | `{}` |
 
 ***
 
 ### OneWayAnova
 
-Defined in: [src/stats/estimators/tests.js:191](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L191)
+Inherited from `StatisticalTest`: `fromJSON()`, `load()`, `summary()`, `toJSON()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`, `transform()`.
 
 #### Extends
 
 - `StatisticalTest`
 
-#### Constructors
-
-##### Constructor
-
-```ts
-new OneWayAnova(params?): OneWayAnova;
-```
-
-Defined in: [src/stats/estimators/tests.js:32](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L32)
-
-###### Parameters
-
-###### params?
-
-###### Returns
-
-[`OneWayAnova`](#onewayanova)
-
-###### Inherited from
-
-```ts
-StatisticalTest.constructor
-```
-
-#### Properties
-
-##### params
-
-```ts
-params: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:24](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L24)
-
-###### constructor
-
-```ts
-constructor: Function;
-```
-
-The initial value of Object.prototype.constructor is the standard built-in Object constructor.
-
-###### toString()
-
-```ts
-toString(): string;
-```
-
-Returns a string representation of an object.
-
-###### Returns
-
-`string`
-
-###### toLocaleString()
-
-```ts
-toLocaleString(): string;
-```
-
-Returns a date converted to a string using the current locale.
-
-###### Returns
-
-`string`
-
-###### valueOf()
-
-```ts
-valueOf(): Object;
-```
-
-Returns the primitive value of the specified object.
-
-###### Returns
-
-`Object`
-
-###### hasOwnProperty()
-
-```ts
-hasOwnProperty(v): boolean;
-```
-
-Determines whether an object has a property with the specified name.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### isPrototypeOf()
-
-```ts
-isPrototypeOf(v): boolean;
-```
-
-Determines whether an object exists in another object's prototype chain.
-
-###### Parameters
-
-###### v
-
-`Object`
-
-Another object whose prototype chain is to be checked.
-
-###### Returns
-
-`boolean`
-
-###### propertyIsEnumerable()
-
-```ts
-propertyIsEnumerable(v): boolean;
-```
-
-Determines whether a specified property is enumerable.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.params
-```
-
-##### fitted
-
-```ts
-fitted: boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:25](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L25)
-
-###### Inherited from
-
-```ts
-StatisticalTest.fitted
-```
-
-##### \_state
-
-```ts
-_state: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:27](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L27)
-
-###### Inherited from
-
-```ts
-StatisticalTest._state
-```
-
-##### \_warnings
-
-```ts
-_warnings: any[];
-```
-
-Defined in: [src/core/estimators/estimator.js:29](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L29)
-
-###### Inherited from
-
-```ts
-StatisticalTest._warnings
-```
-
-##### result
-
-```ts
-result: any;
-```
-
-Defined in: [src/stats/estimators/tests.js:34](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L34)
-
-###### Inherited from
-
-```ts
-StatisticalTest.result
-```
-
 #### Methods
-
-##### isFitted()
-
-```ts
-isFitted(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:36](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L36)
-
-Check if model is fitted
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.isFitted
-```
-
-##### getState()
-
-```ts
-getState(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:65](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L65)
-
-Get comprehensive model state
-
-###### Returns
-
-`Object`
-
-State information including fitted status, memory estimate, warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getState
-```
-
-##### getMemoryUsage()
-
-```ts
-getMemoryUsage(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:97](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L97)
-
-Get memory usage in human-readable format
-
-###### Returns
-
-`string`
-
-Memory usage string (e.g., "2.3 MB" or "145 KB")
-
-###### Inherited from
-
-```ts
-StatisticalTest.getMemoryUsage
-```
-
-##### getWarnings()
-
-```ts
-getWarnings(): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:124](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L124)
-
-Get all warnings
-
-###### Returns
-
-`Object`[]
-
-Array of warning objects
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarnings
-```
-
-##### hasWarnings()
-
-```ts
-hasWarnings(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:132](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L132)
-
-Check if model has warnings
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.hasWarnings
-```
-
-##### clearWarnings()
-
-```ts
-clearWarnings(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:139](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L139)
-
-Clear all warnings
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.clearWarnings
-```
-
-##### getWarningsByType()
-
-```ts
-getWarningsByType(type): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:148](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L148)
-
-Get warnings of a specific type
-
-###### Parameters
-
-###### type
-
-`string`
-
-Warning type
-
-###### Returns
-
-`Object`[]
-
-Filtered warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarningsByType
-```
-
-##### \_repr\_html\_()
-
-```ts
-_repr_html_(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:201](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L201)
-
-Observable/Jupyter HTML representation
-
-###### Returns
-
-`string`
-
-HTML representation
-
-###### Inherited from
-
-```ts
-StatisticalTest._repr_html_
-```
-
-##### setParams()
-
-```ts
-setParams(params?): OneWayAnova;
-```
-
-Defined in: [src/core/estimators/estimator.js:285](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L285)
-
-Set parameters (mutates instance).
-
-###### Parameters
-
-###### params?
-
-`Object` = `{}`
-
-###### Returns
-
-[`OneWayAnova`](#onewayanova)
-
-###### Inherited from
-
-```ts
-StatisticalTest.setParams
-```
-
-##### getParams()
-
-```ts
-getParams(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:294](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L294)
-
-Get a shallow copy of parameters.
-
-###### Returns
-
-`Object`
-
-###### Inherited from
-
-```ts
-StatisticalTest.getParams
-```
-
-##### save()
-
-```ts
-save(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:329](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L329)
-
-Save model to JSON string
-
-###### Returns
-
-`string`
-
-JSON representation of the model
-
-###### Inherited from
-
-```ts
-StatisticalTest.save
-```
-
-##### load()
-
-```ts
-static load(jsonString): Estimator;
-```
-
-Defined in: [src/core/estimators/estimator.js:346](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L346)
-
-Load model from JSON string
-
-###### Parameters
-
-###### jsonString
-
-`string`
-
-JSON representation
-
-###### Returns
-
-`Estimator`
-
-Reconstructed estimator instance
-
-###### Inherited from
-
-```ts
-StatisticalTest.load
-```
-
-##### \_prepareArgsForFit()
-
-```ts
-_prepareArgsForFit(args?): 
-  | {
-  X: any[][];
-  y: any[];
-  columnsX: any[];
-  rows: any[];
-  prepared: boolean;
-  columns?: undefined;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X: any[][];
-  columns: any[];
-  rows: any[];
-  prepared: boolean;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X?: undefined;
-  columns?: undefined;
-  rows?: undefined;
-  prepared?: undefined;
-  raw: any[];
-};
-```
-
-Defined in: [src/core/estimators/estimator.js:367](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L367)
-
-Convenience helper: parse arguments passed to fit/predict/transform.
-
-Supports declarative table-style inputs:
- - fit({ X, y, data, omit_missing })
- - fit({ data, columns, ... })
-
-Returns an object { X, y, prepared, rows } where X/y are numeric arrays
-if preparation was required, otherwise returns the original values.
-
-Note: this helper only prepares numeric matrices/vectors using core table utilities;
-it does not perform encoding of categorical predictors.
-
-###### Parameters
-
-###### args?
-
-`any`[] = `[]`
-
-###### Returns
-
-  \| \{
-  `X`: `any`[][];
-  `y`: `any`[];
-  `columnsX`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `columns?`: `undefined`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X`: `any`[][];
-  `columns`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X?`: `undefined`;
-  `columns?`: `undefined`;
-  `rows?`: `undefined`;
-  `prepared?`: `undefined`;
-  `raw`: `any`[];
-\}
-
-###### Inherited from
-
-```ts
-StatisticalTest._prepareArgsForFit
-```
-
-##### predict()
-
-```ts
-predict(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:424](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L424)
-
-Predict should be implemented by supervised estimators.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.predict
-```
-
-##### transform()
-
-```ts
-transform(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:431](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L431)
-
-Transform should be implemented by transformers.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.transform
-```
-
-##### summary()
-
-```ts
-summary(): any;
-```
-
-Defined in: [src/stats/estimators/tests.js:37](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L37)
-
-###### Returns
-
-`any`
-
-###### Inherited from
-
-```ts
-StatisticalTest.summary
-```
-
-##### toJSON()
-
-```ts
-toJSON(): object;
-```
-
-Defined in: [src/stats/estimators/tests.js:44](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L44)
-
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
-
-###### Returns
-
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string;
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### result
-
-```ts
-result: any;
-```
-
-###### Inherited from
-
-```ts
-StatisticalTest.toJSON
-```
-
-##### fromJSON()
-
-```ts
-static fromJSON(obj?): StatisticalTest;
-```
-
-Defined in: [src/stats/estimators/tests.js:53](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L53)
-
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
-
-###### Parameters
-
-###### obj?
-
-###### Returns
-
-`StatisticalTest`
-
-###### Inherited from
-
-```ts
-StatisticalTest.fromJSON
-```
 
 ##### fit()
 
@@ -3600,733 +485,27 @@ StatisticalTest.fromJSON
 fit(groups, opts?): OneWayAnova;
 ```
 
-Defined in: [src/stats/estimators/tests.js:192](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L192)
-
 Fit should be implemented by subclasses.
 Return `this` for chaining.
 
 ###### Parameters
 
-###### groups
-
-`any`
-
-###### opts?
-
-###### Returns
-
-[`OneWayAnova`](#onewayanova)
-
-###### Overrides
-
-```ts
-StatisticalTest.fit
-```
+| Parameter | Type |
+| ------ | ------ |
+| `groups` | `any` |
+| `opts` | \{ \} |
 
 ***
 
 ### ChiSquareTest
 
-Defined in: [src/stats/estimators/tests.js:223](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L223)
+Inherited from `StatisticalTest`: `fromJSON()`, `load()`, `summary()`, `toJSON()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`, `transform()`.
 
 #### Extends
 
 - `StatisticalTest`
 
-#### Constructors
-
-##### Constructor
-
-```ts
-new ChiSquareTest(params?): ChiSquareTest;
-```
-
-Defined in: [src/stats/estimators/tests.js:32](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L32)
-
-###### Parameters
-
-###### params?
-
-###### Returns
-
-[`ChiSquareTest`](#chisquaretest)
-
-###### Inherited from
-
-```ts
-StatisticalTest.constructor
-```
-
-#### Properties
-
-##### params
-
-```ts
-params: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:24](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L24)
-
-###### constructor
-
-```ts
-constructor: Function;
-```
-
-The initial value of Object.prototype.constructor is the standard built-in Object constructor.
-
-###### toString()
-
-```ts
-toString(): string;
-```
-
-Returns a string representation of an object.
-
-###### Returns
-
-`string`
-
-###### toLocaleString()
-
-```ts
-toLocaleString(): string;
-```
-
-Returns a date converted to a string using the current locale.
-
-###### Returns
-
-`string`
-
-###### valueOf()
-
-```ts
-valueOf(): Object;
-```
-
-Returns the primitive value of the specified object.
-
-###### Returns
-
-`Object`
-
-###### hasOwnProperty()
-
-```ts
-hasOwnProperty(v): boolean;
-```
-
-Determines whether an object has a property with the specified name.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### isPrototypeOf()
-
-```ts
-isPrototypeOf(v): boolean;
-```
-
-Determines whether an object exists in another object's prototype chain.
-
-###### Parameters
-
-###### v
-
-`Object`
-
-Another object whose prototype chain is to be checked.
-
-###### Returns
-
-`boolean`
-
-###### propertyIsEnumerable()
-
-```ts
-propertyIsEnumerable(v): boolean;
-```
-
-Determines whether a specified property is enumerable.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.params
-```
-
-##### fitted
-
-```ts
-fitted: boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:25](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L25)
-
-###### Inherited from
-
-```ts
-StatisticalTest.fitted
-```
-
-##### \_state
-
-```ts
-_state: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:27](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L27)
-
-###### Inherited from
-
-```ts
-StatisticalTest._state
-```
-
-##### \_warnings
-
-```ts
-_warnings: any[];
-```
-
-Defined in: [src/core/estimators/estimator.js:29](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L29)
-
-###### Inherited from
-
-```ts
-StatisticalTest._warnings
-```
-
-##### result
-
-```ts
-result: any;
-```
-
-Defined in: [src/stats/estimators/tests.js:34](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L34)
-
-###### Inherited from
-
-```ts
-StatisticalTest.result
-```
-
 #### Methods
-
-##### isFitted()
-
-```ts
-isFitted(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:36](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L36)
-
-Check if model is fitted
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.isFitted
-```
-
-##### getState()
-
-```ts
-getState(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:65](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L65)
-
-Get comprehensive model state
-
-###### Returns
-
-`Object`
-
-State information including fitted status, memory estimate, warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getState
-```
-
-##### getMemoryUsage()
-
-```ts
-getMemoryUsage(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:97](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L97)
-
-Get memory usage in human-readable format
-
-###### Returns
-
-`string`
-
-Memory usage string (e.g., "2.3 MB" or "145 KB")
-
-###### Inherited from
-
-```ts
-StatisticalTest.getMemoryUsage
-```
-
-##### getWarnings()
-
-```ts
-getWarnings(): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:124](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L124)
-
-Get all warnings
-
-###### Returns
-
-`Object`[]
-
-Array of warning objects
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarnings
-```
-
-##### hasWarnings()
-
-```ts
-hasWarnings(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:132](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L132)
-
-Check if model has warnings
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.hasWarnings
-```
-
-##### clearWarnings()
-
-```ts
-clearWarnings(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:139](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L139)
-
-Clear all warnings
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.clearWarnings
-```
-
-##### getWarningsByType()
-
-```ts
-getWarningsByType(type): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:148](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L148)
-
-Get warnings of a specific type
-
-###### Parameters
-
-###### type
-
-`string`
-
-Warning type
-
-###### Returns
-
-`Object`[]
-
-Filtered warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarningsByType
-```
-
-##### \_repr\_html\_()
-
-```ts
-_repr_html_(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:201](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L201)
-
-Observable/Jupyter HTML representation
-
-###### Returns
-
-`string`
-
-HTML representation
-
-###### Inherited from
-
-```ts
-StatisticalTest._repr_html_
-```
-
-##### setParams()
-
-```ts
-setParams(params?): ChiSquareTest;
-```
-
-Defined in: [src/core/estimators/estimator.js:285](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L285)
-
-Set parameters (mutates instance).
-
-###### Parameters
-
-###### params?
-
-`Object` = `{}`
-
-###### Returns
-
-[`ChiSquareTest`](#chisquaretest)
-
-###### Inherited from
-
-```ts
-StatisticalTest.setParams
-```
-
-##### getParams()
-
-```ts
-getParams(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:294](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L294)
-
-Get a shallow copy of parameters.
-
-###### Returns
-
-`Object`
-
-###### Inherited from
-
-```ts
-StatisticalTest.getParams
-```
-
-##### save()
-
-```ts
-save(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:329](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L329)
-
-Save model to JSON string
-
-###### Returns
-
-`string`
-
-JSON representation of the model
-
-###### Inherited from
-
-```ts
-StatisticalTest.save
-```
-
-##### load()
-
-```ts
-static load(jsonString): Estimator;
-```
-
-Defined in: [src/core/estimators/estimator.js:346](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L346)
-
-Load model from JSON string
-
-###### Parameters
-
-###### jsonString
-
-`string`
-
-JSON representation
-
-###### Returns
-
-`Estimator`
-
-Reconstructed estimator instance
-
-###### Inherited from
-
-```ts
-StatisticalTest.load
-```
-
-##### \_prepareArgsForFit()
-
-```ts
-_prepareArgsForFit(args?): 
-  | {
-  X: any[][];
-  y: any[];
-  columnsX: any[];
-  rows: any[];
-  prepared: boolean;
-  columns?: undefined;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X: any[][];
-  columns: any[];
-  rows: any[];
-  prepared: boolean;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X?: undefined;
-  columns?: undefined;
-  rows?: undefined;
-  prepared?: undefined;
-  raw: any[];
-};
-```
-
-Defined in: [src/core/estimators/estimator.js:367](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L367)
-
-Convenience helper: parse arguments passed to fit/predict/transform.
-
-Supports declarative table-style inputs:
- - fit({ X, y, data, omit_missing })
- - fit({ data, columns, ... })
-
-Returns an object { X, y, prepared, rows } where X/y are numeric arrays
-if preparation was required, otherwise returns the original values.
-
-Note: this helper only prepares numeric matrices/vectors using core table utilities;
-it does not perform encoding of categorical predictors.
-
-###### Parameters
-
-###### args?
-
-`any`[] = `[]`
-
-###### Returns
-
-  \| \{
-  `X`: `any`[][];
-  `y`: `any`[];
-  `columnsX`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `columns?`: `undefined`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X`: `any`[][];
-  `columns`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X?`: `undefined`;
-  `columns?`: `undefined`;
-  `rows?`: `undefined`;
-  `prepared?`: `undefined`;
-  `raw`: `any`[];
-\}
-
-###### Inherited from
-
-```ts
-StatisticalTest._prepareArgsForFit
-```
-
-##### predict()
-
-```ts
-predict(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:424](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L424)
-
-Predict should be implemented by supervised estimators.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.predict
-```
-
-##### transform()
-
-```ts
-transform(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:431](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L431)
-
-Transform should be implemented by transformers.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.transform
-```
-
-##### summary()
-
-```ts
-summary(): any;
-```
-
-Defined in: [src/stats/estimators/tests.js:37](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L37)
-
-###### Returns
-
-`any`
-
-###### Inherited from
-
-```ts
-StatisticalTest.summary
-```
-
-##### toJSON()
-
-```ts
-toJSON(): object;
-```
-
-Defined in: [src/stats/estimators/tests.js:44](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L44)
-
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
-
-###### Returns
-
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string;
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### result
-
-```ts
-result: any;
-```
-
-###### Inherited from
-
-```ts
-StatisticalTest.toJSON
-```
-
-##### fromJSON()
-
-```ts
-static fromJSON(obj?): StatisticalTest;
-```
-
-Defined in: [src/stats/estimators/tests.js:53](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L53)
-
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
-
-###### Parameters
-
-###### obj?
-
-###### Returns
-
-`StatisticalTest`
-
-###### Inherited from
-
-```ts
-StatisticalTest.fromJSON
-```
 
 ##### fit()
 
@@ -4337,737 +516,28 @@ fit(
    opts?): ChiSquareTest;
 ```
 
-Defined in: [src/stats/estimators/tests.js:224](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L224)
-
 Fit should be implemented by subclasses.
 Return `this` for chaining.
 
 ###### Parameters
 
-###### observed
-
-`any`
-
-###### expected?
-
-`null` = `null`
-
-###### opts?
-
-###### Returns
-
-[`ChiSquareTest`](#chisquaretest)
-
-###### Overrides
-
-```ts
-StatisticalTest.fit
-```
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `observed` | `any` | `undefined` |
+| `expected` | `null` | `null` |
+| `opts` | \{ \} | `{}` |
 
 ***
 
 ### TukeyHSD
 
-Defined in: [src/stats/estimators/tests.js:273](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L273)
+Inherited from `StatisticalTest`: `fromJSON()`, `load()`, `summary()`, `toJSON()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`, `transform()`.
 
 #### Extends
 
 - `StatisticalTest`
 
-#### Constructors
-
-##### Constructor
-
-```ts
-new TukeyHSD(params?): TukeyHSD;
-```
-
-Defined in: [src/stats/estimators/tests.js:32](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L32)
-
-###### Parameters
-
-###### params?
-
-###### Returns
-
-[`TukeyHSD`](#tukeyhsd)
-
-###### Inherited from
-
-```ts
-StatisticalTest.constructor
-```
-
-#### Properties
-
-##### params
-
-```ts
-params: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:24](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L24)
-
-###### constructor
-
-```ts
-constructor: Function;
-```
-
-The initial value of Object.prototype.constructor is the standard built-in Object constructor.
-
-###### toString()
-
-```ts
-toString(): string;
-```
-
-Returns a string representation of an object.
-
-###### Returns
-
-`string`
-
-###### toLocaleString()
-
-```ts
-toLocaleString(): string;
-```
-
-Returns a date converted to a string using the current locale.
-
-###### Returns
-
-`string`
-
-###### valueOf()
-
-```ts
-valueOf(): Object;
-```
-
-Returns the primitive value of the specified object.
-
-###### Returns
-
-`Object`
-
-###### hasOwnProperty()
-
-```ts
-hasOwnProperty(v): boolean;
-```
-
-Determines whether an object has a property with the specified name.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### isPrototypeOf()
-
-```ts
-isPrototypeOf(v): boolean;
-```
-
-Determines whether an object exists in another object's prototype chain.
-
-###### Parameters
-
-###### v
-
-`Object`
-
-Another object whose prototype chain is to be checked.
-
-###### Returns
-
-`boolean`
-
-###### propertyIsEnumerable()
-
-```ts
-propertyIsEnumerable(v): boolean;
-```
-
-Determines whether a specified property is enumerable.
-
-###### Parameters
-
-###### v
-
-`PropertyKey`
-
-A property name.
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.params
-```
-
-##### fitted
-
-```ts
-fitted: boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:25](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L25)
-
-###### Inherited from
-
-```ts
-StatisticalTest.fitted
-```
-
-##### \_state
-
-```ts
-_state: object;
-```
-
-Defined in: [src/core/estimators/estimator.js:27](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L27)
-
-###### Inherited from
-
-```ts
-StatisticalTest._state
-```
-
-##### \_warnings
-
-```ts
-_warnings: any[];
-```
-
-Defined in: [src/core/estimators/estimator.js:29](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L29)
-
-###### Inherited from
-
-```ts
-StatisticalTest._warnings
-```
-
-##### result
-
-```ts
-result: any;
-```
-
-Defined in: [src/stats/estimators/tests.js:34](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L34)
-
-###### Inherited from
-
-```ts
-StatisticalTest.result
-```
-
 #### Methods
-
-##### isFitted()
-
-```ts
-isFitted(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:36](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L36)
-
-Check if model is fitted
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.isFitted
-```
-
-##### getState()
-
-```ts
-getState(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:65](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L65)
-
-Get comprehensive model state
-
-###### Returns
-
-`Object`
-
-State information including fitted status, memory estimate, warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getState
-```
-
-##### getMemoryUsage()
-
-```ts
-getMemoryUsage(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:97](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L97)
-
-Get memory usage in human-readable format
-
-###### Returns
-
-`string`
-
-Memory usage string (e.g., "2.3 MB" or "145 KB")
-
-###### Inherited from
-
-```ts
-StatisticalTest.getMemoryUsage
-```
-
-##### getWarnings()
-
-```ts
-getWarnings(): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:124](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L124)
-
-Get all warnings
-
-###### Returns
-
-`Object`[]
-
-Array of warning objects
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarnings
-```
-
-##### hasWarnings()
-
-```ts
-hasWarnings(): boolean;
-```
-
-Defined in: [src/core/estimators/estimator.js:132](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L132)
-
-Check if model has warnings
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-```ts
-StatisticalTest.hasWarnings
-```
-
-##### clearWarnings()
-
-```ts
-clearWarnings(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:139](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L139)
-
-Clear all warnings
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.clearWarnings
-```
-
-##### getWarningsByType()
-
-```ts
-getWarningsByType(type): Object[];
-```
-
-Defined in: [src/core/estimators/estimator.js:148](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L148)
-
-Get warnings of a specific type
-
-###### Parameters
-
-###### type
-
-`string`
-
-Warning type
-
-###### Returns
-
-`Object`[]
-
-Filtered warnings
-
-###### Inherited from
-
-```ts
-StatisticalTest.getWarningsByType
-```
-
-##### \_repr\_html\_()
-
-```ts
-_repr_html_(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:201](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L201)
-
-Observable/Jupyter HTML representation
-
-###### Returns
-
-`string`
-
-HTML representation
-
-###### Inherited from
-
-```ts
-StatisticalTest._repr_html_
-```
-
-##### setParams()
-
-```ts
-setParams(params?): TukeyHSD;
-```
-
-Defined in: [src/core/estimators/estimator.js:285](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L285)
-
-Set parameters (mutates instance).
-
-###### Parameters
-
-###### params?
-
-`Object` = `{}`
-
-###### Returns
-
-[`TukeyHSD`](#tukeyhsd)
-
-###### Inherited from
-
-```ts
-StatisticalTest.setParams
-```
-
-##### getParams()
-
-```ts
-getParams(): Object;
-```
-
-Defined in: [src/core/estimators/estimator.js:294](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L294)
-
-Get a shallow copy of parameters.
-
-###### Returns
-
-`Object`
-
-###### Inherited from
-
-```ts
-StatisticalTest.getParams
-```
-
-##### save()
-
-```ts
-save(): string;
-```
-
-Defined in: [src/core/estimators/estimator.js:329](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L329)
-
-Save model to JSON string
-
-###### Returns
-
-`string`
-
-JSON representation of the model
-
-###### Inherited from
-
-```ts
-StatisticalTest.save
-```
-
-##### load()
-
-```ts
-static load(jsonString): Estimator;
-```
-
-Defined in: [src/core/estimators/estimator.js:346](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L346)
-
-Load model from JSON string
-
-###### Parameters
-
-###### jsonString
-
-`string`
-
-JSON representation
-
-###### Returns
-
-`Estimator`
-
-Reconstructed estimator instance
-
-###### Inherited from
-
-```ts
-StatisticalTest.load
-```
-
-##### \_prepareArgsForFit()
-
-```ts
-_prepareArgsForFit(args?): 
-  | {
-  X: any[][];
-  y: any[];
-  columnsX: any[];
-  rows: any[];
-  prepared: boolean;
-  columns?: undefined;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X: any[][];
-  columns: any[];
-  rows: any[];
-  prepared: boolean;
-  raw?: undefined;
-}
-  | {
-  y?: undefined;
-  columnsX?: undefined;
-  X?: undefined;
-  columns?: undefined;
-  rows?: undefined;
-  prepared?: undefined;
-  raw: any[];
-};
-```
-
-Defined in: [src/core/estimators/estimator.js:367](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L367)
-
-Convenience helper: parse arguments passed to fit/predict/transform.
-
-Supports declarative table-style inputs:
- - fit({ X, y, data, omit_missing })
- - fit({ data, columns, ... })
-
-Returns an object { X, y, prepared, rows } where X/y are numeric arrays
-if preparation was required, otherwise returns the original values.
-
-Note: this helper only prepares numeric matrices/vectors using core table utilities;
-it does not perform encoding of categorical predictors.
-
-###### Parameters
-
-###### args?
-
-`any`[] = `[]`
-
-###### Returns
-
-  \| \{
-  `X`: `any`[][];
-  `y`: `any`[];
-  `columnsX`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `columns?`: `undefined`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X`: `any`[][];
-  `columns`: `any`[];
-  `rows`: `any`[];
-  `prepared`: `boolean`;
-  `raw?`: `undefined`;
-\}
-  \| \{
-  `y?`: `undefined`;
-  `columnsX?`: `undefined`;
-  `X?`: `undefined`;
-  `columns?`: `undefined`;
-  `rows?`: `undefined`;
-  `prepared?`: `undefined`;
-  `raw`: `any`[];
-\}
-
-###### Inherited from
-
-```ts
-StatisticalTest._prepareArgsForFit
-```
-
-##### predict()
-
-```ts
-predict(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:424](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L424)
-
-Predict should be implemented by supervised estimators.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.predict
-```
-
-##### transform()
-
-```ts
-transform(): void;
-```
-
-Defined in: [src/core/estimators/estimator.js:431](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/estimators/estimator.js#L431)
-
-Transform should be implemented by transformers.
-
-###### Returns
-
-`void`
-
-###### Inherited from
-
-```ts
-StatisticalTest.transform
-```
-
-##### summary()
-
-```ts
-summary(): any;
-```
-
-Defined in: [src/stats/estimators/tests.js:37](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L37)
-
-###### Returns
-
-`any`
-
-###### Inherited from
-
-```ts
-StatisticalTest.summary
-```
-
-##### toJSON()
-
-```ts
-toJSON(): object;
-```
-
-Defined in: [src/stats/estimators/tests.js:44](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L44)
-
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
-
-###### Returns
-
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string;
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### result
-
-```ts
-result: any;
-```
-
-###### Inherited from
-
-```ts
-StatisticalTest.toJSON
-```
-
-##### fromJSON()
-
-```ts
-static fromJSON(obj?): StatisticalTest;
-```
-
-Defined in: [src/stats/estimators/tests.js:53](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L53)
-
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
-
-###### Parameters
-
-###### obj?
-
-###### Returns
-
-`StatisticalTest`
-
-###### Inherited from
-
-```ts
-StatisticalTest.fromJSON
-```
 
 ##### fit()
 
@@ -5075,28 +545,19 @@ StatisticalTest.fromJSON
 fit(groups, opts?): TukeyHSD;
 ```
 
-Defined in: [src/stats/estimators/tests.js:274](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/estimators/tests.js#L274)
-
 Fit should be implemented by subclasses.
 Return `this` for chaining.
 
 ###### Parameters
 
-###### groups
-
-`any`
-
-###### opts?
+| Parameter | Type |
+| ------ | ------ |
+| `groups` | `any` |
+| `opts` | \{ \} |
 
 ###### Returns
 
 [`TukeyHSD`](#tukeyhsd)
-
-###### Overrides
-
-```ts
-StatisticalTest.fit
-```
 
 ## Variables
 
@@ -5105,8 +566,6 @@ StatisticalTest.fit
 ```ts
 const normal: object;
 ```
-
-Defined in: [src/stats/distribution.js:20](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/distribution.js#L20)
 
 Normal distribution
 
@@ -5122,17 +581,10 @@ Probability density function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value
-
-###### params?
-
-`Object` = `{}`
-
-{mean, sd}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value |
+| `params` | `Object` | {mean, sd} |
 
 ###### Returns
 
@@ -5150,17 +602,10 @@ Cumulative distribution function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value
-
-###### params?
-
-`Object` = `{}`
-
-{mean, sd}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value |
+| `params` | `Object` | {mean, sd} |
 
 ###### Returns
 
@@ -5178,17 +623,10 @@ Quantile function (inverse CDF)
 
 ###### Parameters
 
-###### p
-
-`number`
-
-Probability
-
-###### params?
-
-`Object` = `{}`
-
-{mean, sd}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `p` | `number` | Probability |
+| `params` | `Object` | {mean, sd} |
 
 ###### Returns
 
@@ -5204,8 +642,6 @@ Quantile
 const uniform: object;
 ```
 
-Defined in: [src/stats/distribution.js:58](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/distribution.js#L58)
-
 #### Type Declaration
 
 ##### pdf()
@@ -5218,17 +654,10 @@ Probability density function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value
-
-###### params?
-
-`Object` = `{}`
-
-{min, max}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value |
+| `params` | `Object` | {min, max} |
 
 ###### Returns
 
@@ -5246,17 +675,10 @@ Cumulative distribution function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value
-
-###### params?
-
-`Object` = `{}`
-
-{min, max}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value |
+| `params` | `Object` | {min, max} |
 
 ###### Returns
 
@@ -5274,17 +696,10 @@ Quantile function
 
 ###### Parameters
 
-###### p
-
-`number`
-
-Probability
-
-###### params?
-
-`Object` = `{}`
-
-{min, max}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `p` | `number` | Probability |
+| `params` | `Object` | {min, max} |
 
 ###### Returns
 
@@ -5300,8 +715,6 @@ Quantile
 const gamma: object;
 ```
 
-Defined in: [src/stats/distribution.js:117](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/distribution.js#L117)
-
 #### Type Declaration
 
 ##### pdf()
@@ -5314,17 +727,10 @@ Probability density function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value (x > 0)
-
-###### params?
-
-`Object` = `{}`
-
-{shape, scale} or {shape, rate}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value (x > 0) |
+| `params` | `Object` | {shape, scale} or {shape, rate} |
 
 ###### Returns
 
@@ -5342,17 +748,10 @@ Cumulative distribution function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value
-
-###### params?
-
-`Object` = `{}`
-
-{shape, scale} or {shape, rate}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value |
+| `params` | `Object` | {shape, scale} or {shape, rate} |
 
 ###### Returns
 
@@ -5370,17 +769,10 @@ Quantile function (inverse CDF)
 
 ###### Parameters
 
-###### p
-
-`number`
-
-Probability
-
-###### params?
-
-`Object` = `{}`
-
-{shape, scale} or {shape, rate}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `p` | `number` | Probability |
+| `params` | `Object` | {shape, scale} or {shape, rate} |
 
 ###### Returns
 
@@ -5396,8 +788,6 @@ Quantile
 const beta: object;
 ```
 
-Defined in: [src/stats/distribution.js:155](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/distribution.js#L155)
-
 #### Type Declaration
 
 ##### pdf()
@@ -5410,17 +800,10 @@ Probability density function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value in [0, 1]
-
-###### params?
-
-`Object` = `{}`
-
-{alpha, beta}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value in [0, 1] |
+| `params` | `Object` | {alpha, beta} |
 
 ###### Returns
 
@@ -5438,17 +821,10 @@ Cumulative distribution function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value in [0, 1]
-
-###### params?
-
-`Object` = `{}`
-
-{alpha, beta}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value in [0, 1] |
+| `params` | `Object` | {alpha, beta} |
 
 ###### Returns
 
@@ -5466,17 +842,10 @@ Quantile function (inverse CDF)
 
 ###### Parameters
 
-###### p
-
-`number`
-
-Probability
-
-###### params?
-
-`Object` = `{}`
-
-{alpha, beta}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `p` | `number` | Probability |
+| `params` | `Object` | {alpha, beta} |
 
 ###### Returns
 
@@ -5492,8 +861,6 @@ Quantile
 const chisq: object;
 ```
 
-Defined in: [src/stats/distribution.js:196](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/distribution.js#L196)
-
 #### Type Declaration
 
 ##### pdf()
@@ -5506,17 +873,10 @@ Probability density function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value (x > 0)
-
-###### params?
-
-`Object` = `{}`
-
-{df}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value (x > 0) |
+| `params` | `Object` | {df} |
 
 ###### Returns
 
@@ -5534,17 +894,10 @@ Cumulative distribution function
 
 ###### Parameters
 
-###### x
-
-`number`
-
-Value
-
-###### params?
-
-`Object` = `{}`
-
-{df}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number` | Value |
+| `params` | `Object` | {df} |
 
 ###### Returns
 
@@ -5562,17 +915,10 @@ Quantile function (inverse CDF)
 
 ###### Parameters
 
-###### p
-
-`number`
-
-Probability
-
-###### params?
-
-`Object` = `{}`
-
-{df}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `p` | `number` | Probability |
+| `params` | `Object` | {df} |
 
 ###### Returns
 
@@ -5587,8 +933,6 @@ Quantile
 ```ts
 const hypothesis: object;
 ```
-
-Defined in: [src/stats/index.js:101](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/index.js#L101)
 
 Functional hypothesis-test helpers grouped under a single namespace for
 direct (non-estimator) usage. Each property is the functional form of the
@@ -5607,17 +951,10 @@ One-sample t-test
 
 ###### Parameters
 
-###### sample
-
-`number`[]
-
-Sample data
-
-###### options?
-
-`Object` = `{}`
-
-{mu: hypothesized mean, alternative: 'two-sided'|'less'|'greater'}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `sample` | `number`[] | Sample data |
+| `options` | `Object` | {mu: hypothesized mean, alternative: 'two-sided'|'less'|'greater'} |
 
 ###### Returns
 
@@ -5635,23 +972,11 @@ Two-sample t-test (assuming equal variances)
 
 ###### Parameters
 
-###### sample1
-
-`number`[]
-
-First sample
-
-###### sample2
-
-`number`[]
-
-Second sample
-
-###### options?
-
-`Object` = `{}`
-
-{alternative: 'two-sided'|'less'|'greater'}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `sample1` | `number`[] | First sample |
+| `sample2` | `number`[] | Second sample |
+| `options` | `Object` | {alternative: 'two-sided'|'less'|'greater'} |
 
 ###### Returns
 
@@ -5669,23 +994,11 @@ Paired t-test for dependent samples
 
 ###### Parameters
 
-###### sample1
-
-`number`[]
-
-First sample (before)
-
-###### sample2
-
-`number`[]
-
-Second sample (after)
-
-###### options?
-
-`Object` = `{}`
-
-{mu: hypothesized mean difference (default 0), alternative: 'two-sided'|'less'|'greater'}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `sample1` | `number`[] | First sample (before) |
+| `sample2` | `number`[] | Second sample (after) |
+| `options` | `Object` | {mu: hypothesized mean difference (default 0), alternative: 'two-sided'|'less'|'greater'} |
 
 ###### Returns
 
@@ -5703,17 +1016,10 @@ Chi-square goodness of fit test
 
 ###### Parameters
 
-###### observed
-
-`number`[]
-
-Observed frequencies
-
-###### expected
-
-`number`[]
-
-Expected frequencies
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `observed` | `number`[] | Observed frequencies |
+| `expected` | `number`[] | Expected frequencies |
 
 ###### Returns
 
@@ -5731,11 +1037,9 @@ One-way ANOVA
 
 ###### Parameters
 
-###### groups
-
-`number`[][]
-
-Array of group samples
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `groups` | `number`[][] | Array of group samples |
 
 ###### Returns
 
@@ -5750,21 +1054,15 @@ tukeyHSD: (groups, options) => Object = tukeyHSDFn;
 ```
 
 Tukey's Honestly Significant Difference (HSD) test
-Post-hoc test for pairwise comparisons after ANOVA
+Post-hoc test for pairwise comparisons after ANOVA. Unequal group sizes
+use the Tukey–Kramer standard error.
 
 ###### Parameters
 
-###### groups
-
-`number`[][]
-
-Array of group samples
-
-###### options?
-
-`Object` = `{}`
-
-{alpha: significance level (default 0.05), anovaResult: optional precomputed ANOVA result}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `groups` | \| `number`[][] \| \{ \} | Array or named object of group samples |
+| `options` | `Object` | {alpha: significance level (default 0.05), anovaResult: optional precomputed ANOVA result} |
 
 ###### Returns
 
@@ -5773,7 +1071,7 @@ Array of group samples
 {
   comparisons: Array of {groups: [i,j], diff, lowerCI, upperCI, pValue, significant},
   groupMeans: Array of group means,
-  groupNames: Array of group indices,
+  groupNames: Array of group labels,
   MSwithin: Mean square within groups,
   dfWithin: Degrees of freedom,
   alpha: Significance level
@@ -5790,23 +1088,11 @@ Non-parametric alternative to two-sample t-test
 
 ###### Parameters
 
-###### sample1
-
-`number`[]
-
-First sample
-
-###### sample2
-
-`number`[]
-
-Second sample
-
-###### options?
-
-`Object` = `{}`
-
-{alternative: 'two-sided'|'less'|'greater'}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `sample1` | `number`[] | First sample |
+| `sample2` | `number`[] | Second sample |
+| `options` | `Object` | {alternative: 'two-sided'|'less'|'greater'} |
 
 ###### Returns
 
@@ -5825,11 +1111,9 @@ Non-parametric alternative to one-way ANOVA
 
 ###### Parameters
 
-###### groups
-
-`number`[][]
-
-Array of group samples
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `groups` | `number`[][] | Array of group samples |
 
 ###### Returns
 
@@ -5845,23 +1129,14 @@ Array of group samples
 function qchisq(p, df): number;
 ```
 
-Defined in: [src/stats/distribution.js:238](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/distribution.js#L238)
-
 Chi-square quantile (convenience wrapper kept for backwards compatibility)
 
 #### Parameters
 
-##### p
-
-`number`
-
-Probability
-
-##### df
-
-`number`
-
-Degrees of freedom
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `p` | `number` | Probability |
+| `df` | `number` | Degrees of freedom |
 
 #### Returns
 
@@ -5877,23 +1152,14 @@ Quantile
 function compareModels(models, options?): Object;
 ```
 
-Defined in: [src/stats/model\_comparison.js:16](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/model_comparison.js#L16)
-
 Compare multiple models with information criteria
 
 #### Parameters
 
-##### models
-
-`Object`[]
-
-Array of fitted GLM models with optional names
-
-##### options?
-
-`Object` = `{}`
-
-Comparison options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `models` | `Object`[] | Array of fitted GLM models with optional names |
+| `options` | `Object` | Comparison options |
 
 #### Returns
 
@@ -5912,25 +1178,15 @@ function likelihoodRatioTest(
    _options?): Object;
 ```
 
-Defined in: [src/stats/model\_comparison.js:117](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/model_comparison.js#L117)
-
 Perform likelihood ratio test for nested models
 
 #### Parameters
 
-##### model1
-
-`Object`
-
-Smaller (nested) model
-
-##### model2
-
-`Object`
-
-Larger model
-
-##### \_options?
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model1` | `Object` | Smaller (nested) model |
+| `model2` | `Object` | Larger model |
+| `_options` | \{ \} | - |
 
 #### Returns
 
@@ -5946,19 +1202,14 @@ Test results
 function pairwiseLRT(models, _options?): Object;
 ```
 
-Defined in: [src/stats/model\_comparison.js:179](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/model_comparison.js#L179)
-
 Compare multiple models and perform pairwise LRT
 
 #### Parameters
 
-##### models
-
-`Object`[]
-
-Array of fitted models (should be nested)
-
-##### \_options?
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `models` | `Object`[] | Array of fitted models (should be nested) |
+| `_options` | \{ \} | - |
 
 #### Returns
 
@@ -5974,23 +1225,14 @@ Matrix of pairwise comparisons
 function modelSelectionPlot(models, options?): Object;
 ```
 
-Defined in: [src/stats/model\_comparison.js:247](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/model_comparison.js#L247)
-
 Generate model selection plot specification
 
 #### Parameters
 
-##### models
-
-`Object`[]
-
-Array of fitted models
-
-##### options?
-
-`Object` = `{}`
-
-Plot options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `models` | `Object`[] | Array of fitted models |
+| `options` | `Object` | Plot options |
 
 #### Returns
 
@@ -6006,23 +1248,14 @@ Observable Plot specification
 function aicWeightPlot(models, options?): Object;
 ```
 
-Defined in: [src/stats/model\_comparison.js:332](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/model_comparison.js#L332)
-
 Generate AIC weight visualization
 
 #### Parameters
 
-##### models
-
-`Object`[]
-
-Array of fitted models
-
-##### options?
-
-`Object` = `{}`
-
-Plot options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `models` | `Object`[] | Array of fitted models |
+| `options` | `Object` | Plot options |
 
 #### Returns
 
@@ -6038,23 +1271,14 @@ Observable Plot specification
 function coefficientComparisonPlot(models, options?): Object;
 ```
 
-Defined in: [src/stats/model\_comparison.js:369](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/model_comparison.js#L369)
-
 Generate coefficient comparison plot across models
 
 #### Parameters
 
-##### models
-
-`Object`[]
-
-Array of fitted models
-
-##### options?
-
-`Object` = `{}`
-
-Plot options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `models` | `Object`[] | Array of fitted models |
+| `options` | `Object` | Plot options |
 
 #### Returns
 
@@ -6074,35 +1298,16 @@ function crossValidate(
    options?): Object;
 ```
 
-Defined in: [src/stats/model\_comparison.js:440](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/model_comparison.js#L440)
-
 K-fold cross-validation for model selection
 
 #### Parameters
 
-##### modelFactory
-
-`Function`
-
-Function that creates and returns a model
-
-##### X
-
-`any`[]
-
-Predictor matrix
-
-##### y
-
-`any`[]
-
-Response variable
-
-##### options?
-
-`Object` = `{}`
-
-CV options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `modelFactory` | `Function` | Function that creates and returns a model |
+| `X` | `any`[] | Predictor matrix |
+| `y` | `any`[] | Response variable |
+| `options` | `Object` | CV options |
 
 #### Returns
 
@@ -6122,35 +1327,16 @@ function crossValidateModels(
    options?): Object;
 ```
 
-Defined in: [src/stats/model\_comparison.js:506](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/model_comparison.js#L506)
-
 Compare models using cross-validation
 
 #### Parameters
 
-##### modelFactories
-
-`Function`[]
-
-Array of model factory functions
-
-##### X
-
-`any`[]
-
-Predictor matrix
-
-##### y
-
-`any`[]
-
-Response variable
-
-##### options?
-
-`Object` = `{}`
-
-CV options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `modelFactories` | `Function`[] | Array of model factory functions |
+| `X` | `any`[] | Predictor matrix |
+| `y` | `any`[] | Response variable |
+| `options` | `Object` | CV options |
 
 #### Returns
 
@@ -6169,30 +1355,16 @@ function cohensD(
    options?): number;
 ```
 
-Defined in: [src/stats/tests.js:576](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L576)
-
 Cohen's d effect size for two samples
 Standardized mean difference
 
 #### Parameters
 
-##### sample1
-
-`number`[]
-
-First sample
-
-##### sample2
-
-`number`[]
-
-Second sample
-
-##### options?
-
-`Object` = `{}`
-
-{pooled: use pooled SD (default true)}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `sample1` | `number`[] | First sample |
+| `sample2` | `number`[] | Second sample |
+| `options` | `Object` | {pooled: use pooled SD (default true)} |
 
 #### Returns
 
@@ -6208,18 +1380,14 @@ Cohen's d
 function etaSquared(anovaResult): number;
 ```
 
-Defined in: [src/stats/tests.js:602](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L602)
-
 Eta-squared effect size for ANOVA
 Proportion of total variance explained by group differences
 
 #### Parameters
 
-##### anovaResult
-
-`Object`
-
-Result from oneWayAnova
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `anovaResult` | `Object` | Result from oneWayAnova |
 
 #### Returns
 
@@ -6235,18 +1403,14 @@ Eta-squared
 function omegaSquared(anovaResult): number;
 ```
 
-Defined in: [src/stats/tests.js:620](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L620)
-
 Omega-squared effect size for ANOVA
 Less biased estimate than eta-squared
 
 #### Parameters
 
-##### anovaResult
-
-`Object`
-
-Result from oneWayAnova
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `anovaResult` | `Object` | Result from oneWayAnova |
 
 #### Returns
 
@@ -6262,24 +1426,15 @@ Omega-squared
 function leveneTest(groups, options?): Object;
 ```
 
-Defined in: [src/stats/tests.js:639](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L639)
-
 Levene's test for equality of variances
 Tests homogeneity of variance assumption (homoscedasticity)
 
 #### Parameters
 
-##### groups
-
-`number`[][]
-
-Array of group samples
-
-##### options?
-
-`Object` = `{}`
-
-{center: 'mean'|'median'|'trimmed', trim: trim proportion for trimmed mean (default 0.1)}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `groups` | `number`[][] | Array of group samples |
+| `options` | `Object` | {center: 'mean'|'median'|'trimmed', trim: trim proportion for trimmed mean (default 0.1)} |
 
 #### Returns
 
@@ -6295,23 +1450,14 @@ Array of group samples
 function pearsonCorrelation(x, y): Object;
 ```
 
-Defined in: [src/stats/tests.js:692](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L692)
-
 Pearson correlation coefficient with significance test
 
 #### Parameters
 
-##### x
-
-`number`[]
-
-First variable
-
-##### y
-
-`number`[]
-
-Second variable
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number`[] | First variable |
+| `y` | `number`[] | Second variable |
 
 #### Returns
 
@@ -6327,23 +1473,14 @@ Second variable
 function spearmanCorrelation(x, y): Object;
 ```
 
-Defined in: [src/stats/tests.js:778](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L778)
-
 Spearman rank correlation coefficient with significance test
 
 #### Parameters
 
-##### x
-
-`number`[]
-
-First variable
-
-##### y
-
-`number`[]
-
-Second variable
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number`[] | First variable |
+| `y` | `number`[] | Second variable |
 
 #### Returns
 
@@ -6359,23 +1496,14 @@ Second variable
 function fisherExactTest(table, options?): Object;
 ```
 
-Defined in: [src/stats/tests.js:838](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L838)
-
 Fisher's exact test for 2x2 contingency tables
 
 #### Parameters
 
-##### table
-
-`number`[][]
-
-2x2 contingency table [[a,b],[c,d]]
-
-##### options?
-
-`Object` = `{}`
-
-{alternative: 'two-sided'|'less'|'greater'}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `table` | `number`[][] | 2x2 contingency table [[a,b],[c,d]] |
+| `options` | `Object` | {alternative: 'two-sided'|'less'|'greater'} |
 
 #### Returns
 
@@ -6391,23 +1519,14 @@ Fisher's exact test for 2x2 contingency tables
 function bonferroni(pValues, alpha?): Object;
 ```
 
-Defined in: [src/stats/tests.js:956](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L956)
-
 Bonferroni correction for multiple testing
 
 #### Parameters
 
-##### pValues
-
-`number`[]
-
-Array of p-values
-
-##### alpha?
-
-`number` = `0.05`
-
-Family-wise error rate (default 0.05)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `pValues` | `number`[] | `undefined` | Array of p-values |
+| `alpha` | `number` | `0.05` | Family-wise error rate (default 0.05) |
 
 #### Returns
 
@@ -6423,24 +1542,15 @@ Family-wise error rate (default 0.05)
 function holmBonferroni(pValues, alpha?): Object;
 ```
 
-Defined in: [src/stats/tests.js:976](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L976)
-
 Holm-Bonferroni correction for multiple testing
 Sequentially rejective Bonferroni procedure (more powerful)
 
 #### Parameters
 
-##### pValues
-
-`number`[]
-
-Array of p-values
-
-##### alpha?
-
-`number` = `0.05`
-
-Family-wise error rate (default 0.05)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `pValues` | `number`[] | `undefined` | Array of p-values |
+| `alpha` | `number` | `0.05` | Family-wise error rate (default 0.05) |
 
 #### Returns
 
@@ -6456,24 +1566,15 @@ Family-wise error rate (default 0.05)
 function fdr(pValues, alpha?): Object;
 ```
 
-Defined in: [src/stats/tests.js:1025](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/stats/tests.js#L1025)
-
 Benjamini-Hochberg FDR correction
 Controls false discovery rate
 
 #### Parameters
 
-##### pValues
-
-`number`[]
-
-Array of p-values
-
-##### alpha?
-
-`number` = `0.05`
-
-False discovery rate (default 0.05)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `pValues` | `number`[] | `undefined` | Array of p-values |
+| `alpha` | `number` | `0.05` | False discovery rate (default 0.05) |
 
 #### Returns
 

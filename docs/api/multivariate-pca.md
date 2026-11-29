@@ -15,23 +15,14 @@ permalink: /api/multivariate/pca
 function fit(X, options?): Object;
 ```
 
-Defined in: [src/mva/pca.js:62](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/pca.js#L62)
-
 Fit PCA model
 
 #### Parameters
 
-##### X
-
-`number`[][] \| [`Matrix`](/api/core/linalg#matrix)
-
-Data matrix (n x p)
-
-##### options?
-
-`Object` = `{}`
-
-{scale: boolean, center: boolean}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `number`[][] \| [`Matrix`](/api/core/linalg#matrix) | Data matrix (n x p) |
+| `options` | `Object` | {scale: boolean, center: boolean} |
 
 #### Returns
 
@@ -47,23 +38,14 @@ PCA model
 function transform(model, X): Object[];
 ```
 
-Defined in: [src/mva/pca.js:255](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/pca.js#L255)
-
 Transform new data using fitted PCA model
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted PCA model
-
-##### X
-
-`number`[][]
-
-New data
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted PCA model |
+| `X` | `number`[][] | New data |
 
 #### Returns
 
@@ -79,17 +61,13 @@ Transformed scores
 function cumulativeVariance(model): number[];
 ```
 
-Defined in: [src/mva/pca.js:316](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/pca.js#L316)
-
 Get cumulative variance explained
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted PCA model
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted PCA model |
 
 #### Returns
 

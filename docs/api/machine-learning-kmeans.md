@@ -15,23 +15,14 @@ permalink: /api/machine-learning/kmeans
 function fit(X, options?): Object;
 ```
 
-Defined in: [src/ml/kmeans.js:166](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/kmeans.js#L166)
-
 Fit k-means clustering model
 
 #### Parameters
 
-##### X
-
-`any`
-
-Data matrix (n samples × d features)
-
-##### options?
-
-`Object` = `{}`
-
-{k: number of clusters, maxIter: max iterations, tol: tolerance}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `any` | Data matrix (n samples × d features) |
+| `options` | `Object` | {k: number of clusters, maxIter: max iterations, tol: tolerance} |
 
 #### Returns
 
@@ -47,23 +38,14 @@ Data matrix (n samples × d features)
 function predict(model, X): number[];
 ```
 
-Defined in: [src/ml/kmeans.js:268](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/kmeans.js#L268)
-
 Predict cluster labels for new data
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted model from fit()
-
-##### X
-
-`number`[][]
-
-New data points
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted model from fit() |
+| `X` | `number`[][] | New data points |
 
 #### Returns
 
@@ -79,23 +61,14 @@ Cluster labels
 function silhouetteScore(X, labels): number;
 ```
 
-Defined in: [src/ml/kmeans.js:280](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/kmeans.js#L280)
-
 Compute silhouette score for clustering quality
 
 #### Parameters
 
-##### X
-
-`number`[][]
-
-Data points
-
-##### labels
-
-`number`[]
-
-Cluster assignments
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `number`[][] | Data points |
+| `labels` | `number`[] | Cluster assignments |
 
 #### Returns
 

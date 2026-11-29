@@ -15,8 +15,6 @@ permalink: /api/machine-learning/tuning
 const distributions: object;
 ```
 
-Defined in: [src/ml/tuning.js:308](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/tuning.js#L308)
-
 Create parameter distribution objects
 
 #### Type Declaration
@@ -31,13 +29,10 @@ Uniform distribution
 
 ###### Parameters
 
-###### low
-
-`number`
-
-###### high
-
-`number`
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `low` | `number` | - |
+| `high` | `number` | - |
 
 ###### Returns
 
@@ -53,13 +48,10 @@ Log-uniform distribution (for learning rates, etc.)
 
 ###### Parameters
 
-###### low
-
-`number`
-
-###### high
-
-`number`
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `low` | `number` | - |
+| `high` | `number` | - |
 
 ###### Returns
 
@@ -75,13 +67,10 @@ Random integer
 
 ###### Parameters
 
-###### low
-
-`number`
-
-###### high
-
-`number`
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `low` | `number` | - |
+| `high` | `number` | - |
 
 ###### Returns
 
@@ -97,9 +86,9 @@ Choice from options
 
 ###### Parameters
 
-###### options
-
-`any`[]
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options` | `any`[] | - |
 
 ###### Returns
 
@@ -119,47 +108,18 @@ function GridSearchCV(
    options?): Object;
 ```
 
-Defined in: [src/ml/tuning.js:20](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/tuning.js#L20)
-
 Grid Search Cross-Validation
 
 #### Parameters
 
-##### fitFn
-
-`Function`
-
-Function (X, y, params) => model
-
-##### scoreFn
-
-`Function`
-
-Function (model, X, y) => score
-
-##### X
-
-`any`[]
-
-Feature matrix
-
-##### y
-
-`any`[]
-
-Target values
-
-##### paramGrid
-
-`Object`
-
-Parameter grid {param1: [values], param2: [values]}
-
-##### options?
-
-`Object` = `{}`
-
-{k, shuffle, metric}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `fitFn` | `Function` | Function (X, y, params) => model |
+| `scoreFn` | `Function` | Function (model, X, y) => score |
+| `X` | `any`[] | Feature matrix |
+| `y` | `any`[] | Target values |
+| `paramGrid` | `Object` | Parameter grid {param1: [values], param2: [values]} |
+| `options` | `Object` | {k, shuffle, seed, folds, verbose} |
 
 #### Returns
 
@@ -181,47 +141,18 @@ function RandomSearchCV(
    options?): Object;
 ```
 
-Defined in: [src/ml/tuning.js:123](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/tuning.js#L123)
-
 Random Search Cross-Validation
 
 #### Parameters
 
-##### fitFn
-
-`Function`
-
-Function (X, y, params) => model
-
-##### scoreFn
-
-`Function`
-
-Function (model, X, y) => score
-
-##### X
-
-`any`[]
-
-Feature matrix
-
-##### y
-
-`any`[]
-
-Target values
-
-##### paramDistributions
-
-`Object`
-
-Parameter distributions
-
-##### options?
-
-`Object` = `{}`
-
-{nIter, k, shuffle, seed}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `fitFn` | `Function` | Function (X, y, params) => model |
+| `scoreFn` | `Function` | Function (model, X, y) => score |
+| `X` | `any`[] | Feature matrix |
+| `y` | `any`[] | Target values |
+| `paramDistributions` | `Object` | Parameter distributions |
+| `options` | `Object` | {nIter, k, shuffle, seed, folds, verbose} |
 
 #### Returns
 

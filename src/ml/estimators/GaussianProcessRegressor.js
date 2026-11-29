@@ -1,17 +1,5 @@
 /**
- * Gaussian Process Regressor
- * 
- * A scikit-learn style Gaussian Process implementation.
- * Supports:
- * - Fitting to training data
- * - Prediction with uncertainty quantification
- * - Sampling from posterior distribution
- * 
- * @example
- * const gp = new GaussianProcessRegressor({ kernel: 'rbf', lengthScale: 1.0 });
- * gp.fit(X_train, y_train);
- * const { mean, std } = gp.predict(X_test, { returnStd: true });
- * const samples = gp.sample(X_test, 5);
+ * Gaussian process regressor (scikit-learn style).
  */
 
 import { Regressor } from '../../core/estimators/estimator.js';
@@ -243,23 +231,35 @@ function _patternSearch(hypers, evalNeg) {
   return { vals: hypers.map((h) => h.get()), f };
 }
 
+/**
+ * Gaussian process regression: posterior mean, standard deviation, covariance
+ * and samples, with optional hyperparameter fitting by maximum marginal
+ * likelihood.
+ *
+ * @example
+ * const gp = new GaussianProcessRegressor({ kernel: 'rbf', lengthScale: 1, optimize: true });
+ * gp.fit(XTrain, yTrain);
+ * const { mean, std } = gp.predict(XTest, { returnStd: true });
+ * const draws = gp.sample(XTest, 5, 42);
+ */
 export class GaussianProcessRegressor extends Regressor {
   /**
-   * @param {Object} opts - Options
-   * @param {Kernel|string} opts.kernel - Kernel instance or type ('rbf', 'periodic', 'rational_quadratic')
-   * @param {number} opts.lengthScale - Length scale for kernel (default: 1.0)
-   * @param {number} opts.variance - Signal variance (default: 1.0)
-   * @param {number|Array<number>} opts.alpha - KNOWN observation noise added to
-   *   the diagonal of K (default: 1e-10). A scalar applies the same noise to
-   *   every point (homoscedastic); an array of length n gives a per-observation
-   *   noise variance (heteroscedastic). Never tuned by `optimize` — to LEARN a
-   *   noise level, add a `WhiteKernel` to the kernel instead. Same split as
-   *   scikit-learn. Can also be supplied per-fit via `fit(X, y, { alpha })`.
-   * @param {number|Array<number>} opts.noiseLevel - Alias for alpha
-   * @param {number} opts.period - Period for periodic kernel
-   * @param {boolean} opts.normalizeY - Standardize the target (center + scale to
-   *   unit variance) before fitting; predictions, std, covariance and posterior
-   *   samples are back-transformed. Alias: `normalize_y` (default: false)
+   * @param {Object} [opts] - Options
+   * @param {Kernel|string} [opts.kernel] - Kernel instance, or one of
+   *   'rbf' (default), 'periodic', 'rational_quadratic', 'matern', 'constant'
+   * @param {number} [opts.lengthScale] - Length scale of a kernel built from a string (default 1)
+   * @param {number} [opts.variance] - Signal variance of a kernel built from a string (default 1)
+   * @param {number} [opts.period] - Period, 'periodic' kernel (default 1)
+   * @param {number} [opts.nu] - Smoothness, 'matern' kernel (default 1.5)
+   * @param {number|Array<number>} [opts.alpha] - Known noise variance added
+   *   to the diagonal of K (default 1e-10): a scalar, or one value per observation. Never
+   *   optimized; to estimate the noise, add a `WhiteKernel`. Alias: `noiseLevel`.
+   * @param {boolean} [opts.normalizeY] - Standardize y before fitting;
+   *   outputs are back-transformed (default false). Alias: `normalize_y`.
+   * @param {boolean} [opts.optimize] - Fit kernel hyperparameters by
+   *   maximizing the log marginal likelihood (default false).
+   * @param {number} [opts.nRestarts] - Random restarts of the optimizer (default 0)
+   * @param {number} [opts.randomState] - Seed for the restarts (default 42)
    */
   constructor(opts = {}) {
     super(opts);
@@ -343,14 +343,8 @@ export class GaussianProcessRegressor extends Regressor {
    *   features), or a declarative spec `{ X, columns, y, data, omit_missing, alpha }`
    * @param {Array<number>} [y] - Training targets (n)
    * @param {Object} [opts] - Options
-   * @param {number|Array<number>} [opts.alpha] - Known observation noise,
-   *   overriding the constructor's. A scalar is added uniformly to the diagonal
-   *   of K; an array of length n gives each observation its own noise variance
-   *   (heteroscedastic regression), matching sklearn's array-valued `alpha`.
-   *   Use it for measurements of unequal reliability — a poll's sampling
-   *   variance, a sensor's per-reading error — instead of pretending they all
-   *   carry the same noise. It is never tuned by `optimize`; for a noise level
-   *   to be *learned*, put a `WhiteKernel` in the kernel instead.
+   * @param {number|Array<number>} [opts.alpha] - Known noise variance,
+   *   overriding the constructor's: a scalar, or one value per observation.
    * @returns {this} The fitted estimator (for chaining)
    */
   fit(X, y = null, opts = {}) {
@@ -827,21 +821,9 @@ export class GaussianProcessRegressor extends Regressor {
   }
 
   /**
-   * The predictive mean and standard deviation at ONE input, with their
-   * gradients with respect to that input.
-   *
-   * What a gradient-based search over the input space needs, where `predict`
-   * gives the value only. Maximizing a lower confidence bound over an ionome,
-   * say, is a smooth problem in a dozen dimensions; a quasi-Newton method
-   * with this gradient converges in tens of evaluations where a
-   * derivative-free simplex needs thousands and grows unreliable past ten
-   * dimensions.
-   *
-   * The mean is k(x, X)·α and the variance k(x, x) − ‖L⁻¹k(x, X)‖²; both are
-   * written in @tangent.to/grad ops with x as the variable and everything the
-   * fit produced as constants, compiled once per fit and replayed per call.
-   * Stationary kernels only (RBF, Matérn, White, Constant and sums), so that
-   * k(x, x) is a constant. `normalizeY` is undone as in `predict`.
+   * Predictive mean and standard deviation at one input, with their gradients
+   * with respect to that input (for gradient-based search over inputs).
+   * Stationary kernels only: RBF, Matern, WhiteKernel, ConstantKernel and sums.
    *
    * @param {number[]} x - one input, length d
    * @returns {{mean: number, std: number, meanGradient: number[], stdGradient: number[]}}
@@ -1034,6 +1016,7 @@ export class GaussianProcessRegressor extends Regressor {
     return x;
   }
 
+  /** Serialize the kernel, settings and fitted state. @returns {Object} */
   toJSON() {
     return {
       type: 'GaussianProcessRegressor',
@@ -1055,6 +1038,11 @@ export class GaussianProcessRegressor extends Regressor {
     };
   }
 
+  /**
+   * Rebuild a regressor from `toJSON()` output.
+   * @param {Object} json
+   * @returns {GaussianProcessRegressor}
+   */
   static fromJSON(json) {
     let kernel;
     switch (json.kernel.type) {

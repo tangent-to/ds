@@ -11,8 +11,6 @@ permalink: /api/multivariate/composition
 
 ### CompositionalImputer
 
-Defined in: [src/mva/composition.js:571](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L571)
-
 Fit/transform wrapper around [imputeMissing](#imputemissing) for leakage-free
 cross-validation. `fit()` learns the CLR mean of a training composition
 (zeros and missing cells treated alike as left-censored); `transform()`
@@ -38,69 +36,13 @@ const testZ  = imp.transform(testComp);  // completed with train-only stats
 new CompositionalImputer(opts?): CompositionalImputer;
 ```
 
-Defined in: [src/mva/composition.js:577](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L577)
-
 ###### Parameters
 
-###### opts?
-
-###### maxIter?
-
-`number` = `100`
-
-EM iterations for the training fit.
-
-###### tol?
-
-`number` = `1e-9`
-
-Convergence tolerance for the training fit.
-
-###### Returns
-
-[`CompositionalImputer`](#compositionalimputer)
-
-#### Properties
-
-##### maxIter
-
-```ts
-maxIter: number;
-```
-
-Defined in: [src/mva/composition.js:578](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L578)
-
-##### tol
-
-```ts
-tol: number;
-```
-
-Defined in: [src/mva/composition.js:579](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L579)
-
-##### fitted
-
-```ts
-fitted: boolean;
-```
-
-Defined in: [src/mva/composition.js:580](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L580)
-
-##### meanClr
-
-```ts
-meanClr: any[] | undefined;
-```
-
-Defined in: [src/mva/composition.js:604](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L604)
-
-##### D
-
-```ts
-D: any;
-```
-
-Defined in: [src/mva/composition.js:605](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L605)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `maxIter?`: `number`; `tol?`: `number`; \} | - |
+| `opts.maxIter?` | `number` | EM iterations for the training fit. |
+| `opts.tol?` | `number` | Convergence tolerance for the training fit. |
 
 #### Methods
 
@@ -110,17 +52,13 @@ Defined in: [src/mva/composition.js:605](https://github.com/tangent-to/ds/blob/0
 fit(mat): CompositionalImputer;
 ```
 
-Defined in: [src/mva/composition.js:593](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L593)
-
 Learn the CLR mean of the (imputed) training composition.
 
 ###### Parameters
 
-###### mat
-
-`number`[][]
-
-Training composition with zeros/missing.
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `number`[][] | Training composition with zeros/missing. |
 
 ###### Returns
 
@@ -134,17 +72,13 @@ this
 transform(mat): number[][];
 ```
 
-Defined in: [src/mva/composition.js:615](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L615)
-
 Complete each row of `mat` toward the learned CLR mean.
 
 ###### Parameters
 
-###### mat
-
-`number`[][]
-
-Composition with zeros/missing.
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `number`[][] | Composition with zeros/missing. |
 
 ###### Returns
 
@@ -158,17 +92,13 @@ Strictly-positive completed composition.
 fitTransform(mat): number[][];
 ```
 
-Defined in: [src/mva/composition.js:647](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L647)
-
 Convenience: fit then transform the same matrix.
 
 ###### Parameters
 
-###### mat
-
-`number`[][]
-
-Composition with zeros/missing values (n samples × D parts)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `number`[][] | Composition with zeros/missing values (n samples × D parts) |
 
 ###### Returns
 
@@ -179,8 +109,6 @@ Strictly-positive completed composition
 ***
 
 ### CompositionalOutlierDetector
-
-Defined in: [src/mva/composition.js:672](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L672)
 
 Detect compositional outliers via the Mahalanobis distance in log-ratio
 space, tested as a chi-squared variable (Filzmoser & Hron; Parent & Dafir,
@@ -229,93 +157,13 @@ Log-ratio coordinates to use.
 new CompositionalOutlierDetector(opts?): CompositionalOutlierDetector;
 ```
 
-Defined in: [src/mva/composition.js:678](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L678)
-
 ###### Parameters
 
-###### opts?
-
-###### transform?
-
-`"clr"` \| `"ilr"` = `"clr"`
-
-Log-ratio coordinates to use.
-
-###### alpha?
-
-`number` = `0.05`
-
-Significance level for the outlier flag.
-
-###### Returns
-
-[`CompositionalOutlierDetector`](#compositionaloutlierdetector)
-
-#### Properties
-
-##### transform
-
-```ts
-transform: "clr" | "ilr";
-```
-
-Defined in: [src/mva/composition.js:679](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L679)
-
-##### alpha
-
-```ts
-alpha: number;
-```
-
-Defined in: [src/mva/composition.js:680](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L680)
-
-##### fitted
-
-```ts
-fitted: boolean;
-```
-
-Defined in: [src/mva/composition.js:681](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L681)
-
-##### nParts
-
-```ts
-nParts: any;
-```
-
-Defined in: [src/mva/composition.js:695](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L695)
-
-##### dim
-
-```ts
-dim: any;
-```
-
-Defined in: [src/mva/composition.js:696](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L696)
-
-##### df
-
-```ts
-df: any;
-```
-
-Defined in: [src/mva/composition.js:697](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L697)
-
-##### center
-
-```ts
-center: any[] | undefined;
-```
-
-Defined in: [src/mva/composition.js:702](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L702)
-
-##### covInverse
-
-```ts
-covInverse: any;
-```
-
-Defined in: [src/mva/composition.js:713](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L713)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `transform?`: `"clr"` \| `"ilr"`; `alpha?`: `number`; \} | - |
+| `opts.transform?` | `"clr"` \| `"ilr"` | Log-ratio coordinates to use. |
+| `opts.alpha?` | `number` | Significance level for the outlier flag. |
 
 #### Methods
 
@@ -325,18 +173,14 @@ Defined in: [src/mva/composition.js:713](https://github.com/tangent-to/ds/blob/0
 fit(mat): CompositionalOutlierDetector;
 ```
 
-Defined in: [src/mva/composition.js:690](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L690)
-
 Estimate the centroid and (pseudo-inverse) covariance in log-ratio space
 from a reference composition - e.g. a healthy / high-yielding subpopulation.
 
 ###### Parameters
 
-###### mat
-
-`number`[][]
-
-Strictly-positive reference composition.
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `number`[][] | Strictly-positive reference composition. |
 
 ###### Returns
 
@@ -350,15 +194,13 @@ this
 distance(mat): number[];
 ```
 
-Defined in: [src/mva/composition.js:719](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L719)
-
 Squared Mahalanobis distance in log-ratio space for each row of `mat`.
 
 ###### Parameters
 
-###### mat
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `mat` | `any` |
 
 ###### Returns
 
@@ -370,15 +212,13 @@ Squared Mahalanobis distance in log-ratio space for each row of `mat`.
 pValue(mat): number[];
 ```
 
-Defined in: [src/mva/composition.js:736](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L736)
-
 Chi-squared p-value (1 − CDF) for each row's Mahalanobis distance.
 
 ###### Parameters
 
-###### mat
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `mat` | `any` |
 
 ###### Returns
 
@@ -390,18 +230,13 @@ Chi-squared p-value (1 − CDF) for each row's Mahalanobis distance.
 test(mat): object;
 ```
 
-Defined in: [src/mva/composition.js:746](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L746)
-
 Test rows for compositional outlyingness against the fitted reference.
 
 ###### Parameters
 
-###### mat
-
-`number`[][]
-
-Composition(s) to test (e.g. all
-  experimental samples, or external standards to project).
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `number`[][] | Composition(s) to test (e.g. all experimental samples, or external standards to project). |
 
 ###### Returns
 
@@ -439,19 +274,15 @@ df: number;
 const centralize: (mat) => any[] | any[][] = center;
 ```
 
-Defined in: [src/mva/composition.js:219](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L219)
-
 Alias for center
 
 Centers compositions by geometric mean
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-Input compositional data
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | Input compositional data |
 
 #### Returns
 
@@ -467,17 +298,13 @@ Centered composition
 function closure(mat): any[] | any[][];
 ```
 
-Defined in: [src/mva/composition.js:89](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L89)
-
 Normalizes rows to sum to 1 (closure operation)
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-Input compositional data
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | Input compositional data |
 
 #### Returns
 
@@ -492,8 +319,6 @@ Closed composition (rows sum to 1)
 ```ts
 function multiplicativeReplacement(mat, delta?): any[] | any[][];
 ```
-
-Defined in: [src/mva/composition.js:137](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L137)
 
 Multiplicative replacement of zeros (Martín-Fernández, Barceló-Vidal &
 Pawlowsky-Glahn, 2003).
@@ -518,20 +343,10 @@ https://doi.org/10.1023/A:1023866030544
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-Compositional data: non-negative, every
-  row with a positive total. Rows need not be closed.
-
-##### delta?
-
-`number` \| `number`[]
-
-Threshold for the zeros, as a
-  proportion of the row total. Pass one number for every part, or an array
-  with one threshold per part (default: 1e-6).
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | `undefined` | Compositional data: non-negative, every row with a positive total. Rows need not be closed. |
+| `delta` | `number` \| `number`[] | `1e-6` | Threshold for the zeros, as a proportion of the row total. Pass one number for every part, or an array with one threshold per part (default: 1e-6). |
 
 #### Returns
 
@@ -554,21 +369,14 @@ If `mat` has a negative value, if a row has a zero total,
 function power(mat, pow): any[] | any[][];
 ```
 
-Defined in: [src/mva/composition.js:187](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L187)
-
 Raises components to a power and renormalizes
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-Input compositional data
-
-##### pow
-
-`any`
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | Input compositional data |
+| `pow` | `any` | - |
 
 #### Returns
 
@@ -584,17 +392,13 @@ Powered and renormalized composition
 function center(mat): any[] | any[][];
 ```
 
-Defined in: [src/mva/composition.js:201](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L201)
-
 Centers compositions by geometric mean
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-Input compositional data
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | Input compositional data |
 
 #### Returns
 
@@ -613,29 +417,15 @@ function clr(
    delta?): any[] | any[][];
 ```
 
-Defined in: [src/mva/composition.js:228](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L228)
-
 Centered log-ratio transformation (CLR)
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-Input compositional data (positive values)
-
-##### handleZeros?
-
-`boolean` = `false`
-
-If true, replace zeros before transform
-
-##### delta?
-
-`number` \| `number`[]
-
-Threshold for zeros, passed to [multiplicativeReplacement](#multiplicativereplacement)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | `undefined` | Input compositional data (positive values) |
+| `handleZeros` | `boolean` | `false` | If true, replace zeros before transform |
+| `delta` | `number` \| `number`[] | `1e-6` | Threshold for zeros, passed to [multiplicativeReplacement](#multiplicativereplacement) |
 
 #### Returns
 
@@ -651,17 +441,13 @@ CLR-transformed data
 function clrInv(mat): any[] | any[][];
 ```
 
-Defined in: [src/mva/composition.js:252](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L252)
-
 Inverse centered log-ratio transformation
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-CLR-transformed data
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | CLR-transformed data |
 
 #### Returns
 
@@ -681,36 +467,17 @@ function alr(
    delta?): any[] | any[][];
 ```
 
-Defined in: [src/mva/composition.js:269](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L269)
-
 Additive log-ratio transformation (ALR)
 Uses the last component as the reference denominator
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-Input compositional data
-
-##### denomIdx?
-
-`number` \| `null`
-
-Index of denominator component (default: last)
-
-##### handleZeros?
-
-`boolean` = `false`
-
-If true, replace zeros before transform
-
-##### delta?
-
-`number` \| `number`[]
-
-Threshold for zeros, passed to [multiplicativeReplacement](#multiplicativereplacement)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | `undefined` | Input compositional data |
+| `denomIdx` | `number` \| `null` | `null` | Index of denominator component (default: last) |
+| `handleZeros` | `boolean` | `false` | If true, replace zeros before transform |
+| `delta` | `number` \| `number`[] | `1e-6` | Threshold for zeros, passed to [multiplicativeReplacement](#multiplicativereplacement) |
 
 #### Returns
 
@@ -726,23 +493,14 @@ ALR-transformed data (dimension reduced by 1)
 function alrInv(mat, denomIdx?): any[] | any[][];
 ```
 
-Defined in: [src/mva/composition.js:306](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L306)
-
 Inverse additive log-ratio transformation
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-ALR-transformed data
-
-##### denomIdx?
-
-`number` \| `null`
-
-Index where denominator was (default: last)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | `undefined` | ALR-transformed data |
+| `denomIdx` | `number` \| `null` | `null` | Index where denominator was (default: last) |
 
 #### Returns
 
@@ -758,17 +516,13 @@ Composition (rows sum to 1)
 function sbpBasis(partition): any[][];
 ```
 
-Defined in: [src/mva/composition.js:335](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L335)
-
 Constructs orthonormal basis from sequential binary partition
 
 #### Parameters
 
-##### partition
-
-`any`[][]
-
-Sequential binary partition matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `partition` | `any`[][] | Sequential binary partition matrix |
 
 #### Returns
 
@@ -788,35 +542,16 @@ function ilr(
    delta?): any[] | any[][];
 ```
 
-Defined in: [src/mva/composition.js:369](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L369)
-
 Isometric log-ratio transformation (ILR)
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-Input compositional data
-
-##### basis?
-
-`any`[][] \| `null`
-
-Orthonormal basis (default: Gram-Schmidt basis)
-
-##### handleZeros?
-
-`boolean` = `false`
-
-If true, replace zeros before transform
-
-##### delta?
-
-`number` \| `number`[]
-
-Threshold for zeros, passed to [multiplicativeReplacement](#multiplicativereplacement)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | `undefined` | Input compositional data |
+| `basis` | `any`[][] \| `null` | `null` | Orthonormal basis (default: Gram-Schmidt basis) |
+| `handleZeros` | `boolean` | `false` | If true, replace zeros before transform |
+| `delta` | `number` \| `number`[] | `1e-6` | Threshold for zeros, passed to [multiplicativeReplacement](#multiplicativereplacement) |
 
 #### Returns
 
@@ -832,23 +567,14 @@ ILR-transformed data
 function ilrInv(mat, basis?): any[] | any[][];
 ```
 
-Defined in: [src/mva/composition.js:407](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L407)
-
 Inverse isometric log-ratio transformation
 
 #### Parameters
 
-##### mat
-
-`any`[] \| `any`[][]
-
-ILR-transformed data
-
-##### basis?
-
-`any`[][] \| `null`
-
-Orthonormal basis used in forward transform
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `mat` | `any`[] \| `any`[][] | `undefined` | ILR-transformed data |
+| `basis` | `any`[][] \| `null` | `null` | Orthonormal basis used in forward transform |
 
 #### Returns
 
@@ -864,23 +590,14 @@ Composition (rows sum to 1)
 function inner(x, y): number | any[];
 ```
 
-Defined in: [src/mva/composition.js:439](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L439)
-
 Computes inner product in the Aitchison simplex
 
 #### Parameters
 
-##### x
-
-`any`[] \| `any`[][]
-
-First composition
-
-##### y
-
-`any`[] \| `any`[][]
-
-Second composition
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `any`[] \| `any`[][] | First composition |
+| `y` | `any`[] \| `any`[][] | Second composition |
 
 #### Returns
 
@@ -896,8 +613,6 @@ Inner product(s)
 function imputeMissing(mat, opts?): number[][];
 ```
 
-Defined in: [src/mva/composition.js:486](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L486)
-
 Impute missing values in compositional data, respecting the simplex.
 
 Missing cells (`null`, `undefined` or `NaN`) are filled by an EM-style
@@ -912,25 +627,12 @@ additionally handle essential zeros.
 
 #### Parameters
 
-##### mat
-
-`number`[][]
-
-Composition with missing entries.
-
-##### opts?
-
-###### maxIter?
-
-`number` = `100`
-
-Maximum EM iterations.
-
-###### tol?
-
-`number` = `1e-9`
-
-Convergence tolerance on the CLR mean.
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `number`[][] | Composition with missing entries. |
+| `opts?` | \{ `maxIter?`: `number`; `tol?`: `number`; \} | - |
+| `opts.maxIter?` | `number` | Maximum EM iterations. |
+| `opts.tol?` | `number` | Convergence tolerance on the CLR mean. |
 
 #### Returns
 
@@ -946,8 +648,6 @@ Completed, strictly-positive composition.
 function compositionalOutliers(mat, opts?): object;
 ```
 
-Defined in: [src/mva/composition.js:773](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/composition.js#L773)
-
 Detect compositional outliers via the Mahalanobis distance in log-ratio
 space, tested as a chi-squared variable (Filzmoser & Hron; Parent & Dafir,
 1992). Convenience wrapper around [CompositionalOutlierDetector](#compositionaloutlierdetector) that
@@ -959,28 +659,13 @@ projection needed.
 
 #### Parameters
 
-##### mat
-
-`number`[][]
-
-Strictly-positive composition.
-
-##### opts?
-
-###### reference?
-
-`boolean`[] = `null`
-
-Mask selecting the rows that define
-  the centroid/covariance (default: all rows).
-
-###### alpha?
-
-`number` = `0.05`
-
-###### transform?
-
-`"clr"` \| `"ilr"` = `"clr"`
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `mat` | `number`[][] | Strictly-positive composition. |
+| `opts?` | \{ `reference?`: `boolean`[]; `alpha?`: `number`; `transform?`: `"clr"` \| `"ilr"`; \} | - |
+| `opts.reference?` | `boolean`[] | Mask selecting the rows that define the centroid/covariance (default: all rows). |
+| `opts.alpha?` | `number` | - |
+| `opts.transform?` | `"clr"` \| `"ilr"` | - |
 
 #### Returns
 

@@ -8,17 +8,41 @@
     "src/plot/index.js"
   ],
   "tsconfig": "tsconfig.typedoc.json",
-  "plugin": ["typedoc-plugin-markdown"],
+  "plugin": [
+    "typedoc-plugin-markdown",
+    "./scripts/typedoc-plugin-ds.mjs"
+  ],
   "out": "docs/api-generated",
   "readme": "none",
   "githubPages": false,
   "hideGenerator": true,
   "excludeInternal": true,
-  "sort": ["source-order"],
+  "sort": [
+    "source-order"
+  ],
   "outputFileStrategy": "modules",
   "entryFileName": "index",
   "mergeReadme": true,
   "hidePageHeader": true,
   "hideBreadcrumbs": true,
-  "useCodeBlocks": true
+  "useCodeBlocks": true,
+  "disableSources": true,
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "excludeExternals": true,
+  "excludeNotDocumented": true,
+  "excludeNotDocumentedKinds": [
+    "Property",
+    "Accessor"
+  ],
+  "parametersFormat": "table",
+  "classPropertiesFormat": "table",
+  "interfacePropertiesFormat": "table",
+  "typeAliasPropertiesFormat": "table",
+  "tableColumnSettings": {
+    "hideSources": true,
+    "hideInherited": true,
+    "hideOverrides": true,
+    "hideModifiers": true
+  }
 }

@@ -18,57 +18,20 @@ function fit(
    options?): Object;
 ```
 
-Defined in: [src/mva/lda.js:34](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/lda.js#L34)
-
 Fit LDA model
 
 #### Parameters
 
-##### X
-
-`Object` \| `number`[][]
-
-Design matrix (n × p), or a declarative config object with X/y/data
-
-##### y
-
-(`string` \| `number`)[]
-
-Class label vector
-
-##### options?
-
-Fitting options
-
-###### scale?
-
-`boolean`
-
-Scale features to unit variance (default false)
-
-###### scaling?
-
-`number`
-
-Ordination scaling, 1 or 2 (default 2)
-
-###### omit_missing?
-
-`boolean`
-
-Omit rows with missing values (alias of naOmit)
-
-###### naOmit?
-
-`boolean`
-
-Omit rows with missing values (default true)
-
-###### encoders?
-
-`Object`
-
-Label encoders for declarative input
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | Design matrix (n × p), or a declarative config object with X/y/data |
+| `y` | (`string` \| `number`)[] | Class label vector |
+| `options` | \{ `scale?`: `boolean`; `scaling?`: `number`; `omit_missing?`: `boolean`; `naOmit?`: `boolean`; `encoders?`: `Object`; \} | Fitting options |
+| `options.scale?` | `boolean` | Scale features to unit variance (default false) |
+| `options.scaling?` | `number` | Ordination scaling, 1 or 2 (default 2) |
+| `options.omit_missing?` | `boolean` | Omit rows with missing values (alias of naOmit) |
+| `options.naOmit?` | `boolean` | Omit rows with missing values (default true) |
+| `options.encoders?` | `Object` | Label encoders for declarative input |
 
 #### Returns
 
@@ -84,23 +47,14 @@ Fitted LDA model
 function transform(model, X): Object[];
 ```
 
-Defined in: [src/mva/lda.js:390](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/lda.js#L390)
-
 Project new data onto the fitted discriminant axes
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted LDA model
-
-##### X
-
-`number`[][]
-
-New data matrix (n × p)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted LDA model |
+| `X` | `number`[][] | New data matrix (n × p) |
 
 #### Returns
 
@@ -116,23 +70,14 @@ Discriminant score objects, one per row
 function predict(model, X): (string | number)[];
 ```
 
-Defined in: [src/mva/lda.js:439](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/lda.js#L439)
-
 Predict class labels for new data using nearest class-mean in discriminant space
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted LDA model
-
-##### X
-
-`Object` \| `number`[][]
-
-New data matrix (n × p), or a declarative config object with data/X
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted LDA model |
+| `X` | `Object` \| `number`[][] | New data matrix (n × p), or a declarative config object with data/X |
 
 #### Returns
 

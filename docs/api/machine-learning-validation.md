@@ -18,46 +18,19 @@ function trainTestSplit(
    options?): Object;
 ```
 
-Defined in: [src/ml/validation.js:245](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/validation.js#L245)
-
 Split data into train and test sets
 Supports both raw matrices and declarative table descriptors
 
 #### Parameters
 
-##### X
-
-`Object` \| `number`[][]
-
-Design matrix (n × p) or a table descriptor ({ data, X, y, ... })
-
-##### y?
-
-`Object` \| `number`[] \| `string`[] \| `null`
-
-Response vector, or options object when X is a table descriptor
-
-##### options?
-
-Split options
-
-###### ratio?
-
-`number`
-
-Fraction of samples assigned to the train set (default 0.8)
-
-###### shuffle?
-
-`boolean`
-
-Whether to shuffle indices before splitting (default true)
-
-###### seed?
-
-`number`
-
-Optional random seed for reproducible shuffling
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | `undefined` | Design matrix (n × p) or a table descriptor ({ data, X, y, ... }) |
+| `y` | `Object` \| `number`[] \| `string`[] \| `null` | `null` | Response vector, or options object when X is a table descriptor |
+| `options` | \{ `ratio?`: `number`; `shuffle?`: `boolean`; `seed?`: `number`; \} | `{}` | Split options |
+| `options.ratio?` | `number` | `undefined` | Fraction of samples assigned to the train set (default 0.8) |
+| `options.shuffle?` | `boolean` | `undefined` | Whether to shuffle indices before splitting (default true) |
+| `options.seed?` | `number` | `undefined` | Optional random seed for reproducible shuffling |
 
 #### Returns
 
@@ -77,35 +50,16 @@ function kFold(
    shuffle?): Object[];
 ```
 
-Defined in: [src/ml/validation.js:423](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/validation.js#L423)
-
 K-Fold cross-validation generator
 
 #### Parameters
 
-##### X
-
-`any`[]
-
-Feature matrix
-
-##### y
-
-`any`[]
-
-Target values
-
-##### k?
-
-`number` = `5`
-
-Number of folds
-
-##### shuffle?
-
-`boolean` = `false`
-
-Whether to shuffle data
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X` | `any`[] | `undefined` | Feature matrix |
+| `y` | `any`[] | `undefined` | Target values |
+| `k` | `number` | `5` | Number of folds |
+| `shuffle` | `boolean` | `false` | Whether to shuffle data |
 
 #### Returns
 
@@ -124,29 +78,15 @@ function stratifiedKFold(
    k?): Object[];
 ```
 
-Defined in: [src/ml/validation.js:448](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/validation.js#L448)
-
 Stratified K-Fold for classification with balanced class distribution
 
 #### Parameters
 
-##### X
-
-`any`[]
-
-Feature matrix
-
-##### y
-
-`any`[]
-
-Target labels
-
-##### k?
-
-`number` = `5`
-
-Number of folds
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X` | `any`[] | `undefined` | Feature matrix |
+| `y` | `any`[] | `undefined` | Target labels |
+| `k` | `number` | `5` | Number of folds |
 
 #### Returns
 
@@ -166,35 +106,16 @@ function groupKFold(
    k?): Object[];
 ```
 
-Defined in: [src/ml/validation.js:475](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/validation.js#L475)
-
 Group K-Fold keeping group membership intact
 
 #### Parameters
 
-##### X
-
-`any`[]
-
-Feature matrix
-
-##### y
-
-`any`[]
-
-Target values
-
-##### groups
-
-`any`[]
-
-Group labels
-
-##### k?
-
-`number` = `5`
-
-Number of folds
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X` | `any`[] | `undefined` | Feature matrix |
+| `y` | `any`[] | `undefined` | Target values |
+| `groups` | `any`[] | `undefined` | Group labels |
+| `k` | `number` | `5` | Number of folds |
 
 #### Returns
 
@@ -210,21 +131,14 @@ Array of fold objects
 function leaveOneOut(X, _y): Object[];
 ```
 
-Defined in: [src/ml/validation.js:508](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/validation.js#L508)
-
 Leave-One-Out cross-validation
 
 #### Parameters
 
-##### X
-
-`any`[]
-
-Feature matrix
-
-##### \_y
-
-`any`
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `any`[] | Feature matrix |
+| `_y` | `any` | - |
 
 #### Returns
 
@@ -243,29 +157,15 @@ function shuffleSplit(
    options?): Object[];
 ```
 
-Defined in: [src/ml/validation.js:529](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/validation.js#L529)
-
 Shuffle Split - repeated random train-test splits
 
 #### Parameters
 
-##### X
-
-`any`[]
-
-Feature matrix
-
-##### y
-
-`any`[]
-
-Target values
-
-##### options?
-
-`Object` = `{}`
-
-{nSplits, testRatio, seed}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `any`[] | Feature matrix |
+| `y` | `any`[] | Target values |
+| `options` | `Object` | {nSplits, testRatio, seed} |
 
 #### Returns
 
@@ -286,8 +186,6 @@ function crossValidate(
    folds?): object;
 ```
 
-Defined in: [src/ml/validation.js:573](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/validation.js#L573)
-
 Execute cross-validation with a model.
 
 Array API:
@@ -304,35 +202,13 @@ and per-fold table views for further inspection.
 
 #### Parameters
 
-##### fitFn
-
-`Function`
-
-Fits a model given (XTrain, yTrain) and returns the model
-
-##### scoreFn
-
-`Function`
-
-Scores a model given (model, XTest, yTest) and returns a number
-
-##### X
-
-`Object` \| `number`[][]
-
-Design matrix (n × p) or a table descriptor ({ data, X, y, encoders? })
-
-##### y?
-
-`Object` \| `number`[] \| `string`[] \| `null`
-
-Response vector, or options object when X is a table descriptor
-
-##### folds?
-
-`Object`[] \| `null`
-
-Optional fold definitions (each with trainIndices/testIndices); defaults to k-fold
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `fitFn` | `Function` | `undefined` | Fits a model given (XTrain, yTrain) and returns the model |
+| `scoreFn` | `Function` | `undefined` | Scores a model given (model, XTest, yTest) and returns a number |
+| `X` | `Object` \| `number`[][] | `undefined` | Design matrix (n × p) or a table descriptor ({ data, X, y, encoders? }) |
+| `y` | `Object` \| `number`[] \| `string`[] \| `null` | `null` | Response vector, or options object when X is a table descriptor |
+| `folds` | `Object`[] \| `null` | `null` | Optional fold definitions (each with trainIndices/testIndices); defaults to k-fold |
 
 #### Returns
 

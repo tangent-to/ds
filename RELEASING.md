@@ -35,6 +35,8 @@ failed JSR half can be re-run without a version collision.
   truth) and `deno.json` (synced by `scripts/sync-version.mjs`). There is no
   `jsr.json`; `deno publish` reads `deno.json`.
 - To dry-run JSR locally: `npm run jsr:publish:dry-run`.
+- The docs site is not part of a release: run the `Deploy Site` workflow
+  (`.github/workflows/deploy-site.yml`) by hand.
 - The JSR job disables Deno's 24-hour dependency cooldown (`deno cache
   --minimum-dependency-age=0`) so this package can be released the same day as an
   intra-suite dependency it was published alongside.

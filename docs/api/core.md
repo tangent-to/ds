@@ -25,21 +25,14 @@ permalink: /api/core
 function parseFormula(formula, _data?): Object;
 ```
 
-Defined in: [src/core/formula.js:19](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/formula.js#L19)
-
 Parse an R-style formula string
 
 #### Parameters
 
-##### formula
-
-`string`
-
-Formula string like 'y ~ x1 + x2'
-
-##### \_data?
-
-`null` = `null`
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `formula` | `string` | `undefined` | Formula string like 'y ~ x1 + x2' |
+| `_data` | `null` | `null` | - |
 
 #### Returns
 
@@ -58,29 +51,15 @@ function applyFormula(
    options?): Object;
 ```
 
-Defined in: [src/core/formula.js:415](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/formula.js#L415)
-
 Apply formula to data to extract design matrix and response
 
 #### Parameters
 
-##### formula
-
-`string`
-
-Formula string
-
-##### data
-
-`Object`[]
-
-Data array
-
-##### options?
-
-`Object` = `{}`
-
-Additional options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `formula` | `string` | Formula string |
+| `data` | `Object`[] | Data array |
+| `options` | `Object` | Additional options |
 
 #### Returns
 

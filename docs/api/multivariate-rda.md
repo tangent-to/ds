@@ -18,37 +18,17 @@ function fit(
    options?): Object;
 ```
 
-Defined in: [src/mva/rda.js:29](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/rda.js#L29)
-
 Fit RDA model.
 
 #### Parameters
 
-##### Y
-
-`number`[][]
-
-Response matrix (n x q)
-
-##### X
-
-`number`[][]
-
-Explanatory matrix (n x p)
-
-##### options?
-
-###### scale?
-
-`boolean`
-
-Standardise response variables before regression.
-
-###### constrained?
-
-`boolean`
-
-When true, perform PCA on fitted values (constrained ordination); when false, perform PCA on residuals (unconstrained ordination).
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `Y` | `number`[][] | Response matrix (n x q) |
+| `X` | `number`[][] | Explanatory matrix (n x p) |
+| `options` | \{ `scale?`: `boolean`; `constrained?`: `boolean`; \} | - |
+| `options.scale?` | `boolean` | Standardise response variables before regression. |
+| `options.constrained?` | `boolean` | When true, perform PCA on fitted values (constrained ordination); when false, perform PCA on residuals (unconstrained ordination). |
 
 #### Returns
 
@@ -63,8 +43,6 @@ RDA model
 ```ts
 function permutationTest(model, options?): Object;
 ```
-
-Defined in: [src/mva/rda.js:373](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/rda.js#L373)
 
 Permutation test of the global RDA (equivalent to vegan's
 `anova.cca(model)`): tests H0 that the constraints explain no more response
@@ -83,25 +61,12 @@ values use the n-1 divisor to match vegan's "Variance" column directly.
 
 #### Parameters
 
-##### model
-
-`Object`
-
-A constrained RDA model from fit().
-
-##### options?
-
-###### permutations?
-
-`number`
-
-Number of row permutations.
-
-###### seed?
-
-`number`
-
-Seed for reproducibility.
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | A constrained RDA model from fit(). |
+| `options?` | \{ `permutations?`: `number`; `seed?`: `number`; \} | - |
+| `options.permutations?` | `number` | Number of row permutations. |
+| `options.seed?` | `number` | Seed for reproducibility. |
 
 #### Returns
 
@@ -121,29 +86,15 @@ function transform(
    X): Object[];
 ```
 
-Defined in: [src/mva/rda.js:455](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/rda.js#L455)
-
 Transform new data using fitted RDA model
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted RDA model
-
-##### Y
-
-`number`[][]
-
-New response data
-
-##### X
-
-`number`[][]
-
-New explanatory data
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted RDA model |
+| `Y` | `number`[][] | New response data |
+| `X` | `number`[][] | New explanatory data |
 
 #### Returns
 

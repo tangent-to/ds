@@ -18,8 +18,6 @@ function fit(
    options?): Object;
 ```
 
-Defined in: [src/mva/cca.js:28](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/cca.js#L28)
-
 Fit CCA model.
 
 Accepts either numeric matrices (fit(XMatrix, YMatrix, options)) or a declarative
@@ -27,45 +25,15 @@ object: fit({ X: ['col1', ...], Y: ['colA', ...], data, omit_missing, center, sc
 
 #### Parameters
 
-##### X
-
-`Object` \| `number`[][]
-
-Design matrix (n × p) for the first dataset, or a declarative config object
-
-##### Y?
-
-`number`[][] = `null`
-
-Design matrix (n × q) for the second dataset (ignored when X is declarative)
-
-##### options?
-
-Fitting options
-
-###### center?
-
-`boolean`
-
-Center columns to zero mean (default true)
-
-###### scale?
-
-`boolean`
-
-Scale columns to unit variance (default false)
-
-###### columnsX?
-
-`string`[]
-
-Column names for X
-
-###### columnsY?
-
-`string`[]
-
-Column names for Y
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | `undefined` | Design matrix (n × p) for the first dataset, or a declarative config object |
+| `Y` | `number`[][] | `null` | Design matrix (n × q) for the second dataset (ignored when X is declarative) |
+| `options` | \{ `center?`: `boolean`; `scale?`: `boolean`; `columnsX?`: `string`[]; `columnsY?`: `string`[]; \} | `{}` | Fitting options |
+| `options.center?` | `boolean` | `undefined` | Center columns to zero mean (default true) |
+| `options.scale?` | `boolean` | `undefined` | Scale columns to unit variance (default false) |
+| `options.columnsX?` | `string`[] | `undefined` | Column names for X |
+| `options.columnsY?` | `string`[] | `undefined` | Column names for Y |
 
 #### Returns
 
@@ -84,29 +52,15 @@ function transformX(
    options?): Object[];
 ```
 
-Defined in: [src/mva/cca.js:211](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/cca.js#L211)
-
 Project new X data onto the fitted X canonical variates
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted CCA model
-
-##### X
-
-`number`[][]
-
-New X data matrix (n × p)
-
-##### options?
-
-`Object` = `{}`
-
-Transform options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted CCA model |
+| `X` | `number`[][] | New X data matrix (n × p) |
+| `options` | `Object` | Transform options |
 
 #### Returns
 
@@ -125,29 +79,15 @@ function transformY(
    options?): Object[];
 ```
 
-Defined in: [src/mva/cca.js:235](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/cca.js#L235)
-
 Project new Y data onto the fitted Y canonical variates
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted CCA model
-
-##### Y
-
-`number`[][]
-
-New Y data matrix (n × q)
-
-##### options?
-
-`Object` = `{}`
-
-Transform options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted CCA model |
+| `Y` | `number`[][] | New Y data matrix (n × q) |
+| `options` | `Object` | Transform options |
 
 #### Returns
 
@@ -167,35 +107,16 @@ function transform(
    options?): Object;
 ```
 
-Defined in: [src/mva/cca.js:260](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/mva/cca.js#L260)
-
 Project new X and Y data onto their fitted canonical variates
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted CCA model
-
-##### X
-
-`number`[][]
-
-New X data matrix (n × p)
-
-##### Y
-
-`number`[][]
-
-New Y data matrix (n × q)
-
-##### options?
-
-`Object` = `{}`
-
-Transform options
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted CCA model |
+| `X` | `number`[][] | New X data matrix (n × p) |
+| `Y` | `number`[][] | New Y data matrix (n × q) |
+| `options` | `Object` | Transform options |
 
 #### Returns
 

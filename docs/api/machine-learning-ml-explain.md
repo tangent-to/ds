@@ -35,8 +35,6 @@ into row arrays ready for Observable Plot (beeswarm / bar).
 
 ### KernelExplainer
 
-Defined in: [src/ml/explain.js:164](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L164)
-
 Model-agnostic SHAP via the KernelSHAP weighted-linear-regression estimator.
 
 The "absent" features in a coalition are marginalised by substituting values
@@ -60,92 +58,15 @@ const { values, baseValue } = ex.shapValues(Xtest);
 new KernelExplainer(opts?): KernelExplainer;
 ```
 
-Defined in: [src/ml/explain.js:173](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L173)
-
 ###### Parameters
 
-###### opts?
-
-###### model?
-
-`Object`
-
-Fitted model with a numeric `predict(rows)`.
-
-###### predict?
-
-`Function`
-
-Alternatively, a predict function.
-
-###### background
-
-`number`[][]
-
-Reference rows used to marginalise
-  absent features. Its mean prediction is the explanation `baseValue`.
-
-###### featureNames?
-
-`string`[]
-
-Optional feature labels.
-
-###### Returns
-
-[`KernelExplainer`](#kernelexplainer)
-
-#### Properties
-
-##### \_predict
-
-```ts
-_predict: (rows) => number[];
-```
-
-Defined in: [src/ml/explain.js:177](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L177)
-
-###### Parameters
-
-###### rows
-
-`number`[][]
-
-###### Returns
-
-`number`[]
-
-##### background
-
-```ts
-background: any[];
-```
-
-Defined in: [src/ml/explain.js:178](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L178)
-
-##### nFeatures
-
-```ts
-nFeatures: any;
-```
-
-Defined in: [src/ml/explain.js:179](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L179)
-
-##### featureNames
-
-```ts
-featureNames: string[];
-```
-
-Defined in: [src/ml/explain.js:180](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L180)
-
-##### expectedValue
-
-```ts
-expectedValue: number;
-```
-
-Defined in: [src/ml/explain.js:183](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L183)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts` | \{ `model?`: `Object`; `predict?`: `Function`; `background`: `number`[][]; `featureNames?`: `string`[]; \} | - |
+| `opts.model?` | `Object` | Fitted model with a numeric `predict(rows)`. |
+| `opts.predict?` | `Function` | Alternatively, a predict function. |
+| `opts.background` | `number`[][] | Reference rows used to marginalise absent features. Its mean prediction is the explanation `baseValue`. |
+| `opts.featureNames?` | `string`[] | Optional feature labels. |
 
 #### Methods
 
@@ -155,40 +76,17 @@ Defined in: [src/ml/explain.js:183](https://github.com/tangent-to/ds/blob/096159
 shapValues(X, opts?): object;
 ```
 
-Defined in: [src/ml/explain.js:200](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L200)
-
 Compute SHAP values.
 
 ###### Parameters
 
-###### X
-
-`number`[] \| `number`[][]
-
-Instance(s) to explain.
-
-###### opts?
-
-###### nSamples?
-
-`number` \| `"auto"`
-
-Coalitions to evaluate when
-  the feature count is large enough to require sampling. "auto" picks
-  `2*M + 2048`. When `2^M` is below `maxExact`, all coalitions are used.
-
-###### maxExact?
-
-`number`
-
-Exhaustively enumerate coalitions when
-  `nFeatures <= maxExact`.
-
-###### seed?
-
-`number`
-
-PRNG seed for the sampling path.
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `number`[] \| `number`[][] | Instance(s) to explain. |
+| `opts?` | \{ `nSamples?`: `number` \| `"auto"`; `maxExact?`: `number`; `seed?`: `number`; \} | - |
+| `opts.nSamples?` | `number` \| `"auto"` | Coalitions to evaluate when the feature count is large enough to require sampling. "auto" picks `2*M + 2048`. When `2^M` is below `maxExact`, all coalitions are used. |
+| `opts.maxExact?` | `number` | Exhaustively enumerate coalitions when `nFeatures <= maxExact`. |
+| `opts.seed?` | `number` | PRNG seed for the sampling path. |
 
 ###### Returns
 
@@ -222,8 +120,6 @@ featureNames: string[];
 
 ### TreeExplainer
 
-Defined in: [src/ml/explain.js:388](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L388)
-
 Exact SHAP for tree models using the path-dependent algorithm of
 Lundberg et al. (2018). Runs in O(T·L·D²) and uses each node's training
 coverage (`nSamples`) as the conditional distribution.
@@ -246,67 +142,13 @@ const { values, baseValue } = ex.shapValues(Xtest);
 new TreeExplainer(opts?): TreeExplainer;
 ```
 
-Defined in: [src/ml/explain.js:394](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L394)
-
 ###### Parameters
 
-###### opts?
-
-###### model
-
-`Object`
-
-Fitted tree or forest regressor.
-
-###### featureNames?
-
-`string`[]
-
-###### Returns
-
-[`TreeExplainer`](#treeexplainer)
-
-#### Properties
-
-##### roots
-
-```ts
-roots: any;
-```
-
-Defined in: [src/ml/explain.js:395](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L395)
-
-##### nFeatures
-
-```ts
-nFeatures: number;
-```
-
-Defined in: [src/ml/explain.js:402](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L402)
-
-##### featureNames
-
-```ts
-featureNames: string[];
-```
-
-Defined in: [src/ml/explain.js:403](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L403)
-
-##### \_treeBase
-
-```ts
-_treeBase: any;
-```
-
-Defined in: [src/ml/explain.js:406](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L406)
-
-##### expectedValue
-
-```ts
-expectedValue: number;
-```
-
-Defined in: [src/ml/explain.js:407](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L407)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts` | \{ `model`: `Object`; `featureNames?`: `string`[]; \} | - |
+| `opts.model` | `Object` | Fitted tree or forest regressor. |
+| `opts.featureNames?` | `string`[] | - |
 
 #### Methods
 
@@ -316,13 +158,11 @@ Defined in: [src/ml/explain.js:407](https://github.com/tangent-to/ds/blob/096159
 shapValues(X): object;
 ```
 
-Defined in: [src/ml/explain.js:415](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L415)
-
 ###### Parameters
 
-###### X
-
-`number`[] \| `number`[][]
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `number`[] \| `number`[][] | - |
 
 ###### Returns
 
@@ -356,8 +196,6 @@ featureNames: string[];
 
 ### PermutationExplainer
 
-Defined in: [src/ml/explain.js:623](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L623)
-
 Model-agnostic SHAP by sampling random feature orderings and accumulating
 each feature's marginal contribution as it is "turned on" (its value swapped
 from a background row to the instance's value). Uses antithetic pairs
@@ -379,71 +217,11 @@ const { values, baseValue } = ex.shapValues(Xtest, { nPermutations: 64 });
 new PermutationExplainer(opts?): PermutationExplainer;
 ```
 
-Defined in: [src/ml/explain.js:627](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L627)
-
 ###### Parameters
 
-###### opts?
-
-`Object` = `{}`
-
-`{ model | predict, background, featureNames }`
-
-###### Returns
-
-[`PermutationExplainer`](#permutationexplainer)
-
-#### Properties
-
-##### \_predict
-
-```ts
-_predict: (rows) => number[];
-```
-
-Defined in: [src/ml/explain.js:631](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L631)
-
-###### Parameters
-
-###### rows
-
-`number`[][]
-
-###### Returns
-
-`number`[]
-
-##### background
-
-```ts
-background: any[];
-```
-
-Defined in: [src/ml/explain.js:632](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L632)
-
-##### nFeatures
-
-```ts
-nFeatures: any;
-```
-
-Defined in: [src/ml/explain.js:633](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L633)
-
-##### featureNames
-
-```ts
-featureNames: any;
-```
-
-Defined in: [src/ml/explain.js:634](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L634)
-
-##### expectedValue
-
-```ts
-expectedValue: number;
-```
-
-Defined in: [src/ml/explain.js:636](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L636)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts` | `Object` | `{ model | predict, background, featureNames }` |
 
 #### Methods
 
@@ -453,25 +231,14 @@ Defined in: [src/ml/explain.js:636](https://github.com/tangent-to/ds/blob/096159
 shapValues(X, opts?): object;
 ```
 
-Defined in: [src/ml/explain.js:647](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L647)
-
 ###### Parameters
 
-###### X
-
-`number`[] \| `number`[][]
-
-###### opts?
-
-###### nPermutations?
-
-`number` = `64`
-
-Antithetic permutation pairs.
-
-###### seed?
-
-`number` = `0`
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `number`[] \| `number`[][] | - |
+| `opts?` | \{ `nPermutations?`: `number`; `seed?`: `number`; \} | - |
+| `opts.nPermutations?` | `number` | Antithetic permutation pairs. |
+| `opts.seed?` | `number` | - |
 
 ###### Returns
 
@@ -512,51 +279,19 @@ function kernelShap(
    opts): object;
 ```
 
-Defined in: [src/ml/explain.js:733](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L733)
-
 Convenience: KernelSHAP in one call. See [KernelExplainer](#kernelexplainer).
 
 #### Parameters
 
-##### spec
-
-Explainer specification
-
-###### model
-
-`Object`
-
-Model object to explain (used when no predict function is supplied)
-
-###### predict
-
-`Function`
-
-Prediction function mapping instances to outputs
-
-###### background
-
-`number`[][]
-
-Background/reference dataset (n × p)
-
-###### featureNames
-
-`string`[]
-
-Feature names for each column
-
-##### X
-
-`number`[][]
-
-Instances to explain (n × p)
-
-##### opts
-
-`Object`
-
-Options forwarded to KernelExplainer.shapValues
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `spec` | \{ `model`: `Object`; `predict`: `Function`; `background`: `number`[][]; `featureNames`: `string`[]; \} | Explainer specification |
+| `spec.model` | `Object` | Model object to explain (used when no predict function is supplied) |
+| `spec.predict` | `Function` | Prediction function mapping instances to outputs |
+| `spec.background` | `number`[][] | Background/reference dataset (n × p) |
+| `spec.featureNames` | `string`[] | Feature names for each column |
+| `X` | `number`[][] | Instances to explain (n × p) |
+| `opts` | `Object` | Options forwarded to KernelExplainer.shapValues |
 
 #### Returns
 
@@ -584,33 +319,16 @@ optional featureNames?: string[];
 function treeShap(spec, X): object;
 ```
 
-Defined in: [src/ml/explain.js:748](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L748)
-
 Convenience: TreeSHAP in one call. See [TreeExplainer](#treeexplainer).
 
 #### Parameters
 
-##### spec
-
-Explainer specification
-
-###### model
-
-`Object`
-
-Tree model to explain
-
-###### featureNames
-
-`string`[]
-
-Feature names for each column
-
-##### X
-
-`number`[][]
-
-Instances to explain (n × p)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `spec` | \{ `model`: `Object`; `featureNames`: `string`[]; \} | Explainer specification |
+| `spec.model` | `Object` | Tree model to explain |
+| `spec.featureNames` | `string`[] | Feature names for each column |
+| `X` | `number`[][] | Instances to explain (n × p) |
 
 #### Returns
 
@@ -638,24 +356,16 @@ optional featureNames?: string[];
 function importanceData(res): object[];
 ```
 
-Defined in: [src/ml/explain.js:763](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L763)
-
 Global feature importance = mean(|SHAP|) per feature, sorted descending.
 Plug into `Plot.barX(importanceData(res), { x: "importance", y: "feature" })`.
 
 #### Parameters
 
-##### res
-
-shapValues() output.
-
-###### values
-
-`number`[][]
-
-###### featureNames?
-
-`string`[]
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `res` | \{ `values`: `number`[][]; `featureNames?`: `string`[]; \} | shapValues() output. |
+| `res.values` | `number`[][] | - |
+| `res.featureNames?` | `string`[] | - |
 
 #### Returns
 
@@ -669,31 +379,18 @@ shapValues() output.
 function summaryData(res, X): object[];
 ```
 
-Defined in: [src/ml/explain.js:786](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/explain.js#L786)
-
 Tidy long-form rows for a beeswarm / summary plot: one row per
 (instance, feature) carrying the SHAP value and the original feature value.
 Plug into `Plot.dot(summaryData(res, X), { x: "shap", y: "feature", fill: "featureValue" })`.
 
 #### Parameters
 
-##### res
-
-shapValues() output.
-
-###### values
-
-`number`[][]
-
-###### featureNames?
-
-`string`[]
-
-##### X
-
-`number`[][]
-
-The explained instances (same order as res.values).
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `res` | \{ `values`: `number`[][]; `featureNames?`: `string`[]; \} | shapValues() output. |
+| `res.values` | `number`[][] | - |
+| `res.featureNames?` | `string`[] | - |
+| `X` | `number`[][] | The explained instances (same order as res.values). |
 
 #### Returns
 

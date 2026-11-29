@@ -11,8 +11,6 @@ permalink: /api/core/linalg
 
 ### SingularValueDecomposition
 
-Defined in: [src/core/linalg.js:218](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L218)
-
 SVD with the decomposition-object interface of ml-matrix, for
 least-squares solves and pseudoinverses reusing one factorization.
 
@@ -24,61 +22,11 @@ least-squares solves and pseudoinverses reusing one factorization.
 new SingularValueDecomposition(data): SingularValueDecomposition;
 ```
 
-Defined in: [src/core/linalg.js:222](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L222)
-
 ###### Parameters
 
-###### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Input matrix (any shape)
-
-###### Returns
-
-[`SingularValueDecomposition`](#singularvaluedecomposition)
-
-#### Properties
-
-##### \_U
-
-```ts
-_U: any;
-```
-
-Defined in: [src/core/linalg.js:224](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L224)
-
-##### \_s
-
-```ts
-_s: any;
-```
-
-Defined in: [src/core/linalg.js:225](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L225)
-
-##### \_V
-
-```ts
-_V: any;
-```
-
-Defined in: [src/core/linalg.js:226](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L226)
-
-##### \_m
-
-```ts
-_m: any;
-```
-
-Defined in: [src/core/linalg.js:227](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L227)
-
-##### \_n
-
-```ts
-_n: any;
-```
-
-Defined in: [src/core/linalg.js:228](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L228)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | Input matrix (any shape) |
 
 #### Accessors
 
@@ -89,8 +37,6 @@ Defined in: [src/core/linalg.js:228](https://github.com/tangent-to/ds/blob/09615
 ```ts
 get leftSingularVectors(): Matrix;
 ```
-
-Defined in: [src/core/linalg.js:231](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L231)
 
 ###### Returns
 
@@ -104,8 +50,6 @@ Defined in: [src/core/linalg.js:231](https://github.com/tangent-to/ds/blob/09615
 get rightSingularVectors(): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:235](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L235)
-
 ###### Returns
 
 [`Matrix`](#matrix)
@@ -118,25 +62,11 @@ Defined in: [src/core/linalg.js:235](https://github.com/tangent-to/ds/blob/09615
 get diagonal(): any;
 ```
 
-Defined in: [src/core/linalg.js:239](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L239)
-
 ###### Returns
 
 `any`
 
 #### Methods
-
-##### \_cutoff()
-
-```ts
-_cutoff(): number;
-```
-
-Defined in: [src/core/linalg.js:243](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L243)
-
-###### Returns
-
-`number`
 
 ##### solve()
 
@@ -144,17 +74,13 @@ Defined in: [src/core/linalg.js:243](https://github.com/tangent-to/ds/blob/09615
 solve(b): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:252](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L252)
-
 Minimum-norm least-squares solution of A x = b
 
 ###### Parameters
 
-###### b
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Right-hand side (column(s))
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `b` | `number`[][] \| [`Matrix`](#matrix) | Right-hand side (column(s)) |
 
 ###### Returns
 
@@ -168,8 +94,6 @@ Solution x
 inverse(): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:269](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L269)
-
 Pseudoinverse from the computed factorization
 
 ###### Returns
@@ -182,8 +106,6 @@ Pseudoinverse
 
 ### Matrix
 
-Defined in: [src/core/matrix.js:22](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L22)
-
 #### Constructors
 
 ##### Constructor
@@ -192,36 +114,12 @@ Defined in: [src/core/matrix.js:22](https://github.com/tangent-to/ds/blob/096159
 new Matrix(rowsOrData, columns?): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:28](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L28)
-
 ###### Parameters
 
-###### rowsOrData
-
-`number` \| `number`[][] \| [`Matrix`](#matrix)
-
-Row count,
-  nested array, or Matrix to copy
-
-###### columns?
-
-`number`
-
-Column count when rowsOrData is a number
-
-###### Returns
-
-[`Matrix`](#matrix)
-
-#### Properties
-
-##### data
-
-```ts
-data: any;
-```
-
-Defined in: [src/core/matrix.js:30](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L30)
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `rowsOrData` | `number` \| `number`[][] \| [`Matrix`](#matrix) | Row count, nested array, or Matrix to copy |
+| `columns?` | `number` | Column count when rowsOrData is a number |
 
 #### Accessors
 
@@ -232,8 +130,6 @@ Defined in: [src/core/matrix.js:30](https://github.com/tangent-to/ds/blob/096159
 ```ts
 get rows(): any;
 ```
-
-Defined in: [src/core/matrix.js:71](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L71)
 
 ###### Returns
 
@@ -247,8 +143,6 @@ Defined in: [src/core/matrix.js:71](https://github.com/tangent-to/ds/blob/096159
 get columns(): any;
 ```
 
-Defined in: [src/core/matrix.js:75](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L75)
-
 ###### Returns
 
 `any`
@@ -261,17 +155,12 @@ Defined in: [src/core/matrix.js:75](https://github.com/tangent-to/ds/blob/096159
 static zeros(rows, columns): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:40](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L40)
-
 ###### Parameters
 
-###### rows
-
-`any`
-
-###### columns
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `rows` | `any` |
+| `columns` | `any` |
 
 ###### Returns
 
@@ -283,17 +172,12 @@ Defined in: [src/core/matrix.js:40](https://github.com/tangent-to/ds/blob/096159
 static ones(rows, columns): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:44](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L44)
-
 ###### Parameters
 
-###### rows
-
-`any`
-
-###### columns
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `rows` | `any` |
+| `columns` | `any` |
 
 ###### Returns
 
@@ -305,17 +189,12 @@ Defined in: [src/core/matrix.js:44](https://github.com/tangent-to/ds/blob/096159
 static eye(rows, columns?): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:50](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L50)
-
 ###### Parameters
 
-###### rows
-
-`any`
-
-###### columns?
-
-`any` = `rows`
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `rows` | `any` | `undefined` |
+| `columns` | `any` | `rows` |
 
 ###### Returns
 
@@ -327,13 +206,11 @@ Defined in: [src/core/matrix.js:50](https://github.com/tangent-to/ds/blob/096159
 static diag(values): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:56](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L56)
-
 ###### Parameters
 
-###### values
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `values` | `any` |
 
 ###### Returns
 
@@ -345,13 +222,11 @@ Defined in: [src/core/matrix.js:56](https://github.com/tangent-to/ds/blob/096159
 static columnVector(values): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:63](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L63)
-
 ###### Parameters
 
-###### values
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `values` | `any` |
 
 ###### Returns
 
@@ -363,13 +238,11 @@ Defined in: [src/core/matrix.js:63](https://github.com/tangent-to/ds/blob/096159
 static rowVector(values): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:67](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L67)
-
 ###### Parameters
 
-###### values
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `values` | `any` |
 
 ###### Returns
 
@@ -381,17 +254,12 @@ Defined in: [src/core/matrix.js:67](https://github.com/tangent-to/ds/blob/096159
 get(i, j): any;
 ```
 
-Defined in: [src/core/matrix.js:79](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L79)
-
 ###### Parameters
 
-###### i
-
-`any`
-
-###### j
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `i` | `any` |
+| `j` | `any` |
 
 ###### Returns
 
@@ -406,21 +274,13 @@ set(
    value): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:83](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L83)
-
 ###### Parameters
 
-###### i
-
-`any`
-
-###### j
-
-`any`
-
-###### value
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `i` | `any` |
+| `j` | `any` |
+| `value` | `any` |
 
 ###### Returns
 
@@ -432,13 +292,11 @@ Defined in: [src/core/matrix.js:83](https://github.com/tangent-to/ds/blob/096159
 getRow(i): any;
 ```
 
-Defined in: [src/core/matrix.js:88](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L88)
-
 ###### Parameters
 
-###### i
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `i` | `any` |
 
 ###### Returns
 
@@ -450,13 +308,11 @@ Defined in: [src/core/matrix.js:88](https://github.com/tangent-to/ds/blob/096159
 getColumn(j): any;
 ```
 
-Defined in: [src/core/matrix.js:92](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L92)
-
 ###### Parameters
 
-###### j
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `j` | `any` |
 
 ###### Returns
 
@@ -468,17 +324,12 @@ Defined in: [src/core/matrix.js:92](https://github.com/tangent-to/ds/blob/096159
 setRow(i, values): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:96](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L96)
-
 ###### Parameters
 
-###### i
-
-`any`
-
-###### values
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `i` | `any` |
+| `values` | `any` |
 
 ###### Returns
 
@@ -490,17 +341,12 @@ Defined in: [src/core/matrix.js:96](https://github.com/tangent-to/ds/blob/096159
 setColumn(j, values): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:101](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L101)
-
 ###### Parameters
 
-###### j
-
-`any`
-
-###### values
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `j` | `any` |
+| `values` | `any` |
 
 ###### Returns
 
@@ -512,8 +358,6 @@ Defined in: [src/core/matrix.js:101](https://github.com/tangent-to/ds/blob/09615
 to2DArray(): any;
 ```
 
-Defined in: [src/core/matrix.js:106](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L106)
-
 ###### Returns
 
 `any`
@@ -523,8 +367,6 @@ Defined in: [src/core/matrix.js:106](https://github.com/tangent-to/ds/blob/09615
 ```ts
 to1DArray(): any;
 ```
-
-Defined in: [src/core/matrix.js:110](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L110)
 
 ###### Returns
 
@@ -536,8 +378,6 @@ Defined in: [src/core/matrix.js:110](https://github.com/tangent-to/ds/blob/09615
 clone(): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:114](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L114)
-
 ###### Returns
 
 [`Matrix`](#matrix)
@@ -548,17 +388,13 @@ Defined in: [src/core/matrix.js:114](https://github.com/tangent-to/ds/blob/09615
 mmul(other): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:123](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L123)
-
 Matrix product; returns a new Matrix.
 
 ###### Parameters
 
-###### other
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Right operand
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `other` | `number`[][] \| [`Matrix`](#matrix) | Right operand |
 
 ###### Returns
 
@@ -571,8 +407,6 @@ this * other
 ```ts
 transpose(): Matrix;
 ```
-
-Defined in: [src/core/matrix.js:129](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L129)
 
 ###### Returns
 
@@ -588,47 +422,14 @@ subMatrix(
    endColumn): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:139](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L139)
-
 ###### Parameters
 
-###### startRow
-
-`any`
-
-###### endRow
-
-`any`
-
-###### startColumn
-
-`any`
-
-###### endColumn
-
-`any`
-
-###### Returns
-
-[`Matrix`](#matrix)
-
-##### \_elementWise()
-
-```ts
-_elementWise(other, op): Matrix;
-```
-
-Defined in: [src/core/matrix.js:147](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L147)
-
-###### Parameters
-
-###### other
-
-`any`
-
-###### op
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `startRow` | `any` |
+| `endRow` | `any` |
+| `startColumn` | `any` |
+| `endColumn` | `any` |
 
 ###### Returns
 
@@ -640,13 +441,11 @@ Defined in: [src/core/matrix.js:147](https://github.com/tangent-to/ds/blob/09615
 add(other): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:162](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L162)
-
 ###### Parameters
 
-###### other
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `other` | `any` |
 
 ###### Returns
 
@@ -658,13 +457,11 @@ Defined in: [src/core/matrix.js:162](https://github.com/tangent-to/ds/blob/09615
 sub(other): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:166](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L166)
-
 ###### Parameters
 
-###### other
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `other` | `any` |
 
 ###### Returns
 
@@ -676,13 +473,11 @@ Defined in: [src/core/matrix.js:166](https://github.com/tangent-to/ds/blob/09615
 mul(other): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:170](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L170)
-
 ###### Parameters
 
-###### other
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `other` | `any` |
 
 ###### Returns
 
@@ -694,13 +489,11 @@ Defined in: [src/core/matrix.js:170](https://github.com/tangent-to/ds/blob/09615
 div(other): Matrix;
 ```
 
-Defined in: [src/core/matrix.js:174](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L174)
-
 ###### Parameters
 
-###### other
-
-`any`
+| Parameter | Type |
+| ------ | ------ |
+| `other` | `any` |
 
 ###### Returns
 
@@ -712,17 +505,13 @@ Defined in: [src/core/matrix.js:174](https://github.com/tangent-to/ds/blob/09615
 mean(by?): number | number[];
 ```
 
-Defined in: [src/core/matrix.js:183](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L183)
-
 Mean of all entries, or per-row/per-column means.
 
 ###### Parameters
 
-###### by?
-
-`"column"` \| `"row"`
-
-Aggregation axis
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `by?` | `"column"` \| `"row"` | Aggregation axis |
 
 ###### Returns
 
@@ -736,8 +525,6 @@ Grand mean, or one mean per row/column
 max(): number;
 ```
 
-Defined in: [src/core/matrix.js:201](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L201)
-
 ###### Returns
 
 `number`
@@ -747,8 +534,6 @@ Defined in: [src/core/matrix.js:201](https://github.com/tangent-to/ds/blob/09615
 ```ts
 min(): number;
 ```
-
-Defined in: [src/core/matrix.js:209](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/matrix.js#L209)
 
 ###### Returns
 
@@ -762,17 +547,13 @@ Defined in: [src/core/matrix.js:209](https://github.com/tangent-to/ds/blob/09615
 function toMatrix(data): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:24](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L24)
-
 Convert array-like structure to Matrix
 
 #### Parameters
 
-##### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Input data
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | Input data |
 
 #### Returns
 
@@ -788,23 +569,14 @@ Matrix object
 function solveLeastSquares(A, b): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:37](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L37)
-
 Solve least squares problem: minimize ||Ax - b||^2
 
 #### Parameters
 
-##### A
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Design matrix
-
-##### b
-
-`number`[] \| `number`[][] \| [`Matrix`](#matrix)
-
-Target vector/matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `A` | `number`[][] \| [`Matrix`](#matrix) | Design matrix |
+| `b` | `number`[] \| `number`[][] \| [`Matrix`](#matrix) | Target vector/matrix |
 
 #### Returns
 
@@ -820,23 +592,14 @@ Solution x
 function covarianceMatrix(data, center?): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:62](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L62)
-
 Compute covariance matrix
 
 #### Parameters
 
-##### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Data matrix (rows = observations)
-
-##### center?
-
-`boolean` = `true`
-
-If true, center the data
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | `undefined` | Data matrix (rows = observations) |
+| `center` | `boolean` | `true` | If true, center the data |
 
 #### Returns
 
@@ -852,17 +615,13 @@ Covariance matrix
 function svd(data): Object;
 ```
 
-Defined in: [src/core/linalg.js:85](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L85)
-
 Singular Value Decomposition (thin: U is m×k, V is n×k, k = min(m, n))
 
 #### Parameters
 
-##### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Input matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | Input matrix |
 
 #### Returns
 
@@ -878,19 +637,15 @@ Input matrix
 function eig(data): Object;
 ```
 
-Defined in: [src/core/linalg.js:101](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L101)
-
 Eigenvalue decomposition of a symmetric matrix.
 Eigenvalues are returned in descending order; eigenvectors are the
 columns of `vectors`. Throws for non-symmetric input.
 
 #### Parameters
 
-##### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Symmetric square matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | Symmetric square matrix |
 
 #### Returns
 
@@ -906,8 +661,6 @@ Symmetric square matrix
 function eigGeneralized(A, B): Object;
 ```
 
-Defined in: [src/core/linalg.js:123](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L123)
-
 Generalized symmetric eigendecomposition: solve A x = lambda B x for
 symmetric A and symmetric positive (semi)definite B. Eigenvalues are
 returned in descending order; eigenvectors are the columns of `vectors`.
@@ -919,17 +672,10 @@ reports which case applied.
 
 #### Parameters
 
-##### A
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Symmetric matrix
-
-##### B
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Symmetric positive (semi)definite matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `A` | `number`[][] \| [`Matrix`](#matrix) | Symmetric matrix |
+| `B` | `number`[][] \| [`Matrix`](#matrix) | Symmetric positive (semi)definite matrix |
 
 #### Returns
 
@@ -945,18 +691,14 @@ Symmetric positive (semi)definite matrix
 function symmetricInverseSqrt(data): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:137](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L137)
-
 Inverse square root of a symmetric positive semidefinite matrix: the
 symmetric W with W A W = I on A's range, and 0 on its null space
 
 #### Parameters
 
-##### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Symmetric positive semidefinite matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | Symmetric positive semidefinite matrix |
 
 #### Returns
 
@@ -972,23 +714,14 @@ Symmetric inverse square root
 function mmul(A, B): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:147](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L147)
-
 Matrix multiplication
 
 #### Parameters
 
-##### A
-
-`number`[][] \| [`Matrix`](#matrix)
-
-First matrix
-
-##### B
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Second matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `A` | `number`[][] \| [`Matrix`](#matrix) | First matrix |
+| `B` | `number`[][] \| [`Matrix`](#matrix) | Second matrix |
 
 #### Returns
 
@@ -1004,17 +737,13 @@ A * B
 function transpose(data): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:156](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L156)
-
 Matrix transpose
 
 #### Parameters
 
-##### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Input matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | Input matrix |
 
 #### Returns
 
@@ -1030,17 +759,13 @@ Transposed matrix
 function inverse(data): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:165](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L165)
-
 Matrix inverse
 
 #### Parameters
 
-##### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Square matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | Square matrix |
 
 #### Returns
 
@@ -1056,23 +781,14 @@ Inverse matrix
 function solve(A, b): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:175](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L175)
-
 Solve the linear system Ax = b (square A); throws if singular
 
 #### Parameters
 
-##### A
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Square matrix
-
-##### b
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Right-hand side (column(s))
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `A` | `number`[][] \| [`Matrix`](#matrix) | Square matrix |
+| `b` | `number`[][] \| [`Matrix`](#matrix) | Right-hand side (column(s)) |
 
 #### Returns
 
@@ -1088,17 +804,13 @@ Solution x
 function cholesky(data): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:185](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L185)
-
 Cholesky factorization of a symmetric positive definite matrix
 
 #### Parameters
 
-##### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Symmetric positive definite matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | Symmetric positive definite matrix |
 
 #### Returns
 
@@ -1118,26 +830,16 @@ When the matrix is not symmetric or not positive definite
 function choleskySolve(L, b): number[] | number[][];
 ```
 
-Defined in: [src/core/linalg.js:198](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L198)
-
 Solve A x = b (or A X = B) from the Cholesky factor L of A, by forward then
 back substitution. Passing every right-hand side at once is much cheaper
 than one call per column when building an inverse.
 
 #### Parameters
 
-##### L
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Lower triangular factor
-
-##### b
-
-`number`[] \| `number`[][]
-
-Right-hand side vector, or a
-  matrix whose columns are right-hand sides
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `L` | `number`[][] \| [`Matrix`](#matrix) | Lower triangular factor |
+| `b` | `number`[] \| `number`[][] | Right-hand side vector, or a matrix whose columns are right-hand sides |
 
 #### Returns
 
@@ -1153,8 +855,6 @@ Solution, matching b's shape
 function pseudoInverse(data): Matrix;
 ```
 
-Defined in: [src/core/linalg.js:210](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/linalg.js#L210)
-
 Moore-Penrose pseudoinverse via SVD with a singular-value cutoff
 scaled by the matrix size and largest singular value (numpy
 convention), so near-zero singular values are zeroed instead of
@@ -1162,11 +862,9 @@ inverted into garbage for nearly rank-deficient matrices.
 
 #### Parameters
 
-##### data
-
-`number`[][] \| [`Matrix`](#matrix)
-
-Input matrix
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `number`[][] \| [`Matrix`](#matrix) | Input matrix |
 
 #### Returns
 

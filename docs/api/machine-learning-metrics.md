@@ -15,23 +15,14 @@ permalink: /api/machine-learning/metrics
 function mse(yTrue, yPred): number;
 ```
 
-Defined in: [src/ml/metrics.js:16](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L16)
-
 Mean Squared Error
 
 #### Parameters
 
-##### yTrue
-
-`number`[]
-
-True values
-
-##### yPred
-
-`number`[]
-
-Predicted values
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `number`[] | True values |
+| `yPred` | `number`[] | Predicted values |
 
 #### Returns
 
@@ -47,23 +38,14 @@ MSE
 function rmse(yTrue, yPred): number;
 ```
 
-Defined in: [src/ml/metrics.js:34](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L34)
-
 Root Mean Squared Error
 
 #### Parameters
 
-##### yTrue
-
-`number`[]
-
-True values
-
-##### yPred
-
-`number`[]
-
-Predicted values
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `number`[] | True values |
+| `yPred` | `number`[] | Predicted values |
 
 #### Returns
 
@@ -79,23 +61,14 @@ RMSE
 function mae(yTrue, yPred): number;
 ```
 
-Defined in: [src/ml/metrics.js:44](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L44)
-
 Mean Absolute Error
 
 #### Parameters
 
-##### yTrue
-
-`number`[]
-
-True values
-
-##### yPred
-
-`number`[]
-
-Predicted values
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `number`[] | True values |
+| `yPred` | `number`[] | Predicted values |
 
 #### Returns
 
@@ -111,23 +84,14 @@ MAE
 function r2(yTrue, yPred): number;
 ```
 
-Defined in: [src/ml/metrics.js:62](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L62)
-
 R² (coefficient of determination)
 
 #### Parameters
 
-##### yTrue
-
-`number`[]
-
-True values
-
-##### yPred
-
-`number`[]
-
-Predicted values
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `number`[] | True values |
+| `yPred` | `number`[] | Predicted values |
 
 #### Returns
 
@@ -143,23 +107,14 @@ R²
 function accuracy(yTrue, yPred): number;
 ```
 
-Defined in: [src/ml/metrics.js:88](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L88)
-
 Accuracy score
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels
-
-##### yPred
-
-`any`[]
-
-Predicted labels
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `any`[] | True labels |
+| `yPred` | `any`[] | Predicted labels |
 
 #### Returns
 
@@ -175,23 +130,14 @@ Accuracy
 function confusionMatrix(yTrue, yPred): Object;
 ```
 
-Defined in: [src/ml/metrics.js:107](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L107)
-
 Confusion matrix
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels
-
-##### yPred
-
-`any`[]
-
-Predicted labels
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `any`[] | True labels |
+| `yPred` | `any`[] | Predicted labels |
 
 #### Returns
 
@@ -207,23 +153,14 @@ Predicted labels
 function confusionMatrixText(yTrue, yPred): string;
 ```
 
-Defined in: [src/ml/metrics.js:129](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L129)
-
 Format confusion matrix as text
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels
-
-##### yPred
-
-`any`[]
-
-Predicted labels
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `any`[] | True labels |
+| `yPred` | `any`[] | Predicted labels |
 
 #### Returns
 
@@ -242,29 +179,15 @@ function precision(
    positiveLabel?): number;
 ```
 
-Defined in: [src/ml/metrics.js:180](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L180)
-
 Precision score (for binary classification)
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels
-
-##### yPred
-
-`any`[]
-
-Predicted labels
-
-##### positiveLabel?
-
-`any` = `1`
-
-Label to consider as positive
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `yTrue` | `any`[] | `undefined` | True labels |
+| `yPred` | `any`[] | `undefined` | Predicted labels |
+| `positiveLabel` | `any` | `1` | Label to consider as positive |
 
 #### Returns
 
@@ -283,29 +206,15 @@ function recall(
    positiveLabel?): number;
 ```
 
-Defined in: [src/ml/metrics.js:204](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L204)
-
 Recall score (for binary classification)
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels
-
-##### yPred
-
-`any`[]
-
-Predicted labels
-
-##### positiveLabel?
-
-`any` = `1`
-
-Label to consider as positive
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `yTrue` | `any`[] | `undefined` | True labels |
+| `yPred` | `any`[] | `undefined` | Predicted labels |
+| `positiveLabel` | `any` | `1` | Label to consider as positive |
 
 #### Returns
 
@@ -324,29 +233,15 @@ function f1(
    positiveLabel?): number;
 ```
 
-Defined in: [src/ml/metrics.js:228](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L228)
-
 F1 score
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels
-
-##### yPred
-
-`any`[]
-
-Predicted labels
-
-##### positiveLabel?
-
-`any` = `1`
-
-Label to consider as positive
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `yTrue` | `any`[] | `undefined` | True labels |
+| `yPred` | `any`[] | `undefined` | Predicted labels |
+| `positiveLabel` | `any` | `1` | Label to consider as positive |
 
 #### Returns
 
@@ -365,29 +260,15 @@ function logLoss(
    eps?): number;
 ```
 
-Defined in: [src/ml/metrics.js:242](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L242)
-
 Log loss (cross-entropy loss)
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels (0 or 1)
-
-##### yPred
-
-`number`[]
-
-Predicted probabilities
-
-##### eps?
-
-`number` = `1e-15`
-
-Small constant to avoid log(0)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `yTrue` | `any`[] | `undefined` | True labels (0 or 1) |
+| `yPred` | `number`[] | `undefined` | Predicted probabilities |
+| `eps` | `number` | `1e-15` | Small constant to avoid log(0) |
 
 #### Returns
 
@@ -403,23 +284,14 @@ Log loss
 function rocAuc(yTrue, yPred): number;
 ```
 
-Defined in: [src/ml/metrics.js:262](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L262)
-
 ROC AUC score (simplified for binary classification)
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels (0 or 1)
-
-##### yPred
-
-`number`[]
-
-Predicted probabilities
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `any`[] | True labels (0 or 1) |
+| `yPred` | `number`[] | Predicted probabilities |
 
 #### Returns
 
@@ -435,23 +307,14 @@ AUC
 function cohenKappa(yTrue, yPred): number;
 ```
 
-Defined in: [src/ml/metrics.js:302](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L302)
-
 Cohen's Kappa coefficient
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels
-
-##### yPred
-
-`any`[]
-
-Predicted labels
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `any`[] | True labels |
+| `yPred` | `any`[] | Predicted labels |
 
 #### Returns
 
@@ -467,23 +330,14 @@ Kappa
 function adjustedRandIndex(yTrue, yPred): number;
 ```
 
-Defined in: [src/ml/metrics.js:331](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/metrics.js#L331)
-
 Adjusted Rand Index
 
 #### Parameters
 
-##### yTrue
-
-`any`[]
-
-True labels
-
-##### yPred
-
-`any`[]
-
-Predicted labels
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `yTrue` | `any`[] | True labels |
+| `yPred` | `any`[] | Predicted labels |
 
 #### Returns
 

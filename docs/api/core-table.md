@@ -11,8 +11,6 @@ permalink: /api/core/table
 
 ### LabelEncoder
 
-Defined in: [src/core/table.js:226](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L226)
-
 Simple Label Encoder for categorical labels -> integers
 
 Note: this is the internal encoder used by prepareX/prepareXY and
@@ -33,45 +31,12 @@ predict time because indices grow past the fitted class set).
 new LabelEncoder(__namedParameters?): LabelEncoder;
 ```
 
-Defined in: [src/core/table.js:227](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L227)
-
 ###### Parameters
 
-###### \_\_namedParameters?
-
-###### handleUnknown?
-
-`string` = `'error'`
-
-###### Returns
-
-[`LabelEncoder`](#labelencoder)
-
-#### Properties
-
-##### classes\_
-
-```ts
-classes_: any[];
-```
-
-Defined in: [src/core/table.js:228](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L228)
-
-##### classIndex
-
-```ts
-classIndex: Map<any, any>;
-```
-
-Defined in: [src/core/table.js:229](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L229)
-
-##### handleUnknown
-
-```ts
-handleUnknown: string;
-```
-
-Defined in: [src/core/table.js:230](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L230)
+| Parameter | Type |
+| ------ | ------ |
+| `__namedParameters` | \{ `handleUnknown?`: `string`; \} |
+| `__namedParameters.handleUnknown?` | `string` |
 
 #### Methods
 
@@ -81,13 +46,11 @@ Defined in: [src/core/table.js:230](https://github.com/tangent-to/ds/blob/096159
 fit(values?): LabelEncoder;
 ```
 
-Defined in: [src/core/table.js:233](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L233)
-
 ###### Parameters
 
-###### values?
-
-`any`[] = `[]`
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `values` | `any`[] | `[]` |
 
 ###### Returns
 
@@ -99,13 +62,11 @@ Defined in: [src/core/table.js:233](https://github.com/tangent-to/ds/blob/096159
 transform(values?): any[];
 ```
 
-Defined in: [src/core/table.js:246](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L246)
-
 ###### Parameters
 
-###### values?
-
-`any`[] = `[]`
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `values` | `any`[] | `[]` |
 
 ###### Returns
 
@@ -117,13 +78,11 @@ Defined in: [src/core/table.js:246](https://github.com/tangent-to/ds/blob/096159
 fitTransform(values?): any[];
 ```
 
-Defined in: [src/core/table.js:266](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L266)
-
 ###### Parameters
 
-###### values?
-
-`any`[] = `[]`
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `values` | `any`[] | `[]` |
 
 ###### Returns
 
@@ -135,13 +94,11 @@ Defined in: [src/core/table.js:266](https://github.com/tangent-to/ds/blob/096159
 inverseTransform(indices?): any[];
 ```
 
-Defined in: [src/core/table.js:271](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L271)
-
 ###### Parameters
 
-###### indices?
-
-`any`[] = `[]`
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `indices` | `any`[] | `[]` |
 
 ###### Returns
 
@@ -152,8 +109,6 @@ Defined in: [src/core/table.js:271](https://github.com/tangent-to/ds/blob/096159
 ```ts
 toJSON(): object;
 ```
-
-Defined in: [src/core/table.js:275](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L275)
 
 ###### Returns
 
@@ -183,21 +138,15 @@ handleUnknown: string;
 static fromJSON(obj?): LabelEncoder;
 ```
 
-Defined in: [src/core/table.js:283](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L283)
-
 ###### Parameters
 
-###### obj?
-
-###### Returns
-
-[`LabelEncoder`](#labelencoder)
+| Parameter | Type |
+| ------ | ------ |
+| `obj` | \{ \} |
 
 ***
 
 ### OneHotEncoder
-
-Defined in: [src/core/table.js:299](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L299)
 
 Simple OneHotEncoder for a single categorical column
 Note: this encoder returns an array of arrays (one-hot vectors)
@@ -210,69 +159,12 @@ Note: this encoder returns an array of arrays (one-hot vectors)
 new OneHotEncoder(__namedParameters?): OneHotEncoder;
 ```
 
-Defined in: [src/core/table.js:300](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L300)
-
 ###### Parameters
 
-###### \_\_namedParameters?
-
-###### handleUnknown?
-
-`string` = `'ignore'`
-
-###### Returns
-
-[`OneHotEncoder`](#onehotencoder)
-
-#### Properties
-
-##### categories\_
-
-```ts
-categories_: any[];
-```
-
-Defined in: [src/core/table.js:301](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L301)
-
-##### catIndex
-
-```ts
-catIndex: Map<any, any>;
-```
-
-Defined in: [src/core/table.js:302](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L302)
-
-##### handleUnknown
-
-```ts
-handleUnknown: string;
-```
-
-Defined in: [src/core/table.js:303](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L303)
-
-##### \_columnConfigs
-
-```ts
-_columnConfigs: Map<any, any> | null;
-```
-
-Defined in: [src/core/table.js:304](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L304)
-
-##### \_columns
-
-```ts
-_columns: any[] | undefined;
-```
-
-Defined in: [src/core/table.js:368](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L368)
-
-##### \_encoders
-
-```ts
-_encoders: Map<any, any> | undefined;
-```
-
-Defined in: [src/core/table.js:369](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L369)
+| Parameter | Type |
+| ------ | ------ |
+| `__namedParameters` | \{ `handleUnknown?`: `string`; \} |
+| `__namedParameters.handleUnknown?` | `string` |
 
 #### Methods
 
@@ -282,13 +174,11 @@ Defined in: [src/core/table.js:369](https://github.com/tangent-to/ds/blob/096159
 fit(values?): OneHotEncoder;
 ```
 
-Defined in: [src/core/table.js:307](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L307)
-
 ###### Parameters
 
-###### values?
-
-`any`[] = `[]`
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `values` | `any`[] | `[]` |
 
 ###### Returns
 
@@ -300,13 +190,11 @@ Defined in: [src/core/table.js:307](https://github.com/tangent-to/ds/blob/096159
 transform(values?): any[][];
 ```
 
-Defined in: [src/core/table.js:320](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L320)
-
 ###### Parameters
 
-###### values?
-
-`any`[] = `[]`
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `values` | `any`[] | `[]` |
 
 ###### Returns
 
@@ -318,89 +206,15 @@ Defined in: [src/core/table.js:320](https://github.com/tangent-to/ds/blob/096159
 fitTransform(valuesOrOptions?): Object[];
 ```
 
-Defined in: [src/core/table.js:341](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L341)
-
 ###### Parameters
 
-###### valuesOrOptions?
-
-`any`[] = `[]`
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `valuesOrOptions` | `any`[] | `[]` |
 
 ###### Returns
 
 `Object`[]
-
-##### \_fitDeclarative()
-
-```ts
-_fitDeclarative(options): OneHotEncoder;
-```
-
-Defined in: [src/core/table.js:359](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L359)
-
-Declarative API for fit
-
-###### Parameters
-
-###### options
-
-`Object`
-
-{ data, columns }
-
-###### Returns
-
-[`OneHotEncoder`](#onehotencoder)
-
-this
-
-##### \_transformDeclarative()
-
-```ts
-_transformDeclarative(options): Object[];
-```
-
-Defined in: [src/core/table.js:391](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L391)
-
-Declarative API for transform
-
-###### Parameters
-
-###### options
-
-`Object`
-
-{ data }
-
-###### Returns
-
-`Object`[]
-
-Array of objects with one-hot encoded columns
-
-##### \_fitTransformDeclarative()
-
-```ts
-_fitTransformDeclarative(options): Object[];
-```
-
-Defined in: [src/core/table.js:424](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L424)
-
-Declarative API for fitTransform
-
-###### Parameters
-
-###### options
-
-`Object`
-
-{ data, columns }
-
-###### Returns
-
-`Object`[]
-
-Array of objects with one-hot encoded columns
 
 ##### getFeatureNames()
 
@@ -408,15 +222,13 @@ Array of objects with one-hot encoded columns
 getFeatureNames(prefix?): string[];
 ```
 
-Defined in: [src/core/table.js:433](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L433)
-
 Get all feature names for declarative API
 
 ###### Parameters
 
-###### prefix?
-
-`string` = `''`
+| Parameter | Type | Default value |
+| ------ | ------ | ------ |
+| `prefix` | `string` | `''` |
 
 ###### Returns
 
@@ -429,8 +241,6 @@ All feature names across all columns
 ```ts
 toJSON(): object;
 ```
-
-Defined in: [src/core/table.js:450](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L450)
 
 ###### Returns
 
@@ -454,11 +264,11 @@ categories: any[];
 static fromJSON(obj?): OneHotEncoder;
 ```
 
-Defined in: [src/core/table.js:454](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L454)
-
 ###### Parameters
 
-###### obj?
+| Parameter | Type |
+| ------ | ------ |
+| `obj` | \{ \} |
 
 ###### Returns
 
@@ -472,18 +282,14 @@ Defined in: [src/core/table.js:454](https://github.com/tangent-to/ds/blob/096159
 function normalizeNaOmit(options?): boolean;
 ```
 
-Defined in: [src/core/table.js:14](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L14)
-
 Normalize naOmit/omit_missing parameter names
 Accepts both R-style (naOmit) and Python-style (omit_missing)
 
 #### Parameters
 
-##### options?
-
-`Object` = `{}`
-
-Options object that may contain naOmit or omit_missing
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options` | `Object` | Options object that may contain naOmit or omit_missing |
 
 #### Returns
 
@@ -499,17 +305,13 @@ The normalized boolean value (defaults to true)
 function normalize(data): Object[];
 ```
 
-Defined in: [src/core/table.js:39](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L39)
-
 Normalize input to array of objects
 
 #### Parameters
 
-##### data
-
-`Object` \| `Object`[]
-
-Input data
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `Object` \| `Object`[] | Input data |
 
 #### Returns
 
@@ -525,23 +327,14 @@ Array of row objects
 function toMatrix(data, columns): Matrix;
 ```
 
-Defined in: [src/core/table.js:55](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L55)
-
 Convert table data to matrix
 
 #### Parameters
 
-##### data
-
-`Object` \| `Object`[]
-
-Input data
-
-##### columns
-
-`string`[]
-
-Column names to extract
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `Object` \| `Object`[] | Input data |
+| `columns` | `string`[] | Column names to extract |
 
 #### Returns
 
@@ -557,23 +350,14 @@ Matrix with selected columns
 function toVector(data, column): number[];
 ```
 
-Defined in: [src/core/table.js:87](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L87)
-
 Convert table column to vector
 
 #### Parameters
 
-##### data
-
-`Object` \| `Object`[]
-
-Input data
-
-##### column
-
-`string`
-
-Column name
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `Object` \| `Object`[] | Input data |
+| `column` | `string` | Column name |
 
 #### Returns
 
@@ -589,23 +373,14 @@ Column name
 function toColumns(data, columns): Object;
 ```
 
-Defined in: [src/core/table.js:109](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L109)
-
 Extract multiple columns as arrays
 
 #### Parameters
 
-##### data
-
-`Object` \| `Object`[]
-
-Input data
-
-##### columns
-
-`string`[]
-
-Column names
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `Object` \| `Object`[] | Input data |
+| `columns` | `string`[] | Column names |
 
 #### Returns
 
@@ -621,17 +396,13 @@ Object with column names as keys and arrays as values
 function getColumns(data): string[];
 ```
 
-Defined in: [src/core/table.js:125](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L125)
-
 Get column names from data
 
 #### Parameters
 
-##### data
-
-`Object` \| `Object`[]
-
-Input data
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `Object` \| `Object`[] | Input data |
 
 #### Returns
 
@@ -647,23 +418,14 @@ Column names
 function filter(data, predicate): Object[];
 ```
 
-Defined in: [src/core/table.js:139](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L139)
-
 Filter rows based on predicate
 
 #### Parameters
 
-##### data
-
-`Object` \| `Object`[]
-
-Input data
-
-##### predicate
-
-`Function`
-
-Filter function
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `Object` \| `Object`[] | Input data |
+| `predicate` | `Function` | Filter function |
 
 #### Returns
 
@@ -679,23 +441,14 @@ Filtered rows
 function select(data, columns): Object[];
 ```
 
-Defined in: [src/core/table.js:149](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L149)
-
 Select specific columns
 
 #### Parameters
 
-##### data
-
-`Object` \| `Object`[]
-
-Input data
-
-##### columns
-
-`string`[]
-
-Columns to select
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | `Object` \| `Object`[] | Input data |
+| `columns` | `string`[] | Columns to select |
 
 #### Returns
 
@@ -715,36 +468,17 @@ function applyColumns(
    options?): Object[];
 ```
 
-Defined in: [src/core/table.js:170](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L170)
-
 Apply a matrix of values to specific columns on each row.
 Useful for re-attaching transformed feature matrices to table rows.
 
 #### Parameters
 
-##### rows
-
-`Object`[]
-
-Source rows (will be copied unless copy=false)
-
-##### columns
-
-`string`[]
-
-Column names corresponding to matrix columns
-
-##### matrix
-
-`number`[][]
-
-Values to assign per row/column
-
-##### options?
-
-`Object` = `{}`
-
-{ copy: true } to control cloning behaviour
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `rows` | `Object`[] | Source rows (will be copied unless copy=false) |
+| `columns` | `string`[] | Column names corresponding to matrix columns |
+| `matrix` | `number`[][] | Values to assign per row/column |
+| `options` | `Object` | { copy: true } to control cloning behaviour |
 
 #### Returns
 
@@ -759,8 +493,6 @@ Rows with columns assigned
 ```ts
 function prepareX(__namedParameters?): object;
 ```
-
-Defined in: [src/core/table.js:478](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L478)
 
 Prepare feature matrix X from table-like data.
 Supports optional categorical encoding:
@@ -777,15 +509,11 @@ Returns:
 
 #### Parameters
 
-##### \_\_namedParameters?
-
-###### encode?
-
-`null` = `null`
-
-###### encoders?
-
-`null` = `null`
+| Parameter | Type |
+| ------ | ------ |
+| `__namedParameters` | \{ `encode?`: `null`; `encoders?`: `null`; \} |
+| `__namedParameters.encode?` | `null` |
+| `__namedParameters.encoders?` | `null` |
 
 #### Returns
 
@@ -841,25 +569,16 @@ encoders: object = resolvedEncoders;
 function attachSourceRows(model, prepared): Object;
 ```
 
-Defined in: [src/core/table.js:646](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L646)
-
 Attach naOmit alignment metadata to a fitted model as non-enumerable
 properties, so plot helpers can realign external per-row values (colorBy,
 labels) to the rows that survived missing-value filtering.
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted model to annotate
-
-##### prepared
-
-`Object`
-
-A prepareX() result ({ rows, validIndices, sourceLength })
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted model to annotate |
+| `prepared` | `Object` | A prepareX() result ({ rows, validIndices, sourceLength }) |
 
 #### Returns
 
@@ -875,49 +594,19 @@ The same model
 function oneHotEncodeTable(options?): Object;
 ```
 
-Defined in: [src/core/table.js:676](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L676)
-
 Utility to one-hot encode columns in a table-like object.
 
 #### Parameters
 
-##### options?
-
-###### data
-
-`Object` \| `any`[]
-
-Array of row objects or table-like input
-
-###### columns
-
-`string` \| `string`[]
-
-Column or columns to encode
-
-###### dropFirst?
-
-`boolean` = `true`
-
-Drop first dummy (gives D-1 columns)
-
-###### keepOriginal?
-
-`boolean` = `false`
-
-Keep the original categorical column
-
-###### prefix?
-
-`boolean` = `true`
-
-Prefix generated column names with original column name
-
-###### handleUnknown?
-
-`string` = `'ignore'`
-
-Behaviour for unseen categories
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options` | \{ `data`: `Object` \| `any`[]; `columns`: `string` \| `string`[]; `dropFirst?`: `boolean`; `keepOriginal?`: `boolean`; `prefix?`: `boolean`; `handleUnknown?`: `string`; \} | - |
+| `options.data` | `Object` \| `any`[] | Array of row objects or table-like input |
+| `options.columns` | `string` \| `string`[] | Column or columns to encode |
+| `options.dropFirst?` | `boolean` | Drop first dummy (gives D-1 columns) |
+| `options.keepOriginal?` | `boolean` | Keep the original categorical column |
+| `options.prefix?` | `boolean` | Prefix generated column names with original column name |
+| `options.handleUnknown?` | `string` | Behaviour for unseen categories |
 
 #### Returns
 
@@ -933,8 +622,6 @@ Behaviour for unseen categories
 function prepareXY(__namedParameters?): object;
 ```
 
-Defined in: [src/core/table.js:751](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/table.js#L751)
-
 Prepare feature matrix X and response vector y from table-like data.
 Supports categorical encoding for X and y via `encode` option:
   prepareXY({ X, y, data, naOmit = true, encode = null, encoders = null })
@@ -948,15 +635,11 @@ Returns:
 
 #### Parameters
 
-##### \_\_namedParameters?
-
-###### encode?
-
-`null` = `null`
-
-###### encoders?
-
-`null` = `null`
+| Parameter | Type |
+| ------ | ------ |
+| `__namedParameters` | \{ `encode?`: `null`; `encoders?`: `null`; \} |
+| `__namedParameters.encode?` | `null` |
+| `__namedParameters.encoders?` | `null` |
 
 #### Returns
 

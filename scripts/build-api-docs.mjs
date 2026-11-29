@@ -124,6 +124,13 @@ function main() {
     // TypeDoc may emit its own front matter (from frontmatterGlobals) — strip it.
     body = body.replace(/^---\n[\s\S]*?\n---\n/, '');
 
+    // Drop "Overrides" / "Inherited from" / "Implementation of" cross-references
+    // (base classes are not exported, so the target is never on the site), and
+    // a constructor's "Returns <the class>", which says nothing.
+    body = body
+      .replace(/^#{4,6} (Overrides|Inherited from|Implementation of)\n\n(```ts\n[^`]*?```|\[.*)\n\n/gm, '')
+      .replace(/^###### Returns\n\n\[`\w+`\]\(#[\w-]+\)\n\n(?=#### |\*\*\*)/gm, '');
+
     // Rewrite relative *.md links to permalinks (keep any #anchor).
     body = body.replace(/\]\(([^)]+?\.md)(#[^)]*)?\)/g, (m, target, anchor = '') => {
       if (/^https?:/.test(target)) return m;

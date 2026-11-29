@@ -1,91 +1,20 @@
-# tangent/ds documentation Site
+# Documentation site
 
-This directory contains the Jekyll-based documentation site for tangent/ds.
+Jekyll site with the [just-the-docs](https://just-the-docs.com/) theme,
+published at <https://tangent-to.github.io/ds/>.
 
-## Local development
+- Hand-written pages: `index.md`, `getting-started.md`, `tutorials.md`,
+  `examples.md`, `api-reference.md`.
+- `api/` is generated from JSDoc by `npm run docs:api`
+  (`scripts/build-api-docs.mjs`, TypeDoc config in `typedoc.json`). Do not edit it by hand.
 
-### Prerequisites
-
-- Ruby 2.7 or higher
-- Bundler
-
-### Setup
-
-```bash
-cd docs
-bundle install
-```
-
-### Run locally
+Run locally (Ruby and Bundler required):
 
 ```bash
-bundle exec jekyll serve
+npm run docs:api
+cd docs && bundle install && bundle exec jekyll serve   # http://localhost:4000/ds/
 ```
 
-Then visit `http://localhost:4000/ds/`
-
-### Live reload
-
-For automatic rebuilding on file changes:
-
-```bash
-bundle exec jekyll serve --livereload
-```
-
-## Structure
-
-```
-docs/
-├── _config.yml              # Jekyll configuration
-├── Gemfile                  # Ruby dependencies
-├── index.md                 # Home page
-├── getting-started.md       # Getting started guide
-├── tutorials.md             # Tutorials index
-├── api-reference.md         # API reference index
-├── examples.md              # Code examples
-├── _tutorials/              # Tutorial content (to be added)
-├── _api/                    # API documentation (to be added)
-└── assets/
-    └── images/
-        └── logo.png         # Site logo (placeholder)
-```
-
-## Adding content
-
-### New tutorial
-
-1. Create a markdown file in `_tutorials/`
-2. Add front matter:
-
-```yaml
----
-layout: default
-title: "Your Tutorial Title"
-parent: Tutorials
-nav_order: 1
----
-```
-
-### New API documentation
-
-1. Create a markdown file in `_api/`
-2. Add front matter:
-
-```yaml
----
-layout: default
-title: "Module Name"
-parent: API Reference
-nav_order: 1
----
-```
-
-## Theme
-
-This site uses [Just the Docs](https://just-the-docs.com/) theme with minimal customization.
-
-## Deployment
-
-The site is configured to deploy to GitHub Pages automatically when changes are pushed to the main branch.
-
-GitHub Pages URL: `https://tangent-to.github.io/ds/`
+Deploy: run the `Deploy Site` workflow (`.github/workflows/deploy-site.yml`)
+from the Actions tab. It regenerates `api/`, converts the user-guide
+notebooks, and pushes `docs/` to `gh-pages`.

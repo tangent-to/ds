@@ -20,41 +20,17 @@ function featureImportance(
    options?): Object[];
 ```
 
-Defined in: [src/ml/interpret.js:18](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/interpret.js#L18)
-
 Compute feature importance via permutation
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted model with predict method
-
-##### X
-
-`number`[][]
-
-Feature matrix
-
-##### y
-
-`number`[]
-
-Target values
-
-##### scoreFn
-
-`Function`
-
-Scoring function (yTrue, yPred) => score
-
-##### options?
-
-`Object` = `{}`
-
-{nRepeats, seed}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted model with predict method |
+| `X` | `number`[][] | Feature matrix |
+| `y` | `number`[] | Target values |
+| `scoreFn` | `Function` | Scoring function (yTrue, yPred) => score |
+| `options` | `Object` | {nRepeats, seed} |
 
 #### Returns
 
@@ -70,23 +46,14 @@ Feature importance scores
 function coefficientImportance(model, featureNames?): Object[];
 ```
 
-Defined in: [src/ml/interpret.js:71](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/interpret.js#L71)
-
 Compute coefficient-based feature importance (for linear models)
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted linear model with coefficients
-
-##### featureNames?
-
-`string`[] = `null`
-
-Feature names (optional)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `model` | `Object` | `undefined` | Fitted linear model with coefficients |
+| `featureNames` | `string`[] | `null` | Feature names (optional) |
 
 #### Returns
 
@@ -106,35 +73,16 @@ function partialDependence(
    options?): Object;
 ```
 
-Defined in: [src/ml/interpret.js:101](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/interpret.js#L101)
-
 Compute partial dependence for a feature
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted model with predict method
-
-##### X
-
-`number`[][]
-
-Feature matrix
-
-##### feature
-
-`number`
-
-Feature index
-
-##### options?
-
-`Object` = `{}`
-
-{gridSize, percentiles}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted model with predict method |
+| `X` | `number`[][] | Feature matrix |
+| `feature` | `number` | Feature index |
+| `options` | `Object` | {gridSize, percentiles} |
 
 #### Returns
 
@@ -153,29 +101,15 @@ function residualPlotData(
    y): Object;
 ```
 
-Defined in: [src/ml/interpret.js:155](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/interpret.js#L155)
-
 Compute residual plot data
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted model with predict method
-
-##### X
-
-`number`[][]
-
-Feature matrix
-
-##### y
-
-`number`[]
-
-Target values
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted model with predict method |
+| `X` | `number`[][] | Feature matrix |
+| `y` | `number`[] | Target values |
 
 #### Returns
 
@@ -191,23 +125,14 @@ Target values
 function correlationMatrix(X, featureNames?): Object;
 ```
 
-Defined in: [src/ml/interpret.js:185](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/interpret.js#L185)
-
 Compute correlation matrix
 
 #### Parameters
 
-##### X
-
-`number`[][]
-
-Feature matrix
-
-##### featureNames?
-
-`string`[] = `null`
-
-Feature names (optional)
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X` | `number`[][] | `undefined` | Feature matrix |
+| `featureNames` | `string`[] | `null` | Feature names (optional) |
 
 #### Returns
 
@@ -228,41 +153,17 @@ function learningCurve(
    options?): Object;
 ```
 
-Defined in: [src/ml/interpret.js:244](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/interpret.js#L244)
-
 Learning curve data (performance vs training size)
 
 #### Parameters
 
-##### fitFn
-
-`Function`
-
-Function to fit model: (X, y) => model
-
-##### scoreFn
-
-`Function`
-
-Scoring function: (yTrue, yPred) => score
-
-##### X
-
-`number`[][]
-
-Feature matrix
-
-##### y
-
-`any`[]
-
-Target values
-
-##### options?
-
-`Object` = `{}`
-
-{trainSizes, cv}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `fitFn` | `Function` | Function to fit model: (X, y) => model |
+| `scoreFn` | `Function` | Scoring function: (yTrue, yPred) => score |
+| `X` | `number`[][] | Feature matrix |
+| `y` | `any`[] | Target values |
+| `options` | `Object` | {trainSizes, cv} |
 
 #### Returns
 

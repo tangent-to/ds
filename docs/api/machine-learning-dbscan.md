@@ -15,23 +15,14 @@ permalink: /api/machine-learning/dbscan
 function fit(X, options?): Object;
 ```
 
-Defined in: [src/ml/dbscan.js:108](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/dbscan.js#L108)
-
 Fit DBSCAN clustering model
 
 #### Parameters
 
-##### X
-
-`any`
-
-Data matrix (n samples × d features)
-
-##### options?
-
-`Object` = `{}`
-
-{eps: neighborhood radius, minSamples: min points for core}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `any` | Data matrix (n samples × d features) |
+| `options` | `Object` | {eps: neighborhood radius, minSamples: min points for core} |
 
 #### Returns
 
@@ -51,8 +42,6 @@ function predict(
    eps): number[];
 ```
 
-Defined in: [src/ml/dbscan.js:205](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/dbscan.js#L205)
-
 Predict cluster labels for new data points
 Note: DBSCAN doesn't naturally support prediction on new points.
 This implementation assigns new points to the cluster of their nearest core point
@@ -60,29 +49,12 @@ if within eps distance, otherwise marks as noise.
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted model from fit()
-
-##### X
-
-`number`[][]
-
-New data points
-
-##### X\_train
-
-`number`[][]
-
-Original training data
-
-##### eps
-
-`number`
-
-Maximum distance for neighborhood
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted model from fit() |
+| `X` | `number`[][] | New data points |
+| `X_train` | `number`[][] | Original training data |
+| `eps` | `number` | Maximum distance for neighborhood |
 
 #### Returns
 

@@ -15,17 +15,13 @@ permalink: /api/core/persistence
 function saveModel(model): string;
 ```
 
-Defined in: [src/core/persistence.js:11](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/persistence.js#L11)
-
 Save model to JSON
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Model object with toJSON method or estimator instance
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Model object with toJSON method or estimator instance |
 
 #### Returns
 
@@ -41,17 +37,13 @@ JSON string representation of the model
 function loadModel(json): Object;
 ```
 
-Defined in: [src/core/persistence.js:44](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/persistence.js#L44)
-
 Load model from JSON
 
 #### Parameters
 
-##### json
-
-`string`
-
-JSON string representation
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `json` | `string` | JSON string representation |
 
 #### Returns
 
@@ -67,24 +59,15 @@ Reconstructed model object
 function addSerializationSupport(EstimatorClass, toJSONFn): void;
 ```
 
-Defined in: [src/core/persistence.js:113](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/persistence.js#L113)
-
 Add toJSON method to an estimator class prototype
 This allows models to define their own serialization logic
 
 #### Parameters
 
-##### EstimatorClass
-
-`Function`
-
-Estimator class
-
-##### toJSONFn
-
-`Function`
-
-Custom toJSON function
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `EstimatorClass` | `Function` | Estimator class |
+| `toJSONFn` | `Function` | Custom toJSON function |
 
 #### Returns
 
@@ -98,18 +81,14 @@ Custom toJSON function
 function serializeValue(value): any;
 ```
 
-Defined in: [src/core/persistence.js:123](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/persistence.js#L123)
-
 Serialize model to file-safe object
 Handles special types like undefined, Infinity, NaN
 
 #### Parameters
 
-##### value
-
-`any`
-
-Value to serialize
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `value` | `any` | Value to serialize |
 
 #### Returns
 
@@ -125,17 +104,13 @@ Serializable value
 function deserializeValue(value): any;
 ```
 
-Defined in: [src/core/persistence.js:154](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/persistence.js#L154)
-
 Deserialize value from file-safe object
 
 #### Parameters
 
-##### value
-
-`any`
-
-Value to deserialize
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `value` | `any` | Value to deserialize |
 
 #### Returns
 
@@ -151,18 +126,14 @@ Deserialized value
 function makeSaveable(model): Object;
 ```
 
-Defined in: [src/core/persistence.js:186](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/core/persistence.js#L186)
-
 Create a saveable model wrapper
 Adds save() method to any model object
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Model object
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Model object |
 
 #### Returns
 

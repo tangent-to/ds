@@ -15,23 +15,14 @@ permalink: /api/machine-learning/polynomial
 function polynomialFeatures(X, degree): number[][];
 ```
 
-Defined in: [src/ml/polynomial.js:30](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/polynomial.js#L30)
-
 Create polynomial features from input
 
 #### Parameters
 
-##### X
-
-`any`
-
-Input features (n × 1 for univariate)
-
-##### degree
-
-`number`
-
-Polynomial degree
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `any` | Input features (n × 1 for univariate) |
+| `degree` | `number` | Polynomial degree |
 
 #### Returns
 
@@ -50,29 +41,15 @@ function fit(
    options?): Object;
 ```
 
-Defined in: [src/ml/polynomial.js:75](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/polynomial.js#L75)
-
 Fit polynomial regression model
 
 #### Parameters
 
-##### X
-
-`number`[] \| `number`[][]
-
-Input data (can be 1D for univariate)
-
-##### y
-
-`number`[]
-
-Target values
-
-##### options?
-
-`Object` = `{}`
-
-{degree: polynomial degree, intercept: include intercept}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `number`[] \| `number`[][] | Input data (can be 1D for univariate) |
+| `y` | `number`[] | Target values |
+| `options` | `Object` | {degree: polynomial degree, intercept: include intercept} |
 
 #### Returns
 
@@ -91,29 +68,15 @@ function predict(
    options?): number[];
 ```
 
-Defined in: [src/ml/polynomial.js:120](https://github.com/tangent-to/ds/blob/09615975dac258601b705b966868b430eb321dc8/src/ml/polynomial.js#L120)
-
 Predict using polynomial regression model
 
 #### Parameters
 
-##### model
-
-`Object`
-
-Fitted model from fit()
-
-##### X
-
-`number`[] \| `number`[][]
-
-New data
-
-##### options?
-
-`Object` = `{}`
-
-{intercept: boolean}
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `model` | `Object` | Fitted model from fit() |
+| `X` | `number`[] \| `number`[][] | New data |
+| `options` | `Object` | {intercept: boolean} |
 
 #### Returns
 
