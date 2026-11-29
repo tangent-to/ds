@@ -13,8 +13,9 @@
 #   (theta, beta) (lme4's own uses steps of 1e-4 and loses up to ~1e-3);
 #   logLikExact is the Laplace log-likelihood at those estimates with log|L|
 #   from the weights at the conditional mode.
-# Factors enter the fixed part as treatment-coded 0/1 columns written into
-# the data, so the formulas ds reads name numeric columns only.
+# Factors are character columns, as ds reads them; levels sort in the C
+# locale (code-point order), as in ds, and a character response is made a
+# factor for glmer.
 #
 # Writes tests/fixtures/mixed-models-lme4.json, or the path given as the
 # first argument.
@@ -24,17 +25,12 @@ suppressPackageStartupMessages({
   library(palmerpenguins)
   library(numDeriv)
 })
+invisible(Sys.setlocale("LC_COLLATE", "C"))
 
 args <- commandArgs(trailingOnly = TRUE)
 out_path <- if (length(args) >= 1) args[[1]] else {
   here <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
   file.path(here, "..", "tests", "fixtures", "mixed-models-lme4.json")
-}
-
-dummies <- function(d, column, prefix = column) {
-  levels <- levels(factor(d[[column]]))
-  for (level in levels[-1]) d[[paste0(prefix, level)]] <- as.numeric(d[[column]] == level)
-  d
 }
 
 # Data ----------------------------------------------------------------------
@@ -43,11 +39,11 @@ penguins_df <- penguins_df[complete.cases(penguins_df[, c("body_mass_g", "flippe
                                                           "bill_length_mm", "bill_depth_mm", "sex")]), ]
 penguins_df$species <- as.character(penguins_df$species)
 penguins_df$island <- as.character(penguins_df$island)
-penguins_df$female <- as.numeric(penguins_df$sex == "female")
+penguins_df$sex <- as.character(penguins_df$sex)
 penguins_df$body_mass_kg <- penguins_df$body_mass_g / 1000
 penguins_df$w <- 1 + (seq_len(nrow(penguins_df)) %% 3)
 penguins_df <- penguins_df[, c("species", "island", "body_mass_g", "body_mass_kg", "flipper_length_mm",
-                               "bill_length_mm", "bill_depth_mm", "female", "w")]
+                               "bill_length_mm", "bill_depth_mm", "sex", "w")]
 rownames(penguins_df) <- NULL
 
 sleep_df <- as.data.frame(sleepstudy)
@@ -56,15 +52,14 @@ sleep_df$Subject <- as.character(sleep_df$Subject)
 cbpp_df <- as.data.frame(cbpp)
 cbpp_df$herd <- as.character(cbpp_df$herd)
 cbpp_df$prop <- cbpp_df$incidence / cbpp_df$size
-cbpp_df <- dummies(cbpp_df, "period")
 cbpp_df$period <- as.character(cbpp_df$period)
 
 grouse_df <- as.data.frame(grouseticks)
 grouse_df$LOCATION <- as.character(grouse_df$LOCATION)
 grouse_df$BROOD <- as.character(grouse_df$BROOD)
 grouse_df$HEIGHT_s <- as.numeric(scale(grouse_df$HEIGHT))
-grouse_df <- dummies(grouse_df, "YEAR")
-grouse_df <- grouse_df[, c("TICKS", "BROOD", "LOCATION", "HEIGHT_s", "YEAR96", "YEAR97")]
+grouse_df$YEAR <- as.character(grouse_df$YEAR)
+grouse_df <- grouse_df[, c("TICKS", "BROOD", "LOCATION", "HEIGHT_s", "YEAR")]
 
 # A Poisson model with correlated random intercepts and slopes, simulated
 set.seed(20261128)
@@ -87,17 +82,20 @@ cases <- list(
   penguins_species_reml = list(data = "penguins", formula = "body_mass_g ~ flipper_length_mm + (1 | species)"),
   penguins_crossed_reml = list(data = "penguins", formula = "bill_length_mm ~ bill_depth_mm + (1 | species) + (1 | island)"),
   penguins_weighted_reml = list(data = "penguins", formula = "body_mass_g ~ flipper_length_mm + (1 | species)", weights = "w"),
+  penguins_sex_reml = list(data = "penguins", formula = "body_mass_g ~ flipper_length_mm + sex + (1 | island)"),
+  penguins_sex_interaction_ml = list(data = "penguins", formula = "body_mass_g ~ flipper_length_mm * sex + (1 | species)",
+                                     REML = FALSE),
   sleepstudy_slopes_reml = list(data = "sleepstudy", formula = "Reaction ~ Days + (Days | Subject)"),
   sleepstudy_slopes_ml = list(data = "sleepstudy", formula = "Reaction ~ Days + (Days | Subject)", REML = FALSE),
   sleepstudy_uncorrelated_reml = list(data = "sleepstudy", formula = "Reaction ~ Days + (Days || Subject)"),
   sleepstudy_intercept_ml = list(data = "sleepstudy", formula = "Reaction ~ Days + (1 | Subject)", REML = FALSE),
   cbpp_binomial = list(data = "cbpp", family = "binomial", weights = "size",
-                       formula = "prop ~ period2 + period3 + period4 + (1 | herd)"),
+                       formula = "prop ~ period + (1 | herd)"),
   penguins_binomial = list(data = "penguins", family = "binomial",
-                           formula = "female ~ body_mass_kg + (1 | species)"),
+                           formula = "sex ~ body_mass_kg + (1 | species)"),
   simulated_binomial_slopes = list(data = "simulated", family = "binomial", formula = "binary ~ x + (x | g)"),
   grouseticks_poisson = list(data = "grouseticks", family = "poisson",
-                             formula = "TICKS ~ YEAR96 + YEAR97 + HEIGHT_s + (1 | BROOD) + (1 | LOCATION)"),
+                             formula = "TICKS ~ YEAR + HEIGHT_s + (1 | BROOD) + (1 | LOCATION)"),
   simulated_poisson_slopes = list(data = "simulated", family = "poisson", formula = "count ~ x + (x | g)")
 )
 
@@ -144,6 +142,8 @@ fit_case <- function(spec, control) {
   family <- if (is.null(spec$family)) "gaussian" else spec$family
   w <- if (is.null(spec$weights)) NULL else d[[spec$weights]]
   d$.w <- if (is.null(w)) rep(1, nrow(d)) else w
+  response <- all.vars(f)[1]
+  if (is.character(d[[response]])) d[[response]] <- factor(d[[response]])
   model <- if (family == "gaussian") {
     REML <- if (is.null(spec$REML)) TRUE else spec$REML
     if (is.null(control)) lmer(f, data = d, REML = REML, weights = .w)

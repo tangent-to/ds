@@ -96,6 +96,15 @@ Supports multiple calling conventions:
 - fit('y ~ x1 + x2', data) - R-style formula
 - fit({ formula: 'y ~ x1 + x2', data }) - formula in object
 
+In a formula, string and boolean columns (and factor(x), C(x)) are
+factors coded as R's model.matrix: treatment contrasts with the first
+level (code-point order) as reference, one column per level for the first
+factor of 'y ~ 0 + f', interactions named as R's ('speciesGentoo:x').
+The levels are kept for predict and toJSON; a new level is an error. A
+binomial response of strings is a factor whose first level is failure;
+with `multiclass: 'multinomial'`, a response with three or more levels
+is fitted as nnet::multinom.
+
 ###### Parameters
 
 | Parameter | Type |
@@ -355,7 +364,7 @@ models:
 ###### classes
 
 ```ts
-classes: any[] | null;
+classes: any;
 ```
 
 ###### targetNames
@@ -410,6 +419,24 @@ formula: any;
 
 ```ts
 omitted: any;
+```
+
+###### xlevels
+
+```ts
+xlevels: any;
+```
+
+###### formulaIntercept
+
+```ts
+formulaIntercept: any;
+```
+
+###### responseLevels
+
+```ts
+responseLevels: string[] | null;
 ```
 
 ##### fromJSON()

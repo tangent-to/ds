@@ -14,7 +14,7 @@ import { fitGLM, fitGLMM, predictGLM, predictGLMM } from '../glm.js';
 import { fitMultinomial, predictMultinomial } from '../multinomial.js';
 import { createFamily as _createFamily, getCanonicalLink } from '../families.js';
 import { mean } from '../../core/math.js';
-import { applyFormula, parseFormula } from '../../core/formula.js';
+import { applyFormula, factorLevels, levelLabel, parseFormula } from '../../core/formula.js';
 
 /** Rows of a mixed model's random-effects table, lme4 style, with the residual */
 function randomEffectRows(m) {
@@ -138,12 +138,24 @@ export class GLM extends Estimator {
    * - fit({ X, y, groups, data }) for mixed models
    * - fit('y ~ x1 + x2', data) - R-style formula
    * - fit({ formula: 'y ~ x1 + x2', data }) - formula in object
+   *
+   * In a formula, string and boolean columns (and factor(x), C(x)) are
+   * factors coded as R's model.matrix: treatment contrasts with the first
+   * level (code-point order) as reference, one column per level for the first
+   * factor of 'y ~ 0 + f', interactions named as R's ('speciesGentoo:x').
+   * The levels are kept for predict and toJSON; a new level is an error. A
+   * binomial response of strings is a factor whose first level is failure;
+   * with `multiclass: 'multinomial'`, a response with three or more levels
+   * is fitted as nnet::multinom.
    */
   fit(...args) {
     let X, y, weights, offset, _groups, randomEffectsData;
-    // Forget a previous formula fit's formula and omitted rows
+    // Forget a previous formula fit's formula, omitted rows and levels
     this._formula = undefined;
     this._omitted = undefined;
+    this._xlevels = undefined;
+    this._formulaIntercept = undefined;
+    this._responseLevels = undefined;
 
     // Check for formula-based input
     if (args.length >= 1 && typeof args[0] === 'string') {
@@ -236,6 +248,9 @@ export class GLM extends Estimator {
     // Weights and offset may be column names or arrays aligned with data
     const { weights: weightsOpt, offset: offsetOpt } = options;
     const columnOpts = [weightsOpt, offsetOpt].filter((v) => typeof v === 'string');
+    // The model has an intercept unless the formula ('0 + x', 'x - 1') or the
+    // intercept option removes it; factors are coded for that
+    const hasIntercept = this.params.intercept !== false && parseFormula(formula).intercept;
 
     // Parse formula and apply to data. Do not bake the intercept column into
     // the design matrix here; let fitGLM/fitGLMM add it so model.intercept is
@@ -243,6 +258,7 @@ export class GLM extends Estimator {
     // variable the formula uses are dropped, as R's na.omit does.
     const result = applyFormula(formula, data, {
       intercept: false,
+      modelIntercept: hasIntercept,
       naOmit: options.naOmit ?? options.omit_missing ?? true,
       naVariables: columnOpts,
     });
@@ -253,6 +269,21 @@ export class GLM extends Estimator {
     this._columnY = result.parsed.response.variable;
     this._formula = formula;
     this._omitted = result.omitted;
+    this._xlevels = result.xlevels;
+    this._formulaIntercept = hasIntercept;
+    this._responseLevels = undefined;
+    this._models = null;
+    this._classes = null;
+    this._targetNames = null;
+    this._isMulticlass = false;
+    this._isMultiOutput = false;
+    this._isMultinomial = false;
+
+    if (this.params.multiclass === 'multinomial' && this.params.family === 'binomial' && !result.randomEffects) {
+      const classes = factorLevels(result.y);
+      if (classes.length > 2) return this._fitMultinomialDesign(result, classes);
+    }
+    const y = this._codeResponse(result.y);
 
     const perRow = (v) => {
       if (v == null) return undefined;
@@ -271,7 +302,7 @@ export class GLM extends Estimator {
       link: this.params.link,
       weights,
       offset,
-      intercept: this.params.intercept,
+      intercept: hasIntercept,
       maxIter: this.params.maxIter,
       tol: this.params.tol,
       regularization: this.params.regularization,
@@ -282,15 +313,72 @@ export class GLM extends Estimator {
 
     if (this._isMixed) {
       // Fit GLMM with random effects from formula
-      this._model = fitGLMM(result.X, result.y, result.randomEffects, fitOptions);
+      this._model = fitGLMM(result.X, y, result.randomEffects, fitOptions);
     } else {
       // Fit GLM
-      this._model = fitGLM(result.X, result.y, fitOptions);
+      this._model = fitGLM(result.X, y, fitOptions);
     }
 
     this._postFitProcessing();
     this.fitted = true;
     return this;
+  }
+
+  /**
+   * A formula fit's response as numbers. A binomial response of strings is a
+   * factor, as in R's glm: its first level (code-point order) is failure (0)
+   * and every other level success (1); booleans are FALSE 0 and TRUE 1.
+   * @private
+   */
+  _codeResponse(values) {
+    if (!values.some((v) => typeof v === 'string' || typeof v === 'boolean')) return values;
+    if (this.params.family !== 'binomial') {
+      throw new Error(
+        `Response '${this._columnY}' has text or logical values; only the binomial family takes a factor response`,
+      );
+    }
+    if (values.every((v) => typeof v === 'boolean')) {
+      this._responseLevels = ['FALSE', 'TRUE'];
+      return values.map((v) => (v ? 1 : 0));
+    }
+    this._responseLevels = factorLevels(values);
+    return values.map((v) => (levelLabel(v) === this._responseLevels[0] ? 0 : 1));
+  }
+
+  /**
+   * Multinomial logistic regression on a formula's design matrix: the first
+   * class (code-point order) is the reference, as nnet::multinom
+   * @private
+   */
+  _fitMultinomialDesign(result, classes) {
+    const index = new Map(classes.map((c, k) => [c, k]));
+    const y = result.y.map((v) => index.get(levelLabel(v)));
+    this._classes = classes;
+    this._targetNames = classes.slice(1);
+    this._model = fitMultinomial(result.X, y, {
+      intercept: this._formulaIntercept,
+      maxIter: this.params.maxIter,
+      tol: this.params.tol,
+    });
+    this._isMixed = false;
+    this._isMultiOutput = true;
+    this._isMultinomial = true;
+    this.fitted = true;
+    return this;
+  }
+
+  /**
+   * The design of a formula fit on new data, coded with the fit's factor
+   * levels
+   * @private
+   */
+  _formulaDesign(data, options = {}) {
+    return applyFormula(this._formula, data, {
+      intercept: false,
+      modelIntercept: this._formulaIntercept ?? this.params.intercept,
+      xlevels: this._xlevels,
+      ...options,
+    });
   }
 
   /**
@@ -924,7 +1012,9 @@ export class GLM extends Estimator {
     if (this._isMultinomial && this._model && !this._models) {
       // Parse input
       let Xmat;
-      if (typeof X === 'object' && !Array.isArray(X) && X.data) {
+      if (typeof X === 'object' && !Array.isArray(X) && X.data && this._formula && !X.X) {
+        Xmat = this._formulaDesign(X.data, { response: false }).X;
+      } else if (typeof X === 'object' && !Array.isArray(X) && X.data) {
         const prepared = prepareX({
           columns: X.X || this._columnsX,
           data: X.data,
@@ -1048,8 +1138,7 @@ export class GLM extends Estimator {
         const first = normalize(opts.data)[0] || {};
         const random = this._isMixed && options.random !== false &&
           randomVariables(this._formula).every((v) => v in first);
-        const design = applyFormula(this._formula, opts.data, {
-          intercept: false,
+        const design = this._formulaDesign(opts.data, {
           response: false,
           random,
           naVariables: typeof opts.offset === 'string' ? [opts.offset] : [],
@@ -1799,8 +1888,10 @@ export class GLM extends Estimator {
         // missing); score the complete rows.
         let observed, kept, nSource;
         if (this._formula && !yTrue.X) {
-          const design = applyFormula(this._formula, yTrue.data, { intercept: false });
-          observed = design.y;
+          const design = this._formulaDesign(yTrue.data);
+          observed = this._responseLevels
+            ? design.y.map((v) => (typeof v === 'boolean' ? +v : levelLabel(v) === this._responseLevels[0] ? 0 : 1))
+            : design.y;
           kept = design.rowIndices;
           nSource = design.rows.length + design.omitted.length;
         } else {
@@ -1869,6 +1960,9 @@ export class GLM extends Estimator {
       columnY: this._columnY,
       formula: this._formula ?? null,
       omitted: this._omitted ?? null,
+      xlevels: this._xlevels ?? null,
+      formulaIntercept: this._formulaIntercept ?? null,
+      responseLevels: this._responseLevels ?? null,
     };
   }
 
@@ -1889,6 +1983,9 @@ export class GLM extends Estimator {
     instance._columnY = obj.columnY;
     if (obj.formula) instance._formula = obj.formula;
     if (obj.omitted) instance._omitted = obj.omitted;
+    if (obj.xlevels) instance._xlevels = obj.xlevels;
+    if (obj.formulaIntercept != null) instance._formulaIntercept = obj.formulaIntercept;
+    if (obj.responseLevels) instance._responseLevels = obj.responseLevels;
 
     // Deserialize multiclass/multi-output models
     if (obj.models) {

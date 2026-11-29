@@ -48,6 +48,7 @@ describe('mixed models match lme4 at its optimum', () => {
       const se = list(R.se);
 
       expect(m.converged).toBe(true);
+      expect(model._getCoefLabels()).toEqual(list(R.fixefNames));
       expect(m.n).toBe(R.nobs);
       expect(m.df).toBe(R.df);
       if (spec.family === 'gaussian') expect(m.REML).toBe(spec.REML);
@@ -96,6 +97,8 @@ describe('mixed models match lme4 at its optimum', () => {
       }
 
       near(m.fitted, R.fitted, spec.family === 'gaussian' ? 1e-7 : 1e-5, 1e-3, 'fitted');
+      // predict() codes the data's factors with the fit's levels
+      near(model.predict({ data: data[spec.data] }), R.fitted, spec.family === 'gaussian' ? 1e-7 : 1e-5, 1e-3, 'predict');
       expect(m.singular).toBe(R.messages.some((msg) => /singular/.test(msg)));
     });
   }
@@ -135,7 +138,7 @@ describe('mixed models: what ds refuses', () => {
   });
 
   it('refuses REML for binomial and Poisson, and regularization', () => {
-    expect(glm({ family: 'binomial', REML: true }, 'female ~ body_mass_kg + (1 | species)')).toThrow(/REML/);
+    expect(glm({ family: 'binomial', REML: true }, 'sex ~ body_mass_kg + (1 | species)')).toThrow(/REML/);
     expect(glm({ regularization: { alpha: 1 } }, 'body_mass_g ~ flipper_length_mm + (1 | island)'))
       .toThrow(/Regularization/);
   });

@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Factors in formulas, as R's `model.matrix`**: string and boolean columns,
+  `factor(x)` and `C(x)` take treatment contrasts (levels in code-point
+  order, R's under `LC_COLLATE=C`), full dummies after `0 +` or `- 1`, and
+  R's interaction coding and names; levels are kept for `predict` and JSON,
+  and a new level is an error. Checked against R (`model.matrix`, `glm`,
+  `lmer`/`glmer`, `multinom`) and patsy/statsmodels.
 - **Parallel folds for neural models.** `crossValidate`, `tuning.GridSearchCV`,
   `tuning.RandomSearchCV` and the `GridSearchCV` estimator take
   `workers: n | 'auto'`: they return a Promise, and `MLPRegressor` fold fits
