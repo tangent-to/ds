@@ -11,7 +11,12 @@ import { special } from '@tangent.to/proba';
  */
 
 const EPS = 1e-12;
-const LOG_TWO_PI = Math.log(2 * Math.PI);
+const PROBIT_THRESH = -special.normalQuantile(Number.EPSILON);
+
+/** y log(y / mu), taken as 0 when y is 0 */
+function ylogy(y, mu) {
+  return y > 0 ? y * Math.log(y / mu) : 0;
+}
 
 // log-gamma via @tangent.to/proba's Lanczos implementation (was simple-statistics)
 const logGamma = special.lgamma;
@@ -120,69 +125,26 @@ export class LogitLink {
 export class ProbitLink {
   name = 'probit';
 
-  qnorm(p) {
-    // Approximation of inverse normal CDF (Beasley-Springer-Moro algorithm)
-    if (p <= 0) return -Infinity;
-    if (p >= 1) return Infinity;
-
-    const a0 = 2.50662823884;
-    const a1 = -18.61500062529;
-    const a2 = 41.39119773534;
-    const a3 = -25.44106049637;
-    const b1 = -8.47351093090;
-    const b2 = 23.08336743743;
-    const b3 = -21.06224101826;
-    const b4 = 3.13082909833;
-    const c0 = -2.78718931138;
-    const c1 = -2.29796479134;
-    const c2 = 4.85014127135;
-    const c3 = 2.32121276858;
-    const d1 = 3.54388924762;
-    const d2 = 1.63706781897;
-
-    const q = p - 0.5;
-
-    if (Math.abs(q) <= 0.42) {
-      const r = q * q;
-      return q * (a0 + r * (a1 + r * (a2 + r * a3))) /
-        (1 + r * (b1 + r * (b2 + r * (b3 + r * b4))));
-    } else {
-      let r = p;
-      if (q > 0) r = 1 - p;
-      r = Math.sqrt(-Math.log(r));
-      const val = (c0 + r * (c1 + r * (c2 + r * c3))) /
-        (1 + r * (d1 + r * d2));
-      return q < 0 ? -val : val;
-    }
-  }
-
   dnorm(x) {
     // Standard normal PDF
     return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
   }
 
-  pnorm(x) {
-    // Standard normal CDF (approximation)
-    const t = 1 / (1 + 0.2316419 * Math.abs(x));
-    const d = 0.3989423 * Math.exp(-x * x / 2);
-    const p = d * t *
-      (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-    return x > 0 ? 1 - p : p;
-  }
-
   linkfun(mu) {
     return mu.map((m) => {
       const p = Math.max(1e-10, Math.min(1 - 1e-10, m));
-      return this.qnorm(p);
+      return special.normalQuantile(p);
     });
   }
 
+  // As R's binomial(link = "probit"): eta is clamped where pnorm reaches 0 or
+  // 1 in double precision, and dmu/deta is kept above machine epsilon.
   linkinv(eta) {
-    return eta.map((e) => this.pnorm(e));
+    return eta.map((e) => special.normalCdf(Math.min(Math.max(e, -PROBIT_THRESH), PROBIT_THRESH)));
   }
 
   mu_eta(eta) {
-    return eta.map((e) => this.dnorm(e));
+    return eta.map((e) => Math.max(this.dnorm(e), Number.EPSILON));
   }
 
   valideta(eta) {
@@ -333,14 +295,24 @@ export class Gaussian {
     return this.link.validmu(mu);
   }
 
-  logLikelihood(y, mu, weights = null, phi = 1) {
+  /**
+   * Log-likelihood as R's `logLik.glm`: the variance is the ML estimate
+   * deviance / n, and each observation has variance sigma^2 / weight.
+   * Rows with zero weight are left out.
+   */
+  logLikelihood(y, mu, weights = null) {
     const w = weights || Array(y.length).fill(1);
-    let logLik = 0;
+    let dev = 0;
+    let nobs = 0;
+    let sumLogW = 0;
     for (let i = 0; i < y.length; i++) {
-      const diff = y[i] - mu[i];
-      logLik += -0.5 * w[i] * (Math.log(2 * Math.PI * phi) + (diff * diff) / phi);
+      if (!(w[i] > 0)) continue;
+      const d = y[i] - mu[i];
+      dev += w[i] * d * d;
+      nobs++;
+      sumLogW += Math.log(w[i]);
     }
-    return logLik;
+    return -0.5 * nobs * (Math.log(2 * Math.PI * dev / nobs) + 1) + 0.5 * sumLogW;
   }
 }
 
@@ -385,9 +357,8 @@ export class Binomial {
     const w = weights || Array(y.length).fill(1);
     let dev = 0;
     for (let i = 0; i < y.length; i++) {
-      const yi = Math.max(1e-10, Math.min(1 - 1e-10, y[i]));
       const mui = Math.max(1e-10, Math.min(1 - 1e-10, mu[i]));
-      dev += 2 * w[i] * (yi * Math.log(yi / mui) + (1 - yi) * Math.log((1 - yi) / (1 - mui)));
+      dev += 2 * w[i] * (ylogy(y[i], mui) + ylogy(1 - y[i], 1 - mui));
     }
     return dev;
   }
@@ -404,13 +375,23 @@ export class Binomial {
     return this.link.validmu(mu);
   }
 
+  /**
+   * Log-likelihood as R's binomial()$aic: y is a proportion and the weight the
+   * number of trials, so each row is a binomial count with its binomial
+   * coefficient (which is 1 for 0/1 data with unit weights).
+   */
   logLikelihood(y, mu, weights = null) {
     const w = weights || Array(y.length).fill(1);
     let logLik = 0;
     for (let i = 0; i < y.length; i++) {
-      const yi = y[i];
-      const mui = Math.min(Math.max(mu[i], EPS), 1 - EPS);
-      logLik += w[i] * (yi * Math.log(mui) + (1 - yi) * Math.log(1 - mui));
+      if (!(w[i] > 0)) continue;
+      const m = Math.round(w[i]);
+      const k = Math.round(w[i] * y[i]);
+      const mui = mu[i];
+      let term = logGamma(m + 1) - logGamma(k + 1) - logGamma(m - k + 1);
+      if (k > 0) term += k * Math.log(mui);
+      if (m - k > 0) term += (m - k) * Math.log1p(-mui);
+      logLik += m > 0 ? (w[i] / m) * term : 0;
     }
     return logLik;
   }
@@ -547,16 +528,20 @@ export class Gamma {
     return this.link.validmu(mu);
   }
 
-  logLikelihood(y, mu, weights = null, phi = 1) {
+  /**
+   * Log-likelihood as R's Gamma()$aic: gamma densities with shape 1 / phi,
+   * phi = deviance / sum(weights).
+   */
+  logLikelihood(y, mu, weights = null) {
     const w = weights || Array(y.length).fill(1);
-    const shape = 1 / Math.max(phi, EPS);
+    const phi = this.deviance(y, mu, w) / w.reduce((a, b) => a + b, 0);
+    const shape = 1 / phi;
     let logLik = 0;
     for (let i = 0; i < y.length; i++) {
-      const yi = Math.max(y[i], EPS);
-      const mui = Math.max(mu[i], EPS);
-      const scale = mui * phi;
+      if (!(w[i] > 0)) continue;
+      const scale = mu[i] * phi;
       logLik += w[i] *
-        ((shape - 1) * Math.log(yi) - yi / scale - shape * Math.log(scale) - logGamma(shape));
+        ((shape - 1) * Math.log(y[i]) - y[i] / scale - shape * Math.log(scale) - logGamma(shape));
     }
     return logLik;
   }
@@ -605,8 +590,8 @@ export class InverseGaussian {
     for (let i = 0; i < y.length; i++) {
       const yi = Math.max(y[i], 1e-10);
       const mui = Math.max(mu[i], 1e-10);
-      const d = (yi - mui) / (yi * mui);
-      dev += w[i] * d * d / yi;
+      const d = yi - mui;
+      dev += w[i] * d * d / (yi * mui * mui);
     }
     return dev;
   }
@@ -622,18 +607,19 @@ export class InverseGaussian {
     return this.link.validmu(mu);
   }
 
-  logLikelihood(y, mu, weights = null, phi = 1) {
+  /**
+   * Log-likelihood as R's inverse.gaussian()$aic, with the dispersion at
+   * deviance / sum(weights).
+   */
+  logLikelihood(y, mu, weights = null) {
     const w = weights || Array(y.length).fill(1);
-    const lambda = 1 / Math.max(phi, EPS);
-    let logLik = 0;
+    const sumW = w.reduce((a, b) => a + b, 0);
+    const phi = this.deviance(y, mu, w) / sumW;
+    let sumLogY = 0;
     for (let i = 0; i < y.length; i++) {
-      const yi = Math.max(y[i], EPS);
-      const mui = Math.max(mu[i], EPS);
-      const term = (lambda * Math.pow(yi - mui, 2)) / (2 * mui * mui * yi);
-      logLik += w[i] *
-        (0.5 * (Math.log(lambda) - LOG_TWO_PI - 3 * Math.log(yi)) - term);
+      if (w[i] > 0) sumLogY += w[i] * Math.log(y[i]);
     }
-    return logLik;
+    return -0.5 * (sumW * (Math.log(phi * 2 * Math.PI) + 1) + 3 * sumLogY);
   }
 }
 
@@ -682,12 +668,9 @@ export class NegativeBinomial {
       const mui = Math.max(mu[i], 1e-10);
       const theta = this.theta;
 
-      if (yi > 0) {
-        dev += 2 * w[i] *
-          (yi * Math.log(yi / mui) - (yi + theta) * Math.log((yi + theta) / (mui + theta)));
-      } else {
-        dev += 2 * w[i] * theta * Math.log(theta / (mui + theta));
-      }
+      // As MASS's negative.binomial()$dev.resids
+      dev += 2 * w[i] *
+        (yi * Math.log(Math.max(1, yi) / mui) - (yi + theta) * Math.log((yi + theta) / (mui + theta)));
     }
     return dev;
   }
@@ -701,6 +684,26 @@ export class NegativeBinomial {
 
   validmu(mu) {
     return this.link.validmu(mu);
+  }
+
+  /**
+   * Log-likelihood with theta fixed, as MASS's negative.binomial(theta)$aic.
+   */
+  logLikelihood(y, mu, weights = null) {
+    const w = weights || Array(y.length).fill(1);
+    const theta = this.theta;
+    let logLik = 0;
+    for (let i = 0; i < y.length; i++) {
+      if (!(w[i] > 0)) continue;
+      const yi = y[i];
+      const mui = mu[i];
+      logLik += w[i] * (
+        logGamma(theta + yi) - logGamma(theta) - logGamma(yi + 1) +
+        theta * Math.log(theta) + (yi > 0 ? yi * Math.log(mui) : 0) -
+        (yi + theta) * Math.log(mui + theta)
+      );
+    }
+    return logLik;
   }
 }
 
@@ -751,7 +754,7 @@ export function createFamily(config) {
       return new NegativeBinomial(link, theta);
     default:
       throw new Error(
-        `Unknown family: ${family}. Valid families: gaussian, binomial, poisson, gamma, inverse_gaussian, negative_binomial`,
+        `Unknown family: ${familyName}. Valid families: gaussian, binomial, poisson, gamma, inverse_gaussian, negative_binomial`,
       );
   }
 }

@@ -176,6 +176,7 @@ export class GLM extends Estimator {
       tol: this.params.tol,
       regularization: this.params.regularization,
       dispersion: this.params.dispersion,
+      theta: this.params.theta,
     };
 
     if (this._isMixed) {
@@ -240,6 +241,7 @@ export class GLM extends Estimator {
       tol: this.params.tol,
       regularization: this.params.regularization,
       dispersion: this.params.dispersion,
+      theta: this.params.theta,
     };
 
     if (this._isMixed) {
@@ -598,6 +600,7 @@ export class GLM extends Estimator {
       tol: this.params.tol,
       regularization: this.params.regularization,
       dispersion: this.params.dispersion,
+      theta: this.params.theta,
     };
 
     if (this._isMixed) {

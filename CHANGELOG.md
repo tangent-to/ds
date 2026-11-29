@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   number (arrays) or dropping the row (tables; `omit_missing: true` still
   drops it). `likelihoodRatioTest` refuses models fitted to different numbers
   of rows and `compareModels` warns.
+- **GLM `logLikelihood`, `aic`, `bic` and `df` follow R's `logLik.glm`**:
+  gaussian, Gamma and inverse Gaussian count the dispersion and use R's
+  estimate of it, binomial weights are trials, and BIC counts rows with
+  nonzero weight; AIC was about 2 below R's. Fixed with them: the inverse
+  Gaussian and negative binomial deviances, float64 probit, and the `theta`
+  option, which was ignored.
 
 ### Documentation
 

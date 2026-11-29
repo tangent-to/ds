@@ -36,13 +36,14 @@ export function fitGLM(X, y, options = {}) {
     tol = 1e-8,
     regularization = null,
     dispersion = 'estimate', // 'estimate', 'fixed', or numeric value
+    theta = undefined, // negative binomial theta
   } = options;
 
   const n = X.length;
   const _p = X[0].length;
 
   // Create family object
-  const familyObj = createFamily({ family, link });
+  const familyObj = createFamily({ family, link, theta });
 
   // Add intercept if requested
   const Xmat = intercept ? addIntercept(X) : X.map((row) => [...row]);
@@ -127,10 +128,14 @@ export function fitGLM(X, y, options = {}) {
     };
   });
 
-  // Compute AIC and BIC
-  const logLik = computeLogLikelihood(y, mu, w, phi, familyObj);
-  const aic = -2 * logLik + 2 * ncoef;
-  const bic = -2 * logLik + Math.log(n) * ncoef;
+  // Log-likelihood, AIC and BIC as R's logLik.glm: the families with a free
+  // dispersion count it as a parameter, and BIC uses the number of rows with
+  // nonzero weight.
+  const logLik = familyObj.logLikelihood(y, mu, w);
+  const dfLogLik = ncoef + (DISPERSION_FAMILIES.has(familyObj.family) ? 1 : 0);
+  const nobs = w.filter((wi) => wi !== 0).length;
+  const aic = -2 * logLik + 2 * dfLogLik;
+  const bic = -2 * logLik + Math.log(nobs) * dfLogLik;
 
   // Null deviance (intercept-only model)
   const nullDeviance = computeNullDeviance(y, w, familyObj);
@@ -160,7 +165,7 @@ export function fitGLM(X, y, options = {}) {
     converged,
     n,
     p: ncoef,
-    df: ncoef,
+    df: dfLogLik,
     dfResidual: n - ncoef,
     family: familyObj.family,
     link: familyObj.link.name,
@@ -346,17 +351,8 @@ function computeDevianceResiduals(y, mu, weights, family) {
   return residuals;
 }
 
-/**
- * Compute log-likelihood (approximate for non-canonical links)
- */
-function computeLogLikelihood(y, mu, weights, phi, family) {
-  if (typeof family.logLikelihood === 'function') {
-    return family.logLikelihood(y, mu, weights, phi);
-  }
-
-  const deviance = family.deviance(y, mu, weights);
-  return -deviance / (2 * phi);
-}
+/** Families whose log-likelihood has a dispersion parameter, counted in df */
+const DISPERSION_FAMILIES = new Set(['gaussian', 'gamma', 'inverse_gaussian']);
 
 /**
  * Compute null deviance (intercept-only model)
