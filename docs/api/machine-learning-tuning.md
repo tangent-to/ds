@@ -7,6 +7,45 @@ permalink: /api/machine-learning/tuning
 ---
 # tuning
 
+## Type Aliases
+
+### SearchResult
+
+```ts
+type SearchResult = object;
+```
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+
+#### Type Declaration
+
+##### bestParams
+
+```ts
+bestParams: Object | null;
+```
+
+##### bestScore
+
+```ts
+bestScore: number;
+```
+
+##### bestModel
+
+```ts
+bestModel: any;
+```
+
+##### results
+
+```ts
+results: object[];
+```
+
 ## Variables
 
 ### distributions
@@ -15,7 +54,9 @@ permalink: /api/machine-learning/tuning
 const distributions: object;
 ```
 
-Create parameter distribution objects
+Parameter distributions for `RandomSearchCV`: `uniform(low, high)`,
+`loguniform(low, high)`, `randint(low, high)` (an integer, `high` excluded)
+and `choice(options)`.
 
 #### Type Declaration
 
@@ -25,14 +66,12 @@ Create parameter distribution objects
 uniform: (low, high) => Object;
 ```
 
-Uniform distribution
-
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `low` | `number` | - |
-| `high` | `number` | - |
+| Parameter | Type |
+| ------ | ------ |
+| `low` | `number` |
+| `high` | `number` |
 
 ###### Returns
 
@@ -44,14 +83,12 @@ Uniform distribution
 loguniform: (low, high) => Object;
 ```
 
-Log-uniform distribution (for learning rates, etc.)
-
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `low` | `number` | - |
-| `high` | `number` | - |
+| Parameter | Type |
+| ------ | ------ |
+| `low` | `number` |
+| `high` | `number` |
 
 ###### Returns
 
@@ -63,14 +100,12 @@ Log-uniform distribution (for learning rates, etc.)
 randint: (low, high) => Object;
 ```
 
-Random integer
-
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `low` | `number` | - |
-| `high` | `number` | - |
+| Parameter | Type |
+| ------ | ------ |
+| `low` | `number` |
+| `high` | `number` |
 
 ###### Returns
 
@@ -82,13 +117,11 @@ Random integer
 choice: (options) => Object;
 ```
 
-Choice from options
-
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `options` | `any`[] | - |
+| Parameter | Type |
+| ------ | ------ |
+| `options` | `any`[] |
 
 ###### Returns
 
@@ -105,34 +138,40 @@ function GridSearchCV(
    X, 
    y, 
    paramGrid, 
-options?): Object | Promise<Object>;
+   options?):
+  | SearchResult
+| Promise<SearchResult>;
 ```
 
-Grid Search Cross-Validation
+Grid search: cross-validates every combination of `paramGrid` on the same
+folds and refits the best (highest mean score) on all the data.
 
 With `workers` (an integer above 1, or 'auto') it returns a Promise of the
-same result: every candidate's nn-backed fold fits (MLPRegressor, also in a
-Pipeline) run in parallel through `nn.fitMany` (nn 0.2 or later; with an
-older nn, one after another here), each bit for bit the sequential fit, and
-the best candidate is refit once on all the data. Other estimators fit in
-this thread as before; `workers: 1` or none is the synchronous path.
+same result, and MLPRegressor fold fits (also in a Pipeline) run in parallel
+through `nn.fitMany` (nn 0.2 or later), bit for bit the sequential fits;
+other estimators fit in this thread.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `fitFn` | `Function` | Function (X, y, params) => model |
-| `scoreFn` | `Function` | Function (model, X, y) => score |
-| `X` | `any`[] | Feature matrix |
-| `y` | `any`[] | Target values |
-| `paramGrid` | `Object` | Parameter grid {param1: [values], param2: [values]} |
-| `options` | `Object` | {k, shuffle, seed, folds, verbose, workers} |
+| `fitFn` | (`X`, `y`, `params`) => `any` | Fits and returns a model |
+| `scoreFn` | (`model`, `X`, `y`) => `number` | Higher is better |
+| `X` | \| `any`[][] \| \{ `data`: `Object`[]; `X`: `string`[]; `y`: `string`; \} | Feature matrix, or a table (then `y` is null; a label column reaches `fitFn` and `scoreFn` as the labels, not codes) |
+| `y` | `any`[] \| `null` | Targets |
+| `paramGrid` | \{ \} | `{ name: [values] }` |
+| `options?` | \{ `k?`: `number`; `shuffle?`: `boolean`; `seed?`: `number` \| `null`; `folds?`: `object`[]; `verbose?`: `boolean`; `workers?`: `number` \| `"auto"`; \} | - |
+| `options.k?` | `number` | Folds |
+| `options.shuffle?` | `boolean` | - |
+| `options.seed?` | `number` \| `null` | Seeds the fold shuffle (and the random draws) |
+| `options.folds?` | `object`[] | Folds to use instead |
+| `options.verbose?` | `boolean` | Log progress to the console |
+| `options.workers?` | `number` \| `"auto"` | Above 1 or 'auto': returns a Promise |
 
 #### Returns
 
-`Object` \| `Promise`\<`Object`\>
-
-{bestParams, bestScore, bestModel, results}
+  \| [`SearchResult`](#searchresult)
+  \| `Promise`\<[`SearchResult`](#searchresult)\>
 
 ***
 
@@ -145,26 +184,34 @@ function RandomSearchCV(
    X, 
    y, 
    paramDistributions, 
-options?): Object | Promise<Object>;
+   options?):
+  | SearchResult
+| Promise<SearchResult>;
 ```
 
-Random Search Cross-Validation
-
-`workers` as for GridSearchCV.
+Random search: cross-validates `nIter` parameter sets drawn from
+`paramDistributions` on the same folds and refits the best (highest mean
+score) on all the data; `workers` as for `GridSearchCV`.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `fitFn` | `Function` | Function (X, y, params) => model |
-| `scoreFn` | `Function` | Function (model, X, y) => score |
-| `X` | `any`[] | Feature matrix |
-| `y` | `any`[] | Target values |
-| `paramDistributions` | `Object` | Parameter distributions |
-| `options` | `Object` | {nIter, k, shuffle, seed, folds, verbose, workers} |
+| `fitFn` | (`X`, `y`, `params`) => `any` | Fits and returns a model |
+| `scoreFn` | (`model`, `X`, `y`) => `number` | Higher is better |
+| `X` | \| `any`[][] \| \{ `data`: `Object`[]; `X`: `string`[]; `y`: `string`; \} | Feature matrix, or a table (then `y` is null; a label column reaches `fitFn` and `scoreFn` as the labels, not codes) |
+| `y` | `any`[] \| `null` | Targets |
+| `paramDistributions` | \{ \} | `{ name: [values] }` (drawn uniformly) or `{ name: distributions.loguniform(1e-4, 1e-1) }` |
+| `options?` | \{ `nIter?`: `number`; `k?`: `number`; `shuffle?`: `boolean`; `seed?`: `number` \| `null`; `folds?`: `object`[]; `verbose?`: `boolean`; `workers?`: `number` \| `"auto"`; \} | - |
+| `options.nIter?` | `number` | Parameter sets to try |
+| `options.k?` | `number` | Folds |
+| `options.shuffle?` | `boolean` | - |
+| `options.seed?` | `number` \| `null` | Seeds the fold shuffle (and the random draws) |
+| `options.folds?` | `object`[] | Folds to use instead |
+| `options.verbose?` | `boolean` | Log progress to the console |
+| `options.workers?` | `number` \| `"auto"` | Above 1 or 'auto': returns a Promise |
 
 #### Returns
 
-`Object` \| `Promise`\<`Object`\>
-
-{bestParams, bestScore, bestModel, results}
+  \| [`SearchResult`](#searchresult)
+  \| `Promise`\<[`SearchResult`](#searchresult)\>

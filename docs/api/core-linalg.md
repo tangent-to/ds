@@ -106,6 +106,10 @@ Pseudoinverse
 
 ### Matrix
 
+Dense matrix over nested row arrays (`m.data`), with the subset of
+ml-matrix's API that ds uses; `add`, `sub`, `mul` and `div` change it in
+place. `to2DArray()` gives plain arrays.
+
 #### Constructors
 
 ##### Constructor

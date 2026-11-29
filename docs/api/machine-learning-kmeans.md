@@ -61,7 +61,10 @@ Cluster labels
 function silhouetteScore(X, labels): number;
 ```
 
-Compute silhouette score for clustering quality
+Silhouette score for clustering quality: the mean of
+`silhouette.silhouetteSamples`, as scikit-learn's `silhouette_score` (a row
+alone in its cluster counts 0). Labels may be any values; 0 when there are
+no rows or one cluster (where sklearn raises an error).
 
 #### Parameters
 

@@ -15,7 +15,7 @@ permalink: /api/core/math
 const EPSILON: 1e-10 = 1e-10;
 ```
 
-Core mathematical utilities and constants
+Default tolerance of `approxEqual`: 1e-10.
 
 ***
 
@@ -25,6 +25,8 @@ Core mathematical utilities and constants
 const PI: number = Math.PI;
 ```
 
+`Math.PI`.
+
 ***
 
 ### E
@@ -32,6 +34,8 @@ const PI: number = Math.PI;
 ```ts
 const E: number = Math.E;
 ```
+
+`Math.E`.
 
 ***
 

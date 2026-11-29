@@ -103,7 +103,7 @@ Canonical score objects, one per row
 function transform(
    model, 
    X, 
-   Y, 
+   Y?,
    options?): Object;
 ```
 
@@ -114,9 +114,9 @@ Project new X and Y data onto their fitted canonical variates
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `model` | `Object` | Fitted CCA model |
-| `X` | `number`[][] | New X data matrix (n × p) |
-| `Y` | `number`[][] | New Y data matrix (n × q) |
-| `options` | `Object` | Transform options |
+| `X` | `Object` \| `number`[][] | New X data matrix (n × p), or `{ data, X }`; or a table `{ data, X, Y }` for both sets, as `fit` takes (then no `Y`) |
+| `Y?` | `Object` \| `number`[][] | New Y data matrix (n × q), or `{ data, Y }` |
+| `options?` | `Object` | Transform options |
 
 #### Returns
 

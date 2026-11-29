@@ -15,7 +15,8 @@ permalink: /api/machine-learning/silhouette
 function silhouetteSamples(X, labels): object[];
 ```
 
-Compute the silhouette value for each sample
+Compute the silhouette value for each sample, as scikit-learn's
+`silhouette_samples` (Euclidean distance; 0 for a row alone in its cluster)
 
 #### Parameters
 

@@ -54,7 +54,7 @@ Project new data onto the fitted discriminant axes
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `model` | `Object` | Fitted LDA model |
-| `X` | `number`[][] | New data matrix (n × p) |
+| `X` | `Object` \| `number`[][] | New data matrix (n × p), or a table `{ X: columns, data }` (columns default to the fitted ones) |
 
 #### Returns
 
@@ -77,7 +77,7 @@ Predict class labels for new data using nearest class-mean in discriminant space
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `model` | `Object` | Fitted LDA model |
-| `X` | `Object` \| `number`[][] | New data matrix (n × p), or a declarative config object with data/X |
+| `X` | `Object` \| `number`[][] | New data matrix (n × p), or a table `{ X: columns, data }` (columns default to the fitted ones) |
 
 #### Returns
 

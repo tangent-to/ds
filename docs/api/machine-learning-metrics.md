@@ -130,7 +130,9 @@ Accuracy
 function confusionMatrix(yTrue, yPred): Object;
 ```
 
-Confusion matrix
+Confusion matrix: rows the true labels, columns the predicted, both in
+sorted order (numbers by value, strings in code-point order), as
+classifiers' `classes_` and scikit-learn's `confusion_matrix`
 
 #### Parameters
 
@@ -330,7 +332,11 @@ Kappa
 function adjustedRandIndex(yTrue, yPred): number;
 ```
 
-Adjusted Rand Index
+Adjusted Rand Index, as scikit-learn's `adjusted_rand_score`: from the pair
+confusion matrix of the two partitions (counted exactly, in integers),
+`2 (tp tn - fn fp) / ((tp + fn)(fn + tn) + (tp + fp)(fp + tn))`. Two
+partitions that agree on every pair score 1, degenerate ones included (one
+cluster each, all singletons each, fewer than two rows).
 
 #### Parameters
 

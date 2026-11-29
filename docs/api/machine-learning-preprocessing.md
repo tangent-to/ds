@@ -268,10 +268,10 @@ Original scale features
 
 Encode target labels with value between 0 and n_classes-1
 
-Note: distinct from the internal core/table.js LabelEncoder used by
-prepareX/prepareXY (which keeps first-seen class order and is persisted
-with fitted models). This one sorts classes and supports table
-descriptors; the two are intentionally separate.
+Classes are sorted as scikit-learn's `classes_`: numbers by value, strings
+in code-point order (missing values, if any, last). Distinct from the
+internal core/table.js LabelEncoder used by prepareX/prepareXY (persisted
+with fitted models, same order); this one supports table descriptors.
 
 #### Constructors
 

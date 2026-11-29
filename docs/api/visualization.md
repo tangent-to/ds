@@ -19,7 +19,8 @@ function plotROC(
    options?): Object;
 ```
 
-Generate ROC curve plot configuration
+ROC curve of a binary classifier, with its AUC, as a plot specification;
+`.show(Plot)` renders it with Observable Plot.
 
 #### Parameters
 
@@ -27,13 +28,16 @@ Generate ROC curve plot configuration
 | ------ | ------ | ------ |
 | `yTrue` | `number`[] | True binary labels (0 or 1) |
 | `yProb` | `number`[] | Predicted probabilities for positive class |
-| `options` | `Object` | {width, height, showDiagonal} |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `showDiagonal?`: `boolean`; \} | Defaults 500, 500, true |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
+| `options.showDiagonal?` | `boolean` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration with ROC curve data and AUC
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -46,7 +50,8 @@ function plotPrecisionRecall(
    options?): Object;
 ```
 
-Generate precision-recall curve plot configuration
+Precision-recall curve of a binary classifier, with its average precision,
+as a plot specification; `.show(Plot)` renders it.
 
 #### Parameters
 
@@ -54,13 +59,16 @@ Generate precision-recall curve plot configuration
 | ------ | ------ | ------ |
 | `yTrue` | `number`[] | True binary labels (0 or 1) |
 | `yProb` | `number`[] | Predicted probabilities for positive class |
-| `options` | `Object` | {width, height, showBaseline} |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `showBaseline?`: `boolean`; \} | Defaults 500, 500, true |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
+| `options.showBaseline?` | `boolean` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration with precision-recall curve and average precision
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -73,7 +81,7 @@ function plotConfusionMatrix(
    options?): Object;
 ```
 
-Generate confusion matrix plot configuration
+Confusion matrix heatmap, as a plot specification; `.show(Plot)` renders it.
 
 #### Parameters
 
@@ -81,13 +89,17 @@ Generate confusion matrix plot configuration
 | ------ | ------ | ------ |
 | `yTrue` | `any`[] | True labels |
 | `yPred` | `any`[] | Predicted labels |
-| `options` | `Object` | {width, height, normalize, labels} |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `normalize?`: `boolean`; `labels?`: `any`[] \| `null`; \} | Defaults 500, 500, false (counts; true: proportions per true class); `labels` renames the sorted classes |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
+| `options.normalize?` | `boolean` | - |
+| `options.labels?` | `any`[] \| `null` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration with confusion matrix
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -100,8 +112,8 @@ function plotCalibration(
    options?): Object;
 ```
 
-Generate calibration curve plot configuration
-Shows how well predicted probabilities match actual frequencies
+Calibration curve: mean predicted probability against observed frequency
+per bin, as a plot specification; `.show(Plot)` renders it.
 
 #### Parameters
 
@@ -109,13 +121,16 @@ Shows how well predicted probabilities match actual frequencies
 | ------ | ------ | ------ |
 | `yTrue` | `number`[] | True binary labels (0 or 1) |
 | `yProb` | `number`[] | Predicted probabilities |
-| `options` | `Object` | {width, height, nBins} |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `nBins?`: `number`; \} | Defaults 500, 500, 10 |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
+| `options.nBins?` | `number` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration with calibration curve
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -125,20 +140,24 @@ Plot configuration with calibration curve
 function residualPlot(model, options?): Object;
 ```
 
-Generate residual vs fitted plot
+Residuals against predicted values of a fitted `stats.GLM`, R's `plot.lm`
+panel 1 for a `glm`: deviance residuals against the linear predictor
+(the fitted values for a gaussian identity fit), as a plot specification;
+`.show(Plot)` renders it with Observable Plot.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | Fitted GLM model |
-| `options` | `Object` | Plot options |
+| `model` | `Object` | Fitted `stats.GLM` |
+| `options?` | `Object` | Merged into the specification: `width` (640), `height` (400), `title`, ... |
 
 #### Returns
 
 `Object`
 
-Observable Plot specification
+Plot specification with a `show(Plot)` method; `data.points` holds
+  `{ predicted, residual, index }` per row
 
 ***
 
@@ -148,20 +167,24 @@ Observable Plot specification
 function scaleLocationPlot(model, options?): Object;
 ```
 
-Generate scale-location plot (sqrt of standardized residuals vs fitted)
+Scale-location plot of a fitted `stats.GLM`, R's `plot.lm` panel 3 for a
+`glm`: the square root of the absolute standardized deviance residuals
+(`rstandard`) against the linear predictor, as a plot specification like
+`residualPlot`'s.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | Fitted GLM model |
-| `options` | `Object` | Plot options |
+| `model` | `Object` | Fitted `stats.GLM` |
+| `options?` | `Object` | Merged into the specification, as `residualPlot`'s |
 
 #### Returns
 
 `Object`
 
-Observable Plot specification
+Plot specification with a `show(Plot)` method; `data.points` holds
+  `{ predicted, sqrtAbsStdResid, index }` per row
 
 ***
 
@@ -171,20 +194,23 @@ Observable Plot specification
 function qqPlot(model, options?): Object;
 ```
 
-Generate Q-Q plot for normality check
+Normal Q-Q plot of a fitted `stats.GLM`, R's `plot.lm` panel 2 for a `glm`:
+the standardized deviance residuals (`rstandard`) against the normal
+quantiles at R's `ppoints(n)`, as a plot specification like `residualPlot`'s.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | Fitted GLM model |
-| `options` | `Object` | Plot options |
+| `model` | `Object` | Fitted `stats.GLM` |
+| `options?` | `Object` | Merged into the specification, as `residualPlot`'s |
 
 #### Returns
 
 `Object`
 
-Observable Plot specification
+Plot specification with a `show(Plot)` method; `data.points` holds
+  `{ theoretical, sample, index }` per row, in increasing order
 
 ***
 
@@ -194,20 +220,27 @@ Observable Plot specification
 function residualsLeveragePlot(model, options?): Object;
 ```
 
-Generate residuals vs leverage plot (Cook's distance)
+Residuals against leverage of a fitted `stats.GLM`, as R's `plot.lm`
+panel 5 (`which = 5`), as a plot specification like `residualPlot`'s:
+standardized Pearson residuals (R's `rstandard(type = 'pearson')`) against
+the hat values of the IRLS weights (R's `hatvalues()`), with the contours
+of Cook's distance at 0.5 and 1 (`sqrt(c p (1 - h) / h)` for `p`
+coefficients) and the three rows of largest Cook's distance (R's
+`cooks.distance()`) labelled with their index. Rows with a hat value of 1
+are left out, as R does. The values come from `model.influence()`.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | Fitted GLM model |
-| `options` | `Object` | Plot options |
+| `model` | `Object` | Fitted `stats.GLM` (fixed effects, one response) |
+| `options?` | `Object` | Merged into the specification, as `residualPlot`'s |
 
 #### Returns
 
 `Object`
 
-Observable Plot specification
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -217,20 +250,24 @@ Observable Plot specification
 function diagnosticDashboard(model, options?): Object[];
 ```
 
-Generate all diagnostic plots in a dashboard
+The four diagnostic plots of a fitted `stats.GLM`: residual, Q-Q,
+scale-location and residuals-leverage (R's `plot.lm` panel 5)
+descriptions, in that order.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | Fitted GLM model |
-| `options` | `Object` | Options for individual plots |
+| `model` | `Object` | Fitted `stats.GLM` |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; \} | - |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
 
 #### Returns
 
 `Object`[]
 
-Array of Plot specifications
+Four plot specifications, each with a `show(Plot)` method
 
 ***
 
@@ -244,22 +281,23 @@ function effectPlot(
    options?): Object;
 ```
 
-Generate effect plot for a specific predictor
+Predicted response across one predictor, the others at their means, over
+the observed data, as a plot specification like `residualPlot`'s.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | Fitted GLM model |
-| `variable` | `string` | Variable name |
-| `data` | `Object` | Original data |
-| `options` | `Object` | Plot options |
+| `model` | `Object` | Fitted `stats.GLM` (numeric predictors) |
+| `variable` | `string` | Predictor name |
+| `data` | `Object`[] | Rows the model was fitted on |
+| `options?` | `Object` | Merged into the specification, as `residualPlot`'s; `grid` (50) is the number of predictor values predicted |
 
 #### Returns
 
 `Object`
 
-Observable Plot specification
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -273,22 +311,23 @@ function partialResidualPlot(
    options?): Object;
 ```
 
-Generate partial residual plot (component + residual plot)
+Partial residual (component + residual) plot of one predictor of a fitted
+`stats.GLM`, as a plot specification like `residualPlot`'s.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `model` | `Object` | Fitted GLM model |
-| `variable` | `string` | Variable name |
-| `X` | `any`[] | Original predictor matrix |
-| `options` | `Object` | Plot options |
+| `model` | `Object` | Fitted `stats.GLM` |
+| `variable` | `string` | Predictor name |
+| `X` | `number`[][] | Predictor matrix the model was fitted on, columns in the model's order |
+| `options?` | `Object` | Merged into the specification, as `residualPlot`'s |
 
 #### Returns
 
 `Object`
 
-Observable Plot specification
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -298,46 +337,53 @@ Observable Plot specification
 function ordiplot(result, options?): Object;
 ```
 
-Generate unified ordination plot configuration
-Works with PCA, LDA, and RDA results
+Biplot of a fitted PCA, LDA or RDA (the estimator or its `.model`): scores as
+points, loadings (and RDA predictors) as arrows. Returns a plot
+specification; `.show(Plot)` renders it with Observable Plot.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `result` | `Object` | Ordination result (from PCA, LDA, or RDA) |
-| `options` | \{ `type`: `string`; `colorBy`: `string` \| `Object` \| `any`[] \| `Iterable`\<`any`, `any`, `any`\> \| `null`; `labels`: `string` \| `Object` \| `any`[] \| `Iterable`\<`any`, `any`, `any`\> \| `null`; `showLoadings`: `boolean`; `showCentroids`: `boolean`; `showConvexHulls`: `boolean`; `axis1`: `number`; `axis2`: `number`; `width`: `number`; `height`: `number`; `loadingScale`: `number`; `loadingFactor`: `number`; `predictorFactor`: `number` \| `null`; `minLoadingContribution`: `number`; `minPredictorContribution`: `number` \| `null`; `labelNudge`: `number`; `labelRepel`: `boolean`; `color`: `Object` \| `null`; `pointColor`: `string`; `symbolBy`: `boolean`; `loadingColor`: `string` \| `null`; `loadingTextColor`: `string` \| `null`; `predictorColor`: `string` \| `null`; `predictorTextColor`: `string` \| `null`; `pointRadius`: `number`; \} | Configuration options |
-| `options.type` | `string` | Type of ordination ('pca', 'lda', 'rda') - auto-detected if not specified |
-| `options.colorBy` | `string` \| `Object` \| `any`[] \| `Iterable`\<`any`, `any`, `any`\> \| `null` | Group values for points: an array, any iterable (e.g. an Arquero column), a { data, column } descriptor, or the name of a column in the data the model was fit on (requires a declarative fit({ data, ... })) |
-| `options.labels` | `string` \| `Object` \| `any`[] \| `Iterable`\<`any`, `any`, `any`\> \| `null` | Labels for points (same accepted forms as colorBy) |
-| `options.showLoadings` | `boolean` | Show loading vectors (PCA/RDA only) |
-| `options.showCentroids` | `boolean` | Show class centroids (LDA only) |
-| `options.showConvexHulls` | `boolean` | Show convex hulls around groups (optional) |
-| `options.axis1` | `number` | First axis to plot (default: 1) |
-| `options.axis2` | `number` | Second axis to plot (default: 2) |
-| `options.width` | `number` | Plot width (default: 640) |
-| `options.height` | `number` | Plot height (default: 400) |
-| `options.loadingScale` | `number` | Constant applied to loading vectors before `loadingFactor` (default: 3). Under the default auto-scaling it has no effect: the auto-fit normalizes by the longest vector, which cancels any constant prefactor. It only bites when `loadingFactor` is set explicitly. |
-| `options.loadingFactor` | `number` | Multiplier applied to loading vectors. Default 0 = AUTO: fit the longest vector to 90% of the score cloud's radius, so arrows and points are readable against each other. Set a number to override — 1 draws the loadings at their raw length, which for PCA is usually far larger than the scores (site scores are normalized to unit column norm, hence of order 1/sqrt(n), while loadings stay of order 1) and leaves the points crushed into a dot at the origin. |
-| `options.predictorFactor` | `number` \| `null` | Multiplier for predictor arrows (RDA only, default: inherits loadingFactor, so auto as well; set a number to override) |
-| `options.minLoadingContribution` | `number` | Hide loading vectors whose contribution to the two displayed axes is below this fraction (0-1) of the total, i.e. squared vector length / summed squared length. Default 0 shows every vector at its true relative length. Use e.g. 0.02 to drop near-zero vectors that only clutter the plot, keeping magnitudes honest (vectors are NOT rescaled - negligible ones are removed, not inflated). On an RDA this governs the response arrows, and [minPredictorContribution](#ordiplot-2) the predictor ones. |
-| `options.minPredictorContribution` | `number` \| `null` | Same filter for RDA predictor arrows (default: null, inherits minLoadingContribution). Each group is measured against its own summed length, and an RDA typically has a handful of responses against many predictors, so one threshold rarely suits both: a response competing with three others clears 2% easily, while the same arrow among twenty predictors may not. Set this to declutter the predictors while keeping every response visible - a response dropping out is usually a finding (these axes carry none of it), not clutter. |
-| `options.labelNudge` | `number` | Multiplier on the radial distance a loading/ predictor label sits past its arrow tip (default 1). Larger pushes labels further out from the tips before de-collision. |
-| `options.labelRepel` | `boolean` | Run ggrepel-style overlap removal on the arrow labels (default true). Set false to place each label at its tip with no de-collision. |
-| `options.color` | `Object` \| `null` | Point color scale for grouped points, merged into the Plot `color` scale: `{ range, scheme, domain, legend, label }`. E.g. `{ range: ["#111","#888"] }` for greyscale, or `{ scheme: "Observable10" }`. |
-| `options.pointColor` | `string` | Fill for points when there is no `colorBy` (default: 'steelblue'). |
-| `options.symbolBy` | `boolean` | Also encode groups by symbol (shape), not colour alone - recommended for greyscale / colour-vision-deficiency safety. |
-| `options.loadingColor` | `string` \| `null` | Stroke for loading arrows (default: 'red', or 'blue' for an RDA response triplot). |
-| `options.loadingTextColor` | `string` \| `null` | Fill for loading labels (default: 'darkred', or 'darkblue' for RDA). |
-| `options.predictorColor` | `string` \| `null` | Stroke for RDA predictor arrows (default: 'red'). Set e.g. '#111' for a greyscale triplot. |
-| `options.predictorTextColor` | `string` \| `null` | Fill for RDA predictor labels (default: inherits predictorColor, else 'darkred'). |
-| `options.pointRadius` | `number` | Point radius (default: 4). |
+| `result` | `Object` | Fitted `mva.PCA`, `mva.LDA` or `mva.RDA`, or its `.model` |
+| `options?` | \{ `type?`: `"pca"` \| `"lda"` \| `"rda"` \| `null`; `colorBy?`: `string` \| `Object` \| `any`[] \| `Iterable`\<`any`, `any`, `any`\> \| `null`; `labels?`: `string` \| `Object` \| `any`[] \| `Iterable`\<`any`, `any`, `any`\> \| `null`; `showLoadings?`: `boolean`; `showCentroids?`: `boolean`; `showConvexHulls?`: `boolean`; `axis1?`: `number`; `axis2?`: `number`; `width?`: `number`; `height?`: `number`; `loadingScale?`: `number`; `loadingFactor?`: `number`; `predictorFactor?`: `number` \| `null`; `minLoadingContribution?`: `number`; `minPredictorContribution?`: `number` \| `null`; `labelNudge?`: `number`; `labelRepel?`: `boolean`; `color?`: `Object` \| `null`; `pointColor?`: `string`; `symbolBy?`: `boolean`; `loadingColor?`: `string` \| `null`; `loadingTextColor?`: `string` \| `null`; `predictorColor?`: `string` \| `null`; `predictorTextColor?`: `string` \| `null`; `pointRadius?`: `number`; \} | - |
+| `options.type?` | `"pca"` \| `"lda"` \| `"rda"` \| `null` | Detected from the result when null |
+| `options.colorBy?` | `string` \| `Object` \| `any`[] \| `Iterable`\<`any`, `any`, `any`\> \| `null` | Group per point: an array, an iterable (an Arquero column), `{ data, column }`, or a column name of the table the model was fitted on |
+| `options.labels?` | `string` \| `Object` \| `any`[] \| `Iterable`\<`any`, `any`, `any`\> \| `null` | Point labels, in the same forms as `colorBy` |
+| `options.showLoadings?` | `boolean` | Draw loading arrows (PCA, RDA) |
+| `options.showCentroids?` | `boolean` | Draw class centroids (LDA) |
+| `options.showConvexHulls?` | `boolean` | Draw a hull around each group |
+| `options.axis1?` | `number` | Horizontal axis |
+| `options.axis2?` | `number` | Vertical axis |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
+| `options.loadingScale?` | `number` | Constant on the arrows; only matters with an explicit `loadingFactor` |
+| `options.loadingFactor?` | `number` | Arrow multiplier; 0 fits the longest arrow to 90% of the score cloud |
+| `options.predictorFactor?` | `number` \| `null` | RDA predictor arrows; null follows `loadingFactor` |
+| `options.minLoadingContribution?` | `number` | Hide arrows whose share of the summed squared length on the two axes is below this fraction (e.g. 0.02); the others keep their length |
+| `options.minPredictorContribution?` | `number` \| `null` | The same for RDA predictor arrows; null follows `minLoadingContribution` |
+| `options.labelNudge?` | `number` | Distance of arrow labels past the tips |
+| `options.labelRepel?` | `boolean` | Move arrow labels apart so they do not overlap |
+| `options.color?` | `Object` \| `null` | Merged into Plot's `color` scale, e.g. `{ scheme: 'Observable10' }` |
+| `options.pointColor?` | `string` | Point fill without `colorBy` |
+| `options.symbolBy?` | `boolean` | Also encode groups by symbol |
+| `options.loadingColor?` | `string` \| `null` | Arrow stroke; 'red' ('blue' for RDA responses) |
+| `options.loadingTextColor?` | `string` \| `null` | Arrow label fill; 'darkred' ('darkblue' for RDA) |
+| `options.predictorColor?` | `string` \| `null` | RDA predictor arrow stroke; 'red' |
+| `options.predictorTextColor?` | `string` \| `null` | RDA predictor label fill; follows `predictorColor`, else 'darkred' |
+| `options.pointRadius?` | `number` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration
+Plot specification (`{ type, data, axes, marks, ... }`) with a `show(Plot, overrides?)` method
+
+#### Example
+
+```ts
+plot.ordiplot(pca, { colorBy: 'species' }).show(Plot); // species: a column of the fitted table
+```
 
 ***
 
@@ -347,42 +393,55 @@ Plot configuration
 function plotHCA(result): Object;
 ```
 
-Generate dendrogram data structure
+Dendrogram specification of a hierarchical clustering; render it with
+`.show(createD3DendrogramRenderer(d3))`.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `result` | `Object` | HCA result from ml.hca.fit() |
+| `result` | `Object` | `ml.HCA`'s `.model`, or `ml.hca.fit()`'s result |
 
 #### Returns
 
 `Object`
 
-Dendrogram tree structure
+`{ type: 'dendrogram', data: { nodes, merges }, config }` with a `show(renderer)` method
 
 ***
 
 ### dendrogramLayout()
 
 ```ts
-function dendrogramLayout(dendrogramData, options?): Object;
+function dendrogramLayout(dendrogramData, options?): object;
 ```
 
-Convert dendrogram to layout coordinates
+x/y coordinates of a `plotHCA` dendrogram's nodes and links, for drawing it yourself.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `dendrogramData` | `Object` | Result from plotHCA |
-| `options` | `Object` | {width, height, orientation} |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; \} | Defaults 640 × 400 |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
 
 #### Returns
 
-`Object`
+`object`
 
-Layout with coordinates
+##### nodes
+
+```ts
+nodes: Object[];
+```
+
+##### links
+
+```ts
+links: Object[];
+```
 
 ***
 
@@ -554,59 +613,61 @@ Plot specification; `.show(Plot)` renders it.
 function plotScree(result, options?): Object;
 ```
 
-Generate scree plot configuration for PCA/ordination results
-Shows variance explained by each component
+Scree plot: percent of variance explained per component, as a plot
+specification; `.show(Plot)` renders it with Observable Plot.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `result` | `Object` | PCA/LDA/RDA result with varianceExplained |
-| `options` | `Object` | {width, height, cumulative} |
+| `result` | \{ `varianceExplained`: `number`[]; \} | A fitted model's `.model`, e.g. `pca.model` |
+| `result.varianceExplained` | `number`[] | - |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `cumulative?`: `boolean`; \} | - |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
+| `options.cumulative?` | `boolean` | Also draw the cumulative percentage |
 
 #### Returns
 
 `Object`
 
-Plot configuration
+Plot specification with a `show(Plot)` method
 
 ***
 
 ### plotSilhouette()
 
 ```ts
-function plotSilhouette(options?, __namedParameters?): Object;
+function plotSilhouette(options?, layout?): Object;
 ```
 
-Generate silhouette plot configuration displaying per-sample scores.
-Accepts either precomputed samples or raw data/labels for convenience.
+Silhouette plot: a bar per sample and the average per cluster, as a plot
+specification; `.show(Plot)` renders it with Observable Plot.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `samples?`: `any`[]; `data?`: `any`[]; `labels?`: `any`[]; `sorted?`: `boolean`; `minSilhouette?`: `number`; `maxSilhouette?`: `number`; `clusterOptions?`: `Object`; \} | - |
+| `options` | \{ `samples?`: `any`[]; `data?`: `any`[]; `labels?`: `any`[]; `sorted?`: `boolean`; `clusters?`: `any`[]; \} | `{ data, labels }`, or precomputed `{ samples }` |
 | `options.samples?` | `any`[] | Output from ml.silhouette.silhouetteSamples() |
 | `options.data?` | `any`[] | Data matrix used to compute silhouette scores |
 | `options.labels?` | `any`[] | Cluster labels for each observation |
-| `options.sorted?` | `boolean` | Whether to sort samples by silhouette desc |
-| `options.minSilhouette?` | `number` | Minimum silhouette value displayed |
-| `options.maxSilhouette?` | `number` | Maximum silhouette value displayed |
-| `options.clusterOptions?` | `Object` | Options for cluster summary inset |
-| `__namedParameters` | \{ `width?`: `number`; `height?`: `number`; `minSilhouette?`: `number`; `maxSilhouette?`: `number`; `clusterInsetWidth?`: `number`; `clusterInsetHeight?`: `number`; `showAverageLines?`: `boolean`; \} | - |
-| `__namedParameters.width?` | `number` | - |
-| `__namedParameters.height?` | `number` | - |
-| `__namedParameters.minSilhouette?` | `number` | - |
-| `__namedParameters.maxSilhouette?` | `number` | - |
-| `__namedParameters.clusterInsetWidth?` | `number` | - |
-| `__namedParameters.clusterInsetHeight?` | `number` | - |
-| `__namedParameters.showAverageLines?` | `boolean` | - |
+| `options.sorted?` | `boolean` | With `data`: sort samples by silhouette, descending |
+| `options.clusters?` | `any`[] | Precomputed `ml.silhouette.silhouetteByCluster()` |
+| `layout?` | \{ `width?`: `number`; `height?`: `number`; `minSilhouette?`: `number`; `maxSilhouette?`: `number`; `clusterInsetWidth?`: `number`; `clusterInsetHeight?`: `number`; `showAverageLines?`: `boolean`; \} | - |
+| `layout.width?` | `number` | - |
+| `layout.height?` | `number` | - |
+| `layout.minSilhouette?` | `number` | Axis minimum |
+| `layout.maxSilhouette?` | `number` | Axis maximum |
+| `layout.clusterInsetWidth?` | `number` | - |
+| `layout.clusterInsetHeight?` | `number` | - |
+| `layout.showAverageLines?` | `boolean` | - |
 
 #### Returns
 
 `Object`
 
-Observable Plot-compatible configuration with `.show()`
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -682,20 +743,23 @@ Array of values, or null when spec is null
 function plotFeatureImportance(importances, options?): Object;
 ```
 
-Generate feature importance bar plot configuration
+Bar plot of feature importances, as a plot specification; `.show(Plot)` renders it.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `importances` | `Object`[] | Feature importance array |
-| `options` | `Object` | {width, height, topN} |
+| `importances` | `Object`[] | `ml.interpret.featureImportance()` or `coefficientImportance()`, sorted |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `topN?`: `number`; \} | Defaults 640, 400, 10 |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
+| `options.topN?` | `number` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -705,20 +769,23 @@ Plot configuration
 function plotPartialDependence(pdResult, options?): Object;
 ```
 
-Generate partial dependence plot configuration
+Partial dependence curve, as a plot specification; `.show(Plot)` renders it.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `pdResult` | `Object` | Result from partialDependence() |
-| `options` | `Object` | {width, height, featureName} |
+| `pdResult` | `Object` | `ml.interpret.partialDependence()`'s result |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `featureName?`: `string` \| `null`; \} | Defaults 640, 400, the feature |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
+| `options.featureName?` | `string` \| `null` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -728,20 +795,22 @@ Plot configuration
 function plotCorrelationMatrix(corrResult, options?): Object;
 ```
 
-Generate correlation matrix heatmap configuration
+Correlation matrix heatmap, as a plot specification; `.show(Plot)` renders it.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `corrResult` | `Object` | Result from correlationMatrix() |
-| `options` | `Object` | {width, height} |
+| `corrResult` | `Object` | `ml.interpret.correlationMatrix()`'s result |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; \} | Defaults 640, 600 |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -751,20 +820,23 @@ Plot configuration
 function plotResiduals(residualData, options?): Object;
 ```
 
-Generate residual plot configuration
+Residuals against fitted values, as a plot specification; `.show(Plot)` renders it.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `residualData` | `Object` | Result from residualPlotData() |
-| `options` | `Object` | {width, height, standardized} |
+| `residualData` | `Object` | `ml.interpret.residualPlotData()`'s result |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; `standardized?`: `boolean`; \} | Defaults 640, 400, false |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
+| `options.standardized?` | `boolean` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -774,20 +846,22 @@ Plot configuration
 function plotQQ(residualData, options?): Object;
 ```
 
-Generate Q-Q plot configuration for normality check
+Normal Q-Q plot of standardized residuals, as a plot specification; `.show(Plot)` renders it.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `residualData` | `Object` | Result from residualPlotData() |
-| `options` | `Object` | {width, height} |
+| `residualData` | `Object` | `ml.interpret.residualPlotData()`'s result |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; \} | Defaults 400, 400 |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration
+Plot specification with a `show(Plot)` method
 
 ***
 
@@ -797,17 +871,20 @@ Plot configuration
 function plotLearningCurve(lcResult, options?): Object;
 ```
 
-Generate learning curve plot configuration
+Learning curve: train and test scores against training size, as a plot
+specification; `.show(Plot)` renders it.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `lcResult` | `Object` | Result from learningCurve() |
-| `options` | `Object` | {width, height} |
+| `lcResult` | `Object` | `ml.interpret.learningCurve()`'s result |
+| `options?` | \{ `width?`: `number`; `height?`: `number`; \} | Defaults 640, 400 |
+| `options.width?` | `number` | - |
+| `options.height?` | `number` | - |
 
 #### Returns
 
 `Object`
 
-Plot configuration
+Plot specification with a `show(Plot)` method

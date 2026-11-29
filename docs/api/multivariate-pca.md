@@ -45,7 +45,7 @@ Transform new data using fitted PCA model
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `model` | `Object` | Fitted PCA model |
-| `X` | `number`[][] | New data |
+| `X` | `Object` \| `number`[][] \| `Object`[] | New data: a matrix, row objects, or a table `{ data, columns }` (`X` an alias of `columns`; columns default to the fitted ones; rows missing a value dropped unless `naOmit: false`) |
 
 #### Returns
 

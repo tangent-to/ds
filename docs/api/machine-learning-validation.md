@@ -185,7 +185,6 @@ function crossValidate(
    y?, 
    folds?, 
    options?): 
-  | Promise<Object>
   | {
   scores: number[];
   meanScore: number;
@@ -193,37 +192,29 @@ function crossValidate(
   nFolds: number;
   metadata?: Object;
   tableFolds?: Object[];
-};
+}
+| Promise<Object>;
 ```
 
-Execute cross-validation with a model.
+Cross-validate a model: fit on each fold's training rows, score on its test
+rows (5 unshuffled folds by default).
 
-Array API:
-  crossValidate(fitFn, scoreFn, X, y, folds?, options?)
-  crossValidate(fitFn, scoreFn, X, y, { folds?, workers? })
+Call it as `crossValidate(fitFn, scoreFn, X, y, folds?, options?)` on
+arrays, or `crossValidate(fitFn, scoreFn, { data, X, y }, { k, shuffle,
+folds, workers })` on a table (then `metadata` and `tableFolds` carry the
+encoders and per-fold rows).
 
-Declarative table API:
-  crossValidate(fitFn, scoreFn, { data, X, y, encoders? }, options?)
-Options can include { k, shuffle, folds, workers } when using descriptors.
-
-With `workers` (an integer above 1, or 'auto'), crossValidate returns a
-Promise of the same result: the folds' nn-backed fits (MLPRegressor, also
-inside a Pipeline) run in parallel through `nn.fitMany` (nn 0.2 or later;
-with an older nn they run one after another here). Each fold's model and
-score are bit for bit those of the sequential path. Other estimators fit in
-this thread as before. `workers: 1` or none is the synchronous path.
-
-Returns:
-  { scores, meanScore, stdScore, nFolds, metadata?, tableFolds? }
-When invoked with a descriptor, metadata/tableFolds include the training encoders
-and per-fold table views for further inspection.
+With `workers` (an integer above 1, or 'auto') it returns a Promise of the
+same result: MLPRegressor fold fits (also inside a Pipeline) run in parallel
+through `nn.fitMany` (nn 0.2 or later), bit for bit the sequential results;
+other estimators fit in this thread.
 
 #### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `fitFn` | `Function` | `undefined` | Fits a model given (XTrain, yTrain) and returns the model |
-| `scoreFn` | `Function` | `undefined` | Scores a model given (model, XTest, yTest) and returns a number |
+| `fitFn` | (`XTrain`, `yTrain`) => `any` | `undefined` | Fits a model given (XTrain, yTrain) and returns the model |
+| `scoreFn` | (`model`, `XTest`, `yTest`) => `number` | `undefined` | Scores a model given (model, XTest, yTest) and returns a number |
 | `X` | `Object` \| `number`[][] | `undefined` | Design matrix (n × p) or a table descriptor ({ data, X, y, encoders? }) |
 | `y` | `Object` \| `number`[] \| `string`[] \| `null` | `null` | Response vector, or options object when X is a table descriptor |
 | `folds` | `Object` \| `Object`[] \| `null` | `null` | Optional fold definitions (each with trainIndices/testIndices), or options; defaults to k-fold |
@@ -232,7 +223,6 @@ and per-fold table views for further inspection.
 
 #### Returns
 
-  \| `Promise`\<`Object`\>
   \| \{
   `scores`: `number`[];
   `meanScore`: `number`;
@@ -241,5 +231,16 @@ and per-fold table views for further inspection.
   `metadata?`: `Object`;
   `tableFolds?`: `Object`[];
 \}
+  \| `Promise`\<`Object`\>
 
 Cross-validation results (a Promise with `workers`)
+
+#### Example
+
+```ts
+const fit = (X, y) => new ml.KNNRegressor({ k: 3 }).fit(X, y);
+const score = (model, X, y) => ml.metrics.r2(y, model.predict(X));
+const cv = ml.validation.crossValidate(fit, score, { data: rows, X: ['x1', 'x2'], y: 'y' }, { k: 4, shuffle: true });
+cv.scores;      // 4 R² values, one per fold
+cv.meanScore;   // their mean; cv.stdScore their population sd
+```

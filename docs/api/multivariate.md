@@ -20,6 +20,14 @@ permalink: /api/multivariate
 
 ### CCA
 
+Canonical correlation analysis (not vegan's correspondence analysis): pairs
+of variates of two variable sets X and Y with maximal correlation.
+
+Fit a table with `fit({ data, X: ['a', 'b'], Y: ['c', 'd'] })` (rows with a
+missing value dropped) or matrices with `fit(X, Y)`. After `fit`,
+`cca.model` holds `correlations` (one per pair), `xWeights`, `yWeights`,
+`xScores` and `yScores` (`{ cca1, cca2, ... }` per row).
+
 Inherited from `Transformer`: `load()`, `fitTransform()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`.
 
 #### Extends
@@ -36,9 +44,11 @@ new CCA(params?): CCA;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `params` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `params?` | \{ `center?`: `boolean`; `scale?`: `boolean`; \} | - |
+| `params.center?` | `boolean` | Center the columns |
+| `params.scale?` | `boolean` | Scale the columns to unit variance |
 
 #### Methods
 
@@ -51,18 +61,19 @@ fit(
    opts?): CCA;
 ```
 
-Fit the CCA model on paired data sets X and Y.
-
-Accepts a positional numeric call (`fit(X, Y[, opts])`) or a declarative
-`{ data, X, Y }` object (`fit({ data, X, Y, columnsX, columnsY })`).
+Fit CCA: `fit({ data, X: columns, Y: columns })` on a table, or `fit(X, Y, opts)` on matrices.
 
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | `undefined` | First data matrix (n samples × p features), or a declarative `{ data, X, Y }` object |
-| `Y?` | `number`[][] | `null` | Second data matrix (n samples × q features), for the positional call form |
-| `opts?` | `Object` | `{}` | Fitting options (used for the positional call form) |
+| `X` | \| `number`[][] \| \{ `data`: `Object` \| `Object`[]; `X`: `string`[]; `Y`: `string`[]; `omit_missing?`: `boolean`; `center?`: `boolean`; `scale?`: `boolean`; \} | `undefined` | First data matrix (n samples × p features), or `{ data, X, Y }` |
+| `Y?` | `number`[][] \| `null` | `null` | Second data matrix (n samples × q features), with a first matrix |
+| `opts?` | \{ `center?`: `boolean`; `scale?`: `boolean`; `columnsX?`: `string`[]; `columnsY?`: `string`[]; \} | `{}` | With matrices |
+| `opts.center?` | `boolean` | `undefined` | - |
+| `opts.scale?` | `boolean` | `undefined` | - |
+| `opts.columnsX?` | `string`[] | `undefined` | - |
+| `opts.columnsY?` | `string`[] | `undefined` | - |
 
 ###### Returns
 
@@ -82,7 +93,7 @@ Project new X data onto the fitted X canonical variates.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | X data matrix (n samples × p features), or a declarative `{ data, columns }` object |
+| `X` | `Object` \| `number`[][] | X data matrix, or `{ data, columns }` (columns default to the fitted X ones) |
 | `opts?` | `Object` | Transform options |
 
 ###### Returns
@@ -103,7 +114,7 @@ Project new Y data onto the fitted Y canonical variates.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `Y` | `Object` \| `number`[][] | Y data matrix (n samples × q features), or a declarative `{ data, columns }` object |
+| `Y` | `Object` \| `number`[][] | Y data matrix, or `{ data, columns }` (columns default to the fitted Y ones) |
 | `opts?` | `Object` | Transform options |
 
 ###### Returns
@@ -117,8 +128,8 @@ Canonical score objects, one per row (keyed `cca1`, `cca2`, ...)
 ```ts
 transform(
    X, 
-   Y, 
-   opts?): Object;
+   Y?,
+   opts?): object;
 ```
 
 Project new X and Y data onto their fitted canonical variates.
@@ -127,80 +138,51 @@ Project new X and Y data onto their fitted canonical variates.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | X data matrix (n samples × p features), or a declarative `{ data, columns }` object |
-| `Y` | `Object` \| `number`[][] | Y data matrix (n samples × q features), or a declarative `{ data, columns }` object |
+| `X` | `Object` \| `number`[][] | X data matrix, or `{ data, columns }`; or `{ data, X, Y }` for both, as `fit` takes (then no `Y`) |
+| `Y?` | `Object` \| `number`[][] | Y data matrix, or `{ data, columns }` |
 | `opts?` | `Object` | Transform options |
+
+###### Returns
+
+`object`
+
+###### xScores
+
+```ts
+xScores: Object[];
+```
+
+###### yScores
+
+```ts
+yScores: Object[];
+```
+
+##### summary()
+
+```ts
+summary(): Object;
+```
+
+The fit in brief.
 
 ###### Returns
 
 `Object`
 
-Object with `xScores` and `yScores` arrays of canonical score objects
-
-##### summary()
-
-```ts
-summary(): object;
-```
-
-###### Returns
-
-`object`
-
-###### nSamples
-
-```ts
-nSamples: any;
-```
-
-###### nComponents
-
-```ts
-nComponents: any;
-```
-
-###### correlations
-
-```ts
-correlations: any;
-```
+`{ nSamples, nComponents, correlations }`
 
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
+The fitted estimator as a plain object; `CCA.fromJSON` restores it.
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'CCA';
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### model
-
-```ts
-model: Object | null;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -208,18 +190,26 @@ model: Object | null;
 static fromJSON(obj?): CCA;
 ```
 
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
+Restore an instance from JSON produced by toJSON().
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `obj` | \{ \} | - |
+| `obj?` | `Object` | - |
 
 ***
 
 ### LDA
+
+Linear discriminant analysis, as scikit-learn's SVD solver: discriminant
+axes for ordination and nearest-class-mean classification.
+
+Fit a table with `fit({ X: ['a', 'b'], y: 'species', data })` (rows with a
+missing value dropped; string labels are encoded and decoded by `predict`)
+or arrays with `fit(X, y)`. After `fit`, `lda.model` holds `scores`
+(`{ class, ld1, ld2, ... }` per row), `loadings` (`{ variable, ld1, ... }`),
+`eigenvalues`, `classMeans` and `featureNames`; pass it to `plot.ordiplot`.
 
 Inherited from `Classifier`: `load()`, `predictProba()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`.
 
@@ -239,7 +229,9 @@ new LDA(params?): LDA;
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | `Object` | optional hyperparameters (none required for basic LDA) |
+| `params?` | \{ `scale?`: `boolean`; `scaling?`: `1` \| `2`; \} | - |
+| `params.scale?` | `boolean` | Scale the features to unit variance |
+| `params.scaling?` | `1` \| `2` | Biplot scaling, as `PCA`'s |
 
 #### Methods
 
@@ -252,20 +244,17 @@ fit(
    opts?): LDA;
 ```
 
-Fit the LDA model.
-
-Supports a positional numeric call (`fit(Xarray, yarray)`) or a declarative
-`{ X, y, data }` object (`fit({ X: 'col'|'[cols]', y: 'label', data: tableLike, omit_missing, encoders })`).
+Fit LDA: `fit({ X: ['a', 'b'], y: 'label', data })` on a table, or `fit(X, y)` on arrays.
 
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | `undefined` | Data matrix (n samples × p features), or a declarative `{ data, X, y }` object |
+| `X` | \| `number`[][] \| \{ `X`: `string`[]; `y`: `string`; `data`: `Object` \| `Object`[]; `omit_missing?`: `boolean`; `scale?`: `boolean`; `scaling?`: `1` \| `2`; \} | `undefined` | Data matrix (n samples × p features), or `{ X, y, data }` |
 | `y?` | `number`[] \| `string`[] | `null` | Class labels, one per sample (positional call form) |
-| `opts?` | \{ `scale?`: `boolean`; `scaling?`: `number`; \} | `{}` | Fitting options (used for the positional call form) |
-| `opts.scale?` | `boolean` | `undefined` | Whether to scale columns to unit variance |
-| `opts.scaling?` | `number` | `undefined` | Ordination scaling convention |
+| `opts?` | \{ `scale?`: `boolean`; `scaling?`: `1` \| `2`; \} | `{}` | The constructor's options, with arrays |
+| `opts.scale?` | `boolean` | `undefined` | - |
+| `opts.scaling?` | `1` \| `2` | `undefined` | - |
 
 ###### Returns
 
@@ -279,15 +268,13 @@ The fitted estimator (for chaining)
 transform(X): Object[];
 ```
 
-Transform input X to discriminant scores (delegates to functional transform).
-
-Accepts a numeric array or a declarative object `{ X: cols, data: tableLike }`.
+Project new data on the discriminant axes.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Data matrix (n samples × p features), or a declarative `{ data, X }` object |
+| `X` | `Object` \| `number`[][] | Data matrix (n samples × p features), columns in the fitted order, or a table `{ X: columns, data }` (columns default to the fitted ones) |
 
 ###### Returns
 
@@ -303,14 +290,15 @@ predict(X): number[] | string[];
 
 Predict class labels for X.
 
-Accepts a numeric array or a declarative object `{ X: cols, data: tableLike }`.
+Accepts a numeric array or a declarative object `{ X: cols, data: tableLike }` (columns default to the
+fitted ones).
 Returns decoded labels if a label encoder is present, otherwise numeric predictions.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Data matrix (n samples × p features), or a declarative `{ data, X }` object |
+| `X` | `Object` \| `number`[][] | Data matrix (n samples × p features), or `{ X: columns, data }` |
 
 ###### Returns
 
@@ -321,43 +309,21 @@ Predicted class label for each row
 ##### summary()
 
 ```ts
-summary(): object;
+summary(): Object;
 ```
 
-Return a small summary of the fitted model.
+The fit in brief; `classes` are the encoded labels.
 
 ###### Returns
 
-`object`
+`Object`
 
-###### classes
-
-```ts
-classes: any;
-```
-
-###### nComponents
-
-```ts
-nComponents: any;
-```
-
-###### eigenvalues
-
-```ts
-eigenvalues: any;
-```
-
-###### scaling
-
-```ts
-scaling: number;
-```
+`{ classes, nComponents, eigenvalues, scaling }`
 
 ##### getScores()
 
 ```ts
-getScores(type?, scaled?): any;
+getScores(type?, scaled?): Object[];
 ```
 
 Retrieve site or variable scores (scaled or raw).
@@ -366,48 +332,26 @@ Retrieve site or variable scores (scaled or raw).
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `type` | `"sites"` \| `"samples"` \| `"variables"` \| `"loadings"` | `'sites'` | - |
+| `type?` | `"sites"` \| `"samples"` \| `"variables"` \| `"loadings"` | `'sites'` | - |
 | `scaled?` | `boolean` | `true` | - |
 
 ###### Returns
 
-`any`
+`Object`[]
+
+`{ class, ld1, ... }` per row, or `{ variable, ld1, ... }` per variable
 
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-JSON serialization helper.
+The fitted estimator as a plain object; `LDA.fromJSON` restores it.
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'LDA';
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### model
-
-```ts
-model: Object | null;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -419,15 +363,34 @@ Restore an instance from JSON produced by toJSON().
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `obj` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `obj?` | `Object` | - |
 
 ***
 
 ### PCA
 
+Principal component analysis by SVD (eigenvalues on n - 1; `scale`
+divides by the population SD).
+
+Fit a table with `fit({ data, columns })` (an array of row objects or an
+Arquero table; rows with a missing value are dropped) or a numeric matrix.
+After `fit`, `pca.model` holds `eigenvalues`, `varianceExplained`
+(proportions), `scores` (`{ pc1, pc2, ... }` per row), `loadings`
+(`{ variable, pc1, ... }` per variable), `means`, `sds`, `components`
+(unit eigenvectors) and `featureNames`; pass it to `plot.ordiplot`.
+
 Inherited from `Transformer`: `load()`, `fitTransform()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`.
+
+#### Example
+
+```ts
+const pca = new mva.PCA({ scale: true }).fit({ data: rows, columns: ['a', 'b', 'c'] });
+pca.model.varianceExplained;  // [0.839, 0.161, 0.0002]
+pca.model.scores[0];          // { pc1: -0.447, pc2: 0.641, pc3: 0.026 }
+pca.transform({ data: newRows, columns: ['a', 'b', 'c'] }); // [{ pc1, pc2, pc3 }, ...]
+```
 
 #### Extends
 
@@ -443,9 +406,14 @@ new PCA(params?): PCA;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `params` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `params?` | \{ `center?`: `boolean`; `scale?`: `boolean`; `columns?`: `string`[] \| `null`; `omit_missing?`: `boolean`; `scaling?`: `1` \| `2`; \} | - |
+| `params.center?` | `boolean` | Center the columns |
+| `params.scale?` | `boolean` | Scale the columns to unit variance (PCA on correlations) |
+| `params.columns?` | `string`[] \| `null` | Columns to use, or names for a numeric matrix's columns |
+| `params.omit_missing?` | `boolean` | Drop rows with a missing value |
+| `params.scaling?` | `1` \| `2` | Biplot scaling as vegan's: 2 scales the loadings by sqrt(eigenvalue) (correlation biplot), 1 the scores (distance biplot) |
 
 #### Methods
 
@@ -455,22 +423,20 @@ new PCA(params?): PCA;
 fit(X, opts?): PCA;
 ```
 
-Fit PCA on the provided data.
-
-Accepts either a numeric matrix (`fit(X[, opts])`) or a declarative
-`{ data, columns }` object (`fit({ data, columns, center, scale, omit_missing })`).
+Fit PCA: `fit({ data, columns })` on a table, or `fit(X, opts)` on a numeric
+matrix. The constructor's options can also be given here.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Data matrix (n samples × p features), or a declarative `{ data, columns }` object |
-| `opts?` | \{ `center?`: `boolean`; `scale?`: `boolean`; `columns?`: `string`[]; `omit_missing?`: `boolean`; `scaling?`: `number`; \} | Fitting options (used for the numeric-matrix call form) |
-| `opts.center?` | `boolean` | Whether to mean-center the columns |
-| `opts.scale?` | `boolean` | Whether to scale columns to unit variance |
-| `opts.columns?` | `string`[] | Column names. For a declarative `{ data, columns }` input these select the columns; for a bare numeric matrix they NAME them, which is what labels the loadings on a biplot — without them the variables come back as `var1`..`varN`. One name per column; a mismatched count warns and falls back to the generic names. |
-| `opts.omit_missing?` | `boolean` | Whether to drop rows with missing values |
-| `opts.scaling?` | `number` | Ordination scaling convention |
+| `X` | \| `number`[][] \| \{ `data`: `Object` \| `Object`[]; `columns?`: `string`[]; `center?`: `boolean`; `scale?`: `boolean`; `omit_missing?`: `boolean`; `scaling?`: `1` \| `2`; \} | Data matrix (n samples × p features), or `{ data, columns }` |
+| `opts?` | \{ `center?`: `boolean`; `scale?`: `boolean`; `columns?`: `string`[]; `omit_missing?`: `boolean`; `scaling?`: `1` \| `2`; \} | With a matrix; `columns` names its columns (else `var1`..`varN` in the loadings) |
+| `opts.center?` | `boolean` | - |
+| `opts.scale?` | `boolean` | - |
+| `opts.columns?` | `string`[] | - |
+| `opts.omit_missing?` | `boolean` | - |
+| `opts.scaling?` | `1` \| `2` | - |
 
 ###### Returns
 
@@ -484,15 +450,13 @@ The fitted estimator (for chaining)
 transform(X): Object[];
 ```
 
-Transform new data into principal-component scores using the fitted model.
-
-Accepts numeric arrays or declarative table objects { data, columns }.
+Scores of new data on the fitted components.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Data matrix (n samples × p features), or a declarative `{ data, columns }` object |
+| `X` | `Object` \| `number`[][] | Data matrix, or `{ data, columns }` (columns default to the fitted ones) |
 
 ###### Returns
 
@@ -506,7 +470,7 @@ Score objects, one per row, keyed by component (e.g. `pc1`, `pc2`, ...)
 cumulativeVariance(): number[];
 ```
 
-Helper to expose functional cumulative variance.
+Cumulative proportion of variance explained, per component.
 
 ###### Returns
 
@@ -515,73 +479,22 @@ Helper to expose functional cumulative variance.
 ##### summary()
 
 ```ts
-summary(): object;
+summary(): Object;
 ```
 
-Provide lightweight summary of the fitted model.
+The fit in brief.
 
 ###### Returns
 
-`object`
+`Object`
 
-###### nComponents
-
-```ts
-nComponents: any;
-```
-
-###### eigenvalues
-
-```ts
-eigenvalues: any;
-```
-
-###### varianceExplained
-
-```ts
-varianceExplained: any;
-```
-
-###### cumulativeVariance
-
-```ts
-cumulativeVariance: number[];
-```
-
-###### centered
-
-```ts
-centered: boolean;
-```
-
-###### scaled
-
-```ts
-scaled: boolean;
-```
-
-###### scaling
-
-```ts
-scaling: number;
-```
-
-###### means
-
-```ts
-means: any;
-```
-
-###### sds
-
-```ts
-sds: any;
-```
+`{ nComponents, eigenvalues, varianceExplained, cumulativeVariance, centered, scaled,
+  scaling, means, sds }`
 
 ##### getScores()
 
 ```ts
-getScores(type?, scaled?): any;
+getScores(type?, scaled?): Object[];
 ```
 
 Retrieve site or variable scores with optional scaling.
@@ -590,48 +503,26 @@ Retrieve site or variable scores with optional scaling.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `type` | `"sites"` \| `"samples"` \| `"variables"` \| `"loadings"` | `'sites'` | - |
+| `type?` | `"sites"` \| `"samples"` \| `"variables"` \| `"loadings"` | `'sites'` | - |
 | `scaled?` | `boolean` | `true` | return scaled or raw coordinates |
 
 ###### Returns
 
-`any`
+`Object`[]
+
+`{ pc1, ... }` per row, or `{ variable, pc1, ... }` per variable
 
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Serialization helper for saving estimator state.
+The fitted estimator as a plain object; `PCA.fromJSON` restores it.
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'PCA';
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### model
-
-```ts
-model: Object | null;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -643,13 +534,24 @@ Restore PCA instance from JSON produced by toJSON().
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `obj` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `obj?` | `Object` | - |
 
 ***
 
 ### RDA
+
+Redundancy analysis: PCA of the responses' fitted values on the predictors,
+as vegan's `rda(Y ~ X)`, with its permutation test (`anova.cca`).
+
+Fit a table with `fit({ data, response: ['sp1', 'sp2'], predictors: ['pH',
+'temp'] })` (rows with a missing value dropped) or matrices with
+`fit(Y, X)`. After `fit`, `rda.model` holds `scores` (`{ rda1, ... }` per
+row), `loadings` (responses, `{ variable, rda1, ... }`), `constraintScores`
+(predictors), `eigenvalues`, `varianceExplained` (share of the constrained
+variance per axis), `constrainedVariance` (proportion of the total
+explained by the predictors) and `coefficients`; pass it to `plot.ordiplot`.
 
 Inherited from `Transformer`: `load()`, `fitTransform()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`.
 
@@ -667,9 +569,13 @@ new RDA(params?): RDA;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `params` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `params?` | \{ `scale?`: `boolean`; `scaling?`: `1` \| `2`; `constrained?`: `boolean`; `omit_missing?`: `boolean`; \} | - |
+| `params.scale?` | `boolean` | Standardize the responses |
+| `params.scaling?` | `1` \| `2` | Biplot scaling, as `PCA`'s |
+| `params.constrained?` | `boolean` | Ordinate the fitted values (RDA); `false` the residuals |
+| `params.omit_missing?` | `boolean` | Drop rows with a missing value (table fits) |
 
 #### Methods
 
@@ -682,22 +588,18 @@ fit(
    opts?): RDA;
 ```
 
-Fit the RDA model, constraining the response table Y by the predictor table X.
-
-Accepts a positional numeric call (`fit(Y, X[, opts])`) or a declarative
-`{ data, response, predictors }` object.
+Fit RDA: `fit({ data, response, predictors })` on a table, or `fit(Y, X, opts)` on matrices.
 
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `Y` | `Object` \| `number`[][] | `undefined` | Response matrix (n samples × q responses), or a declarative `{ data, response, predictors }` object |
-| `X?` | `number`[][] | `null` | Predictor/explanatory matrix (n samples × p predictors), for the positional call form |
-| `opts?` | \{ `scale?`: `boolean`; `scaling?`: `number`; `constrained?`: `boolean`; `omit_missing?`: `boolean`; \} | `{}` | Fitting options |
-| `opts.scale?` | `boolean` | `undefined` | Whether to scale columns to unit variance |
-| `opts.scaling?` | `number` | `undefined` | Ordination scaling convention |
-| `opts.constrained?` | `boolean` | `undefined` | Whether to fit the constrained (RDA) rather than unconstrained ordination |
-| `opts.omit_missing?` | `boolean` | `undefined` | Whether to drop rows with missing values (declarative inputs) |
+| `Y` | \| `number`[][] \| \{ `data`: `Object` \| `Object`[]; `response`: `string` \| `string`[]; `predictors`: `string` \| `string`[]; `scale?`: `boolean`; `scaling?`: `1` \| `2`; `constrained?`: `boolean`; `omit_missing?`: `boolean`; \} | `undefined` | Response matrix (n samples × q responses), or `{ data, response, predictors }` |
+| `X?` | `number`[][] \| `null` | `null` | Predictor matrix (n samples × p predictors), with a response matrix |
+| `opts?` | \{ `scale?`: `boolean`; `scaling?`: `1` \| `2`; `constrained?`: `boolean`; \} | `{}` | The constructor's options, with matrices |
+| `opts.scale?` | `boolean` | `undefined` | - |
+| `opts.scaling?` | `1` \| `2` | `undefined` | - |
+| `opts.constrained?` | `boolean` | `undefined` | - |
 
 ###### Returns
 
@@ -714,17 +616,14 @@ transform(
    opts?): Object[];
 ```
 
-Transform new data into RDA canonical (site) scores using the fitted model.
-
-Accepts positional numeric matrices (`transform(Y, X)`) or a declarative
-`{ data, response, predictors }` object.
+Site scores of new data: `transform({ data, response, predictors })` or `transform(Y, X)`.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `Y` | `Object` \| `number`[][] | Response matrix (n samples × q responses), or a declarative `{ data, response, predictors }` object |
-| `X?` | `number`[][] | Predictor/explanatory matrix (n samples × p predictors), for the positional call form |
+| `Y` | `Object` \| `number`[][] | Response matrix, or `{ data, response, predictors }` |
+| `X?` | `number`[][] | Predictor matrix, with a response matrix |
 | `opts?` | \{ `omit_missing?`: `boolean`; \} | Transform options |
 | `opts.omit_missing?` | `boolean` | Whether to drop rows with missing values (declarative inputs) |
 
@@ -737,60 +636,17 @@ Canonical score objects, one per row (keyed `rda1`, `rda2`, ...)
 ##### summary()
 
 ```ts
-summary(): object;
+summary(): Object;
 ```
+
+The fit in brief.
 
 ###### Returns
 
-`object`
+`Object`
 
-###### constrainedVariance
-
-```ts
-constrainedVariance: any;
-```
-
-###### eigenvalues
-
-```ts
-eigenvalues: any;
-```
-
-###### varianceExplained
-
-```ts
-varianceExplained: any;
-```
-
-###### samples
-
-```ts
-samples: any = n;
-```
-
-###### predictors
-
-```ts
-predictors: any = p;
-```
-
-###### responses
-
-```ts
-responses: any = q;
-```
-
-###### scaling
-
-```ts
-scaling: any;
-```
-
-###### constrained
-
-```ts
-constrained: any;
-```
+`{ constrainedVariance, eigenvalues, varianceExplained, samples, predictors, responses,
+  scaling, constrained }`
 
 ##### permutationTest()
 
@@ -812,7 +668,8 @@ Global permutation test of the constrained ordination (vegan `anova.cca`).
 
 `Object`
 
-pseudo-F, permutation p-value, df and inertia decomposition.
+`{ pseudoF, pValue, permutations, dfModel, dfResidual, constrainedInertia,
+  residualInertia, totalInertia, constrainedProportion, eigenvalues }`
 
 ##### anova()
 
@@ -824,9 +681,11 @@ Alias for [RDA#permutationTest](#permutationtest) mirroring R's `anova(rda_model
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `options` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options?` | \{ `permutations?`: `number`; `seed?`: `number`; \} | - |
+| `options.permutations?` | `number` | - |
+| `options.seed?` | `number` | - |
 
 ###### Returns
 
@@ -835,7 +694,7 @@ Alias for [RDA#permutationTest](#permutationtest) mirroring R's `anova(rda_model
 ##### getScores()
 
 ```ts
-getScores(type?, scaled?): any;
+getScores(type?, scaled?): Object[];
 ```
 
 Retrieve site (scores), response loadings, or predictor constraint scores.
@@ -844,53 +703,24 @@ Retrieve site (scores), response loadings, or predictor constraint scores.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `type` | \| `"sites"` \| `"samples"` \| `"variables"` \| `"loadings"` \| `"predictors"` \| `"responses"` \| `"constraints"` | `'sites'` | - |
+| `type?` | \| `"sites"` \| `"samples"` \| `"variables"` \| `"loadings"` \| `"responses"` \| `"constraints"` \| `"predictors"` | `'sites'` | - |
 | `scaled?` | `boolean` | `true` | - |
 
 ###### Returns
 
-`any`
+`Object`[]
 
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
+The fitted estimator as a plain object; `RDA.fromJSON` restores it.
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'RDA';
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### model
-
-```ts
-model: 
-  | {
-  omit_missing: boolean;
-}
-  | null;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -898,14 +728,13 @@ model:
 static fromJSON(obj?): RDA;
 ```
 
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
+Restore an instance from JSON produced by toJSON().
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `obj` | \{ \} | - |
+| `obj?` | `Object` | - |
 
 ###### Returns
 

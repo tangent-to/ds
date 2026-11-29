@@ -14,14 +14,16 @@ permalink: /api/core/table
 Simple Label Encoder for categorical labels -> integers
 
 Note: this is the internal encoder used by prepareX/prepareXY and
-persisted with fitted models (classes keep first-seen order). The
-user-facing ml.preprocessing.LabelEncoder is a separate class with
-different semantics (sorted classes, table-descriptor support).
+persisted with fitted models. Its classes are sorted as `sortedLabels`
+(scikit-learn's `classes_`, R's factor levels), so class `k` is the k-th
+label in that order. The user-facing ml.preprocessing.LabelEncoder is a
+separate class (table-descriptor support).
 
 handleUnknown controls what transform() does with categories not seen
 during fit: 'error' (default) throws, 'ignore' maps them to NaN, and
-'extend' registers them as new classes (legacy behaviour; unsafe at
-predict time because indices grow past the fitted class set).
+'extend' registers them as new classes, after the fitted ones (legacy
+behaviour; unsafe at predict time because indices grow past the fitted
+class set).
 
 #### Constructors
 
@@ -485,6 +487,31 @@ Useful for re-attaching transformed feature matrices to table rows.
 `Object`[]
 
 Rows with columns assigned
+
+***
+
+### sortedLabels()
+
+```ts
+function sortedLabels(values?): any[];
+```
+
+Distinct labels in sorted order, as scikit-learn's `classes_` and the factor
+levels of ds's formulas: numbers by value, booleans false then true, strings
+(and mixed labels, by their text) in code-point order. Missing values
+(null, undefined, NaN) are left out.
+
+#### Parameters
+
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `values` | `any`[] | `[]` | - |
+
+#### Returns
+
+`any`[]
+
+The distinct labels, sorted
 
 ***
 

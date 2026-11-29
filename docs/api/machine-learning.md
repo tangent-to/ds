@@ -31,6 +31,17 @@ permalink: /api/machine-learning
 
 ### ConsensusCluster
 
+Consensus of several clusterings by evidence accumulation (Fred & Jain 2005).
+
+Each estimator is fitted to the same numeric rows: `fit(X)` on a matrix, or
+on a table, `fit({ data, columns })` (rows or an Arquero table; without
+`columns`, its numeric columns), rows with a missing value dropped. Pairs of
+rows clustered together by at least a `threshold` share of them are linked,
+and the connected groups are the consensus clusters. After `fit`: `labels`,
+`coAssocMatrix`, `nClusters`, `agreementScore`, and `getConsensusStrength()`,
+`getClusterStrength()`, `getEstimatorAgreement()`, `summary()`. Example
+estimators: `[new ml.KMeans({ k: 3, seed: 1 }), new ml.HCA({ k: 3 })]`.
+
 Inherited from `Estimator`: `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`, `transform()`.
 
 #### Extends
@@ -50,9 +61,9 @@ new ConsensusCluster(options?): ConsensusCluster;
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `options` | \{ `estimators`: `Object`[]; `threshold?`: `number`; `linkage?`: `string`; \} | - |
-| `options.estimators` | `Object`[] | Array of clustering estimators |
-| `options.threshold?` | `number` | Minimum co-association for same cluster (0-1) |
-| `options.linkage?` | `string` | Linkage for final clustering |
+| `options.estimators` | `Object`[] | Clustering estimators (each with `labels` after `fit`, or `predict`) |
+| `options.threshold?` | `number` | Share of estimators (0-1) that must cluster two rows together to link them |
+| `options.linkage?` | `string` | Stored only; the final step is always connected components (single linkage) |
 
 #### Accessors
 
@@ -115,7 +126,7 @@ Fit consensus clustering
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `any`[] | Data to cluster (raw array or {data, columns}) |
+| `X` | `Object` \| `any`[] | Data to cluster: numeric rows, `{ data, columns }`, row objects or an Arquero table |
 
 ###### Returns
 
@@ -156,8 +167,10 @@ Get average consensus strength per cluster
 getEstimatorAgreement(): object[];
 ```
 
-Get detailed comparison of input clusterings
-Shows how each estimator contributed
+Each estimator's agreement with the consensus: `ari` is the adjusted Rand
+index (Hubert & Arabie 1985, as scikit-learn's `adjusted_rand_score`),
+noise (-1) counted as one more cluster; 1 is the same partition, 0 the
+agreement expected by chance.
 
 ###### Returns
 
@@ -166,115 +179,27 @@ Shows how each estimator contributed
 ##### summary()
 
 ```ts
-summary(): 
-  | {
-  fitted: boolean;
-  nEstimators: number;
-  threshold: number;
-  nClusters?: undefined;
-  nNoise?: undefined;
-  nSamples?: undefined;
-  noiseRatio?: undefined;
-  overallAgreement?: undefined;
-  avgConsensusStrength?: undefined;
-  clusterStrengths?: undefined;
-}
-  | {
-  fitted: boolean;
-  nEstimators: number;
-  threshold: number;
-  nClusters: number;
-  nNoise: number;
-  nSamples: number;
-  noiseRatio: number;
-  overallAgreement: number;
-  avgConsensusStrength: number;
-  clusterStrengths: Object;
-};
+summary(): Object;
 ```
 
-Summary statistics
+Counts and agreement of the fit.
 
 ###### Returns
 
-  \| \{
-  `fitted`: `boolean`;
-  `nEstimators`: `number`;
-  `threshold`: `number`;
-  `nClusters?`: `undefined`;
-  `nNoise?`: `undefined`;
-  `nSamples?`: `undefined`;
-  `noiseRatio?`: `undefined`;
-  `overallAgreement?`: `undefined`;
-  `avgConsensusStrength?`: `undefined`;
-  `clusterStrengths?`: `undefined`;
-\}
-  \| \{
-  `fitted`: `boolean`;
-  `nEstimators`: `number`;
-  `threshold`: `number`;
-  `nClusters`: `number`;
-  `nNoise`: `number`;
-  `nSamples`: `number`;
-  `noiseRatio`: `number`;
-  `overallAgreement`: `number`;
-  `avgConsensusStrength`: `number`;
-  `clusterStrengths`: `Object`;
-\}
+`Object`
 
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Serialization (simplified)
+Labels, co-association matrix and each estimator's labels as a plain
+object (the estimators themselves are not saved).
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'ConsensusCluster';
-```
-
-###### threshold
-
-```ts
-threshold: number;
-```
-
-###### linkage
-
-```ts
-linkage: string;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### labels
-
-```ts
-labels: any[] | null;
-```
-
-###### coAssocMatrix
-
-```ts
-coAssocMatrix: any[][] | null;
-```
-
-###### nEstimators
-
-```ts
-nEstimators: number;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -282,18 +207,25 @@ nEstimators: number;
 static fromJSON(obj): ConsensusCluster;
 ```
 
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
+Restore the results of `toJSON()`: labels, strengths, agreement and
+summary work; `fit` does not, the estimators not being saved.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `obj` | `any` | - |
+| `obj` | `Object` | - |
 
 ***
 
 ### DBSCAN
+
+Density-based clustering (DBSCAN, Euclidean distance): noise is labelled -1.
+
+Fit on numeric rows, `fit(X)`, or on a table (an array of row objects, or an
+Arquero table), `fit({ data, columns })`. After `fit`: `labels`,
+`nClusters`, `nNoise`, `coreSampleIndices`, `coreSampleMask`, `components`
+(the core points).
 
 Inherited from `Estimator`: `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `transform()`.
 
@@ -313,9 +245,9 @@ new DBSCAN(params?): DBSCAN;
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ `eps`: `number`; `minSamples`: `number`; \} | { eps, minSamples } |
-| `params.eps` | `number` | Maximum distance between two points for neighborhood (default: 0.5) |
-| `params.minSamples` | `number` | Minimum number of points to form a dense region (default: 5) |
+| `params?` | \{ `eps?`: `number`; `minSamples?`: `number`; \} | - |
+| `params.eps?` | `number` | Neighbourhood radius |
+| `params.minSamples?` | `number` | Points within `eps` (the point included) that make a core point |
 
 #### Accessors
 
@@ -324,28 +256,28 @@ new DBSCAN(params?): DBSCAN;
 ###### Get Signature
 
 ```ts
-get coreSampleMask(): any[];
+get coreSampleMask(): boolean[];
 ```
 
-Get core sample mask (boolean array indicating which samples are core points)
+Per training row, whether it is a core point.
 
 ###### Returns
 
-`any`[]
+`boolean`[]
 
 ##### components
 
 ###### Get Signature
 
 ```ts
-get components(): any;
+get components(): number[][];
 ```
 
-Get components (core samples) - returns array of core sample data points
+The core points' rows.
 
 ###### Returns
 
-`any`
+`number`[][]
 
 #### Methods
 
@@ -355,28 +287,21 @@ Get components (core samples) - returns array of core sample data points
 fit(X, opts?): DBSCAN;
 ```
 
-Fit the DBSCAN model.
-
-Accepts:
- - numeric input: fit(Xarray, { eps, minSamples })
- - declarative input: fit({ data: tableLike, columns: ['c1','c2'], eps, ... })
-
-Returns this.
+Fit the model: `fit(X)` on numeric rows, or `fit({ data, columns })` on a table
+(rows missing a value in `columns` are dropped).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Feature matrix (n samples × p features), or a declarative options object ({ data, columns, eps, ... }). |
-| `opts?` | \{ `eps?`: `number`; `minSamples?`: `number`; \} | Optional fitting overrides for the positional numeric form. |
-| `opts.eps?` | `number` | Maximum distance between two points for them to be neighbors. |
-| `opts.minSamples?` | `number` | Minimum number of points to form a dense region. |
+| `X` | `Object` \| `number`[][] | Numeric rows, or `{ data, columns }` (may also override `eps`, `minSamples`) |
+| `opts?` | \{ `eps?`: `number`; `minSamples?`: `number`; \} | Overrides, with numeric rows |
+| `opts.eps?` | `number` | - |
+| `opts.minSamples?` | `number` | - |
 
 ###### Returns
 
 [`DBSCAN`](#dbscan)
-
-The fitted estimator (for chaining).
 
 ##### predict()
 
@@ -384,27 +309,20 @@ The fitted estimator (for chaining).
 predict(X): number[];
 ```
 
-Predict cluster labels for new data.
-
-Note: DBSCAN doesn't naturally support prediction on new points.
-This assigns new points to the cluster of their nearest core point
-if within eps distance, otherwise marks as noise (-1).
-
-Accepts:
- - numeric array: predict([[x1,x2], [x1,x2], ...])
- - declarative: predict({ data: tableLike, columns: ['c1','c2'], omit_missing: true })
+Assign new points to the cluster of their nearest core point within `eps`,
+else noise (-1).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Feature matrix to assign, or a declarative options object ({ data, columns, ... }). |
+| `X` | `Object` \| `number`[][] | Numeric rows, or `{ data, columns }` |
 
 ###### Returns
 
 `number`[]
 
-Predicted cluster labels (cluster id >= 0, or -1 for noise) for each sample.
+Cluster labels, -1 for noise
 
 ##### summary()
 
@@ -412,7 +330,7 @@ Predicted cluster labels (cluster id >= 0, or -1 for noise) for each sample.
 summary(): object;
 ```
 
-Convenience: return summary stats for fitted model
+Counts of the fit.
 
 ###### Returns
 
@@ -433,25 +351,25 @@ minSamples: number;
 ###### nClusters
 
 ```ts
-nClusters: any;
+nClusters: number;
 ```
 
 ###### nNoise
 
 ```ts
-nNoise: any;
+nNoise: number;
 ```
 
 ###### nSamples
 
 ```ts
-nSamples: any;
+nSamples: number;
 ```
 
 ###### nCore
 
 ```ts
-nCore: any;
+nCore: number;
 ```
 
 ###### noiseRatio
@@ -469,44 +387,14 @@ coreRatio: number;
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Serialization helper
+The fitted model, training rows included, as a plain object; `DBSCAN.fromJSON` restores it.
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'DBSCAN';
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### model
-
-```ts
-model: Object | null;
-```
-
-###### X\_train
-
-```ts
-X_train: any;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -514,8 +402,9 @@ X_train: any;
 static fromJSON(obj?): DBSCAN;
 ```
 
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
+An estimator from `toJSON()`'s object: built with its parameters, then
+given the saved fields. (An object from an older version, with `state`
+instead of `fields`, restores the parameters and that state only.)
 
 ###### Parameters
 
@@ -526,6 +415,12 @@ to restore learned arrays / matrices.
 ***
 
 ### DecisionTreeClassifier
+
+CART classification tree (binary splits on numeric features).
+
+Fit on arrays, `fit(X, y)`, or on a table (an array of row objects, or an
+Arquero table), `fit({ X: ['x1', 'x2'], y: 'label', data })`; string labels
+are encoded and decoded. `score(yTrue, yPred)` gives the accuracy.
 
 Inherited from `Classifier`: `fromJSON()`, `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
 
@@ -543,9 +438,17 @@ new DecisionTreeClassifier(opts?): DecisionTreeClassifier;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `maxDepth?`: `number`; `minSamplesSplit?`: `number`; `minSamplesLeaf?`: `number`; `minGain?`: `number`; `maxLeafNodes?`: `number` \| `null`; `criterion?`: `Function` \| `"gini"` \| `"entropy"` \| `"classification_error"`; `maxFeatures?`: `number` \| `null`; `random?`: () => `number`; \} | - |
+| `opts.maxDepth?` | `number` | - |
+| `opts.minSamplesSplit?` | `number` | Smallest node that is split |
+| `opts.minSamplesLeaf?` | `number` | Smallest leaf |
+| `opts.minGain?` | `number` | Smallest impurity decrease for a split |
+| `opts.maxLeafNodes?` | `number` \| `null` | - |
+| `opts.criterion?` | `Function` \| `"gini"` \| `"entropy"` \| `"classification_error"` | - |
+| `opts.maxFeatures?` | `number` \| `null` | Features drawn at random per split (null: all) |
+| `opts.random?` | () => `number` | Generator for `maxFeatures` |
 
 #### Accessors
 
@@ -557,7 +460,7 @@ new DecisionTreeClassifier(opts?): DecisionTreeClassifier;
 get featureImportances(): number[];
 ```
 
-Get feature importances
+Impurity-decrease importance of each feature, summing to 1.
 
 ###### Returns
 
@@ -609,21 +512,23 @@ Predicted class labels (decoded to original label types).
 ##### predictProba()
 
 ```ts
-predictProba(X): any;
+predictProba(X): object[];
 ```
 
-Predict probabilities - subclasses should override
-Ensures model is fitted before prediction
+Class distribution of each row's leaf.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `X` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data, X }` |
 
 ###### Returns
 
-`any`
+`object`[]
+
+One object per row, keyed by class label in `classes_` order
+  (0 for a class absent from the leaf)
 
 ##### apply()
 
@@ -631,7 +536,7 @@ Ensures model is fitted before prediction
 apply(X): number[];
 ```
 
-Apply tree to X, return leaf indices
+Leaf index of each row.
 
 ###### Parameters
 
@@ -649,7 +554,7 @@ Apply tree to X, return leaf indices
 decisionPath(X): any[][];
 ```
 
-Return decision path
+Nodes each row passes through.
 
 ###### Parameters
 
@@ -726,6 +631,11 @@ Export tree as ASCII text
 
 ### DecisionTreeRegressor
 
+CART regression tree (binary splits on numeric features, leaf means).
+
+Fit on arrays, `fit(X, y)`, or on a table, `fit({ X: ['x1', 'x2'], y: 'y', data })`.
+`score(yTrue, yPred)` or `score({ X, y, data })` gives R².
+
 Inherited from `Regressor`: `fromJSON()`, `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
 
 #### Extends
@@ -742,9 +652,17 @@ new DecisionTreeRegressor(opts?): DecisionTreeRegressor;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `maxDepth?`: `number`; `minSamplesSplit?`: `number`; `minSamplesLeaf?`: `number`; `minGain?`: `number`; `maxLeafNodes?`: `number` \| `null`; `criterion?`: `Function` \| `"mse"` \| `"mae"` \| `"variance"`; `maxFeatures?`: `number` \| `null`; `random?`: () => `number`; \} | - |
+| `opts.maxDepth?` | `number` | - |
+| `opts.minSamplesSplit?` | `number` | Smallest node that is split |
+| `opts.minSamplesLeaf?` | `number` | Smallest leaf |
+| `opts.minGain?` | `number` | Smallest impurity decrease for a split |
+| `opts.maxLeafNodes?` | `number` \| `null` | - |
+| `opts.criterion?` | `Function` \| `"mse"` \| `"mae"` \| `"variance"` | - |
+| `opts.maxFeatures?` | `number` \| `null` | Features drawn at random per split (null: all) |
+| `opts.random?` | () => `number` | Generator for `maxFeatures` |
 
 #### Accessors
 
@@ -756,7 +674,7 @@ new DecisionTreeRegressor(opts?): DecisionTreeRegressor;
 get featureImportances(): number[];
 ```
 
-Get feature importances
+Impurity-decrease importance of each feature, summing to 1.
 
 ###### Returns
 
@@ -811,7 +729,7 @@ Predicted values (mean leaf value for each sample).
 apply(X): number[];
 ```
 
-Apply tree to X, return leaf indices
+Leaf index of each row.
 
 ###### Parameters
 
@@ -829,7 +747,7 @@ Apply tree to X, return leaf indices
 decisionPath(X): any[][];
 ```
 
-Return decision path
+Nodes each row passes through.
 
 ###### Parameters
 
@@ -910,14 +828,20 @@ mgcv's `gam(y ~ s(x1, bs = "cr", k) + ...)`: same bases, coefficients,
 smoothing parameters (GCV or REML), edf, Bayesian covariance Vp and
 smooth-term p-values (Wood 2013).
 
+Each feature is a smooth `s(x)` unless listed in `linear`. Data: `fit(X, y)`
+with numeric arrays, or `fit({ data, X: ['x1', 'x2'], y: 'y' })` with a
+table (array of row objects or Arquero table; incomplete rows dropped).
+Without `smoothMethod` or `lambda` the smooths are unpenalized.
+
 Inherited from `Regressor`: `fromJSON()`, `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
 
 #### Example
 
 ```ts
-const gam = new GAMRegressor({ nSplines: 10, smoothMethod: 'REML' });
-gam.fit({ data, X: ['x1', 'x2'], y: 'y' });
-gam.summary().smoothTerms; // edf, refDf, F, pValue per smooth
+const gam = new ml.GAMRegressor({ nSplines: 10, smoothMethod: 'REML', linear: ['z'] });
+gam.fit({ data: rows, X: ['x', 'z'], y: 'y' });
+gam.summary().smoothTerms;  // [{ term: 's(x)', edf: 8.62, refDf: 8.96, F: 232.3, pValue: 0, sp: 0.519, ... }]
+gam.predict({ data: rows }); // one number per row
 ```
 
 #### Extends
@@ -936,15 +860,15 @@ new GAMRegressor(opts?): GAMRegressor;
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `opts?` | \{ `nSplines?`: `number` \| `number`[]; `basis?`: `string` \| `string`[]; `smoothMethod?`: `string` \| `null`; `lambda?`: `number` \| `number`[] \| `null`; `penaltyOrder?`: `number`; `knotPlacement?`: `string`; `linear?`: (`string` \| `number`)[]; `maxIter?`: `number`; \} | - |
-| `opts.nSplines?` | `number` \| `number`[] | Basis dimension k of each smooth, mgcv's `k` (default 4; one smooth then has k - 1 coefficients, after centring). One value or one per feature. |
-| `opts.basis?` | `string` \| `string`[] | 'cr' (cubic regression spline, default), 'ps' (P-spline) or 'bs' (B-spline), as mgcv's `bs`. |
-| `opts.smoothMethod?` | `string` \| `null` | 'GCV' (GCV, UBRE for the binomial: mgcv's "GCV.Cp"), 'REML', or null for unpenalized smooths (mgcv's `fx = TRUE`; default). |
-| `opts.lambda?` | `number` \| `number`[] \| `null` | Fixed smoothing parameters, mgcv's `sp` (penalties scaled as mgcv's), one value or one per smooth; overrides smoothMethod. |
-| `opts.penaltyOrder?` | `number` | 'ps': difference order; 'bs': derivative order (default 2). |
-| `opts.knotPlacement?` | `string` | 'cr' knots: 'quantile' (mgcv's, default) or 'uniform'. |
-| `opts.linear?` | (`string` \| `number`)[] | Features entered as linear (parametric) terms, by index or column name, as `y ~ z + s(x)`. |
-| `opts.maxIter?` | `number` | Maximum P-IRLS / Newton iterations of a classifier fit (default 100). |
+| `opts?` | \{ `nSplines?`: `number` \| `number`[]; `basis?`: `"cr"` \| `"ps"` \| `"bs"` \| (`"cr"` \| `"ps"` \| `"bs"`)[]; `smoothMethod?`: `"GCV"` \| `"REML"` \| `null`; `lambda?`: `number` \| `number`[] \| `null`; `penaltyOrder?`: `number`; `knotPlacement?`: `"quantile"` \| `"uniform"`; `linear?`: (`string` \| `number`)[]; `maxIter?`: `number`; \} | - |
+| `opts.nSplines?` | `number` \| `number`[] | Basis dimension of each smooth, mgcv's `k` (a smooth then has k - 1 coefficients); one value or one per feature |
+| `opts.basis?` | `"cr"` \| `"ps"` \| `"bs"` \| (`"cr"` \| `"ps"` \| `"bs"`)[] | mgcv's `bs`: cubic regression spline, P-spline or B-spline; `'tp'` throws (ds has no thin-plate spline) |
+| `opts.smoothMethod?` | `"GCV"` \| `"REML"` \| `null` | Smoothing parameters by GCV (UBRE for the binomial, mgcv's "GCV.Cp") or REML; null: unpenalized smooths (mgcv's `fx = TRUE`) unless `lambda` is set |
+| `opts.lambda?` | `number` \| `number`[] \| `null` | Fixed smoothing parameters on mgcv's `sp` scale, one value or one per smooth; overrides `smoothMethod` |
+| `opts.penaltyOrder?` | `number` | 'ps': difference order; 'bs': derivative order; 'cr': 2 only |
+| `opts.knotPlacement?` | `"quantile"` \| `"uniform"` | 'cr' knots (mgcv: quantiles) |
+| `opts.linear?` | (`string` \| `number`)[] | Features entered as linear terms, by index or column name, as `y ~ z + s(x)` |
+| `opts.maxIter?` | `number` | Maximum P-IRLS / Newton iterations |
 
 #### Methods
 
@@ -954,21 +878,18 @@ new GAMRegressor(opts?): GAMRegressor;
 fit(X, y?): GAMRegressor;
 ```
 
-Fit the additive regression model on training data, as mgcv's
-`gam(y ~ s(x1) + ..., family = gaussian)`.
+Fit, as mgcv's `gam(y ~ s(x1) + ..., family = gaussian)`.
 
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | `undefined` | Feature matrix (n samples × p features), or a declarative options object ({ data, X/columns, y, ... }). |
-| `y?` | `number`[] | `null` | Continuous target values; omitted when using the declarative form. |
+| `X` | \| `number`[][] \| \{ `data`: \| `Object`[] \| \{ `objects`: () => `Object`[]; \}; `X`: `string`[]; `y`: `string`; \} | `undefined` | Feature matrix, or a table with feature and response column names (`columns` is an alias of `X`) |
+| `y?` | `number`[] \| `null` | `null` | Response, with a matrix |
 
 ###### Returns
 
 [`GAMRegressor`](#gamregressor)
-
-The fitted estimator (for chaining).
 
 ##### predict()
 
@@ -976,24 +897,22 @@ The fitted estimator (for chaining).
 predict(X): number[];
 ```
 
-Predict continuous target values for each sample.
+Predicted mean for each row.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Feature matrix, or a declarative options object ({ data, X/columns, ... }). |
+| `X` | \| `number`[][] \| \{ `data`: \| `Object`[] \| \{ `objects`: () => `Object`[]; \}; `X?`: `string`[]; \} | Feature matrix, or `{ data }` (the fit's columns; incomplete rows dropped) |
 
 ###### Returns
 
 `number`[]
 
-Predicted values (one per sample).
-
 ##### predictWithInterval()
 
 ```ts
-predictWithInterval(X, level?): Object[];
+predictWithInterval(X, level?): object[];
 ```
 
 Predictions with standard errors from the Bayesian covariance Vp (as
@@ -1003,14 +922,12 @@ mgcv's `predict.gam(se.fit = TRUE)`) and normal confidence bands.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `any`[] | `undefined` | Input data |
-| `level` | `number` | `0.95` | Confidence level (default: 0.95) |
+| `X` | \| `number`[][] \| \{ `data`: \| `Object`[] \| \{ `objects`: () => `Object`[]; \}; `X?`: `string`[]; \} | `undefined` | As `predict` |
+| `level?` | `number` | `0.95` | Confidence level |
 
 ###### Returns
 
-`Object`[]
-
-Array of { fitted, se, lower, upper } for each observation
+`object`[]
 
 ##### summary()
 
@@ -1018,16 +935,17 @@ Array of { fitted, se, lower, upper } for each observation
 summary(): Object;
 ```
 
-Summary as mgcv's summary.gam: parametric coefficients with t tests,
-smooth terms with edf, Ref.df, F and p-value, R-sq.(adj), deviance
-explained and the scale estimate.
+Summary as mgcv's summary.gam, as an object: parametric coefficients
+with t tests, smooth terms with edf, Ref.df, F and p-value, R-sq.(adj),
+deviance explained and the scale estimate.
 
 ###### Returns
 
 `Object`
 
-{ parametricTerms, smoothTerms, sp, criterion, scale,
-  residualStdError, rSquared, adjRSquared, devExplained, edf, residualDf, n, ... }
+`{ parametricTerms: [{ term, estimate, se, tValue, pValue }], smoothTerms: [{ term, edf,
+  refDf, F, pValue, sp, nBasis, basis }], sp, criterion, scale, residualStdError, rSquared, adjRSquared,
+  devExplained, edf, residualDf, n }`
 
 ***
 
@@ -1057,15 +975,15 @@ new GAMClassifier(opts?): GAMClassifier;
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `opts?` | \{ `nSplines?`: `number` \| `number`[]; `basis?`: `string` \| `string`[]; `smoothMethod?`: `string` \| `null`; `lambda?`: `number` \| `number`[] \| `null`; `penaltyOrder?`: `number`; `knotPlacement?`: `string`; `linear?`: (`string` \| `number`)[]; `maxIter?`: `number`; \} | - |
-| `opts.nSplines?` | `number` \| `number`[] | Basis dimension k of each smooth, mgcv's `k` (default 4; one smooth then has k - 1 coefficients, after centring). One value or one per feature. |
-| `opts.basis?` | `string` \| `string`[] | 'cr' (cubic regression spline, default), 'ps' (P-spline) or 'bs' (B-spline), as mgcv's `bs`. |
-| `opts.smoothMethod?` | `string` \| `null` | 'GCV' (GCV, UBRE for the binomial: mgcv's "GCV.Cp"), 'REML', or null for unpenalized smooths (mgcv's `fx = TRUE`; default). |
-| `opts.lambda?` | `number` \| `number`[] \| `null` | Fixed smoothing parameters, mgcv's `sp` (penalties scaled as mgcv's), one value or one per smooth; overrides smoothMethod. |
-| `opts.penaltyOrder?` | `number` | 'ps': difference order; 'bs': derivative order (default 2). |
-| `opts.knotPlacement?` | `string` | 'cr' knots: 'quantile' (mgcv's, default) or 'uniform'. |
-| `opts.linear?` | (`string` \| `number`)[] | Features entered as linear (parametric) terms, by index or column name, as `y ~ z + s(x)`. |
-| `opts.maxIter?` | `number` | Maximum P-IRLS / Newton iterations of a classifier fit (default 100). |
+| `opts?` | \{ `nSplines?`: `number` \| `number`[]; `basis?`: `"cr"` \| `"ps"` \| `"bs"` \| (`"cr"` \| `"ps"` \| `"bs"`)[]; `smoothMethod?`: `"GCV"` \| `"REML"` \| `null`; `lambda?`: `number` \| `number`[] \| `null`; `penaltyOrder?`: `number`; `knotPlacement?`: `"quantile"` \| `"uniform"`; `linear?`: (`string` \| `number`)[]; `maxIter?`: `number`; \} | The options of `GAMRegressor`; with more than two classes, `lambda` may also give one value per smooth and class |
+| `opts.nSplines?` | `number` \| `number`[] | - |
+| `opts.basis?` | `"cr"` \| `"ps"` \| `"bs"` \| (`"cr"` \| `"ps"` \| `"bs"`)[] | - |
+| `opts.smoothMethod?` | `"GCV"` \| `"REML"` \| `null` | - |
+| `opts.lambda?` | `number` \| `number`[] \| `null` | - |
+| `opts.penaltyOrder?` | `number` | - |
+| `opts.knotPlacement?` | `"quantile"` \| `"uniform"` | - |
+| `opts.linear?` | (`string` \| `number`)[] | - |
+| `opts.maxIter?` | `number` | - |
 
 #### Methods
 
@@ -1084,54 +1002,50 @@ reference, every smooth repeated in each of the K - 1 linear predictors.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | `undefined` | Feature matrix (n samples × p features), or a declarative options object ({ data, X/columns, y, ... }). |
-| `y?` | `number`[] \| `string`[] | `null` | Class labels; omitted when using the declarative form. |
+| `X` | \| `number`[][] \| \{ `data`: \| `Object`[] \| \{ `objects`: () => `Object`[]; \}; `X`: `string`[]; `y`: `string`; \} | `undefined` | Feature matrix, or a table with feature and label column names |
+| `y?` | (`string` \| `number`)[] \| `null` | `null` | Class labels, with a matrix |
 
 ###### Returns
 
 [`GAMClassifier`](#gamclassifier)
 
-The fitted estimator (for chaining).
-
 ##### predictProba()
 
 ```ts
-predictProba(X): Object[];
+predictProba(X): object[];
 ```
 
-Class probabilities for each sample.
+Class probabilities for each row.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Feature matrix, or a declarative options object. |
+| `X` | \| `number`[][] \| \{ `data`: \| `Object`[] \| \{ `objects`: () => `Object`[]; \}; `X?`: `string`[]; \} | As `predict` |
 
 ###### Returns
 
-`Object`[]
+`object`[]
 
-One { class: probability } object per sample.
+One `{ [class]: probability }` per row
 
 ##### predict()
 
 ```ts
-predict(X): number[] | string[];
+predict(X): (string | number)[];
 ```
 
-Predict class labels for each sample.
+The most probable class of each row.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Feature matrix, or a declarative options object ({ data, X/columns, ... }). |
+| `X` | \| `number`[][] \| \{ `data`: \| `Object`[] \| \{ `objects`: () => `Object`[]; \}; `X?`: `string`[]; \} | Feature matrix, or `{ data }` (the fit's columns; incomplete rows dropped) |
 
 ###### Returns
 
-`number`[] \| `string`[]
-
-Predicted class labels (the highest-probability class per sample).
+(`string` \| `number`)[]
 
 ##### summary()
 
@@ -1154,19 +1068,23 @@ Chi.sq and p-value, deviance explained, plus training accuracy.
 
 ### GaussianProcessRegressor
 
-Gaussian process regression: posterior mean, standard deviation, covariance
-and samples, with optional hyperparameter fitting by maximum marginal
-likelihood.
+Gaussian process regression, scikit-learn style: posterior mean, standard
+deviation, covariance and samples, with the kernel's hyperparameters
+optionally fitted by maximum marginal likelihood.
+
+Kernels: `RBF`, `Matern`, `RationalQuadratic`, `Periodic`, `DotProduct`,
+`ConstantKernel`, `WhiteKernel` (noise to estimate), summed with
+`SumKernel`. `alpha` is known noise, never tuned.
 
 Inherited from `Regressor`: `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `transform()`.
 
 #### Example
 
 ```ts
-const gp = new GaussianProcessRegressor({ kernel: 'rbf', lengthScale: 1, optimize: true });
-gp.fit(XTrain, yTrain);
-const { mean, std } = gp.predict(XTest, { returnStd: true });
-const draws = gp.sample(XTest, 5, 42);
+const gp = new ml.GaussianProcessRegressor({ kernel: 'rbf', optimize: true });
+gp.fit([[0], [1], [2], [3]], [0, 0.8, 0.9, 0.1]);
+gp.predict([[1.5]], { returnStd: true }); // { mean: [1.007], std: [0.033] }
+gp.kernel.getParams();                    // { lengthScale: 1.195, variance: 0.394 }
 ```
 
 #### Extends
@@ -1185,17 +1103,17 @@ new GaussianProcessRegressor(opts?): GaussianProcessRegressor;
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `opts?` | \{ `kernel?`: `string` \| [`Kernel`](#kernel); `lengthScale?`: `number`; `variance?`: `number`; `period?`: `number`; `nu?`: `number`; `alpha?`: `number` \| `number`[]; `normalizeY?`: `boolean`; `optimize?`: `boolean`; `nRestarts?`: `number`; `randomState?`: `number`; \} | Options |
-| `opts.kernel?` | `string` \| [`Kernel`](#kernel) | Kernel instance, or one of 'rbf' (default), 'periodic', 'rational_quadratic', 'matern', 'constant' |
-| `opts.lengthScale?` | `number` | Length scale of a kernel built from a string (default 1) |
-| `opts.variance?` | `number` | Signal variance of a kernel built from a string (default 1) |
-| `opts.period?` | `number` | Period, 'periodic' kernel (default 1) |
-| `opts.nu?` | `number` | Smoothness, 'matern' kernel (default 1.5) |
-| `opts.alpha?` | `number` \| `number`[] | Known noise variance added to the diagonal of K (default 1e-10): a scalar, or one value per observation. Never optimized; to estimate the noise, add a `WhiteKernel`. Alias: `noiseLevel`. |
-| `opts.normalizeY?` | `boolean` | Standardize y before fitting; outputs are back-transformed (default false). Alias: `normalize_y`. |
-| `opts.optimize?` | `boolean` | Fit kernel hyperparameters by maximizing the log marginal likelihood (default false). |
-| `opts.nRestarts?` | `number` | Random restarts of the optimizer (default 0) |
-| `opts.randomState?` | `number` | Seed for the restarts (default 42) |
+| `opts?` | \{ `kernel?`: \| [`Kernel`](#kernel) \| `"rbf"` \| `"matern"` \| `"periodic"` \| `"rational_quadratic"` \| `"constant"`; `lengthScale?`: `number`; `variance?`: `number`; `period?`: `number`; `nu?`: `number`; `alpha?`: `number` \| `number`[]; `normalizeY?`: `boolean`; `optimize?`: `boolean`; `nRestarts?`: `number`; `randomState?`: `number`; \} | - |
+| `opts.kernel?` | \| [`Kernel`](#kernel) \| `"rbf"` \| `"matern"` \| `"periodic"` \| `"rational_quadratic"` \| `"constant"` | A kernel, or a name built with the options below |
+| `opts.lengthScale?` | `number` | Named kernel: length scale |
+| `opts.variance?` | `number` | Named kernel: signal variance (alias `amplitude`) |
+| `opts.period?` | `number` | `'periodic'`: period |
+| `opts.nu?` | `number` | `'matern'`: 0.5, 1.5, 2.5 or Infinity |
+| `opts.alpha?` | `number` \| `number`[] | Known noise variance on the diagonal of K, a scalar or one per observation (alias `noiseLevel`); a scalar is also `'rational_quadratic'`'s alpha |
+| `opts.normalizeY?` | `boolean` | Standardize y for the fit; outputs on y's scale (alias `normalize_y`) |
+| `opts.optimize?` | `boolean` | Fit the kernel's hyperparameters (also `optimizer` set to anything but false/null) |
+| `opts.nRestarts?` | `number` | Random restarts of the optimizer (alias `nRestartsOptimizer`) |
+| `opts.randomState?` | `number` | Seed of the restarts (alias `seed`) |
 
 #### Methods
 
@@ -1208,22 +1126,20 @@ fit(
    opts?): GaussianProcessRegressor;
 ```
 
-Fit the GP to training data
+Fit to `X` (n × d) and `y`, or to a table `{ X: columns, y: column, data }`.
 
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | `undefined` | Training inputs (n samples × d features), or a declarative spec `{ X, columns, y, data, omit_missing, alpha }` |
-| `y?` | `number`[] | `null` | Training targets (n) |
-| `opts?` | \{ `alpha?`: `number` \| `number`[]; \} | `{}` | Options |
-| `opts.alpha?` | `number` \| `number`[] | `undefined` | Known noise variance, overriding the constructor's: a scalar, or one value per observation. |
+| `X` | `Object` \| `number`[][] | `undefined` | - |
+| `y?` | `number`[] \| `null` | `null` | - |
+| `opts?` | \{ `alpha?`: `number` \| `number`[]; \} | `{}` | - |
+| `opts.alpha?` | `number` \| `number`[] | `undefined` | Known noise variance, replacing the constructor's |
 
 ###### Returns
 
 [`GaussianProcessRegressor`](#gaussianprocessregressor)
-
-The fitted estimator (for chaining)
 
 ##### logMarginalLikelihood()
 
@@ -1231,9 +1147,8 @@ The fitted estimator (for chaining)
 logMarginalLikelihood(): number;
 ```
 
-Log marginal likelihood of the training data under the current
-hyperparameters: log p(y|X) = -½ yᵀK⁻¹y - ½ log|K| - n/2 log(2π).
-Requires the model to have seen training data (via fit).
+Log marginal likelihood of the training data at the current
+hyperparameters (after `fit`), `log p(y | X)`.
 
 ###### Returns
 
@@ -1251,16 +1166,16 @@ predict(X, opts?):
 };
 ```
 
-Predict at test points
+Posterior mean at `X` (m × d), with standard deviations or covariance on request.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `number`[][] | Test inputs (m samples × d features) |
-| `opts?` | \{ `returnStd?`: `boolean`; `returnCov?`: `boolean`; \} | Options |
-| `opts.returnStd?` | `boolean` | Return per-point standard deviations |
-| `opts.returnCov?` | `boolean` | Return the full posterior covariance |
+| `X` | `number`[][] | - |
+| `opts?` | \{ `returnStd?`: `boolean`; `returnCov?`: `boolean`; \} | - |
+| `opts.returnStd?` | `boolean` | - |
+| `opts.returnCov?` | `boolean` | The m × m posterior covariance |
 
 ###### Returns
 
@@ -1271,7 +1186,7 @@ Predict at test points
   `covariance?`: `number`[][];
 \}
 
-Predicted means, or an object with mean and std/covariance when requested
+The means, or `{ mean, std, covariance }` when either option is set
 
 ##### predictGradient()
 
@@ -1323,24 +1238,24 @@ stdGradient: number[];
 sample(
    X, 
    nSamples?, 
-   seed?): any[][];
+   seed?): number[][];
 ```
 
-Sample from the posterior distribution
+Draws from the posterior at `X`.
 
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `any`[] | `undefined` | Test inputs |
-| `nSamples` | `number` | `1` | Number of samples |
-| `seed?` | `number` | `null` | Random seed for reproducibility |
+| `X` | `number`[][] | `undefined` | - |
+| `nSamples?` | `number` | `1` | - |
+| `seed?` | `number` \| `null` | `null` | Seed; `Math.random` without one |
 
 ###### Returns
 
-`any`[][]
+`number`[][]
 
-Array of samples
+`nSamples` arrays, one value per row of `X`
 
 ##### samplePrior()
 
@@ -1348,24 +1263,24 @@ Array of samples
 samplePrior(
    X, 
    nSamples?, 
-   seed?): any[][];
+   seed?): number[][];
 ```
 
-Sample from the prior (unfitted GP)
+Draws from the prior (the kernel alone, no fit needed) at `X`.
 
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `any`[] | `undefined` | Input points |
-| `nSamples` | `number` | `1` | Number of samples |
-| `seed?` | `number` | `null` | Random seed for reproducibility |
+| `X` | `number`[][] | `undefined` | - |
+| `nSamples?` | `number` | `1` | - |
+| `seed?` | `number` \| `null` | `null` | - |
 
 ###### Returns
 
-`any`[][]
+`number`[][]
 
-Array of samples
+`nSamples` arrays, one value per row of `X`
 
 ##### toJSON()
 
@@ -1385,7 +1300,8 @@ Serialize the kernel, settings and fitted state.
 static fromJSON(json): GaussianProcessRegressor;
 ```
 
-Rebuild a regressor from `toJSON()` output.
+Rebuild a regressor from `toJSON()` output, with any of ds's kernels
+(sums included); a custom `Kernel` subclass cannot be rebuilt.
 
 ###### Parameters
 
@@ -1423,9 +1339,18 @@ new GradientBoostingRegressor(opts?): GradientBoostingRegressor;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `nEstimators?`: `number`; `learningRate?`: `number`; `maxDepth?`: `number`; `minSamplesSplit?`: `number`; `minSamplesLeaf?`: `number`; `minGain?`: `number`; `subsample?`: `number`; `maxFeatures?`: `number` \| `null`; `seed?`: `number` \| `null`; \} | - |
+| `opts.nEstimators?` | `number` | Boosting stages |
+| `opts.learningRate?` | `number` | Shrinkage of each stage |
+| `opts.maxDepth?` | `number` | Depth of each tree |
+| `opts.minSamplesSplit?` | `number` | - |
+| `opts.minSamplesLeaf?` | `number` | - |
+| `opts.minGain?` | `number` | Smallest impurity decrease for a split |
+| `opts.subsample?` | `number` | Fraction of rows drawn, without replacement, per stage |
+| `opts.maxFeatures?` | `number` \| `null` | Features drawn per split (null: all) |
+| `opts.seed?` | `number` \| `null` | Seed; `null` uses `Math.random` |
 
 #### Accessors
 
@@ -1469,7 +1394,7 @@ Fit the regressor on training data.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `number`[][] | `undefined` | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | `undefined` | Feature matrix (n samples × p features), or `{ X, y, data }` |
 | `y?` | `number`[] | `null` | Target values |
 
 ###### Returns
@@ -1490,7 +1415,7 @@ Predict target values for samples in X.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `number`[][] | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data }` |
 
 ###### Returns
 
@@ -1528,9 +1453,18 @@ new GradientBoostingClassifier(opts?): GradientBoostingClassifier;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `nEstimators?`: `number`; `learningRate?`: `number`; `maxDepth?`: `number`; `minSamplesSplit?`: `number`; `minSamplesLeaf?`: `number`; `minGain?`: `number`; `subsample?`: `number`; `maxFeatures?`: `number` \| `null`; `seed?`: `number` \| `null`; \} | - |
+| `opts.nEstimators?` | `number` | Boosting stages |
+| `opts.learningRate?` | `number` | Shrinkage of each stage |
+| `opts.maxDepth?` | `number` | Depth of each tree |
+| `opts.minSamplesSplit?` | `number` | - |
+| `opts.minSamplesLeaf?` | `number` | - |
+| `opts.minGain?` | `number` | Smallest impurity decrease for a split |
+| `opts.subsample?` | `number` | Fraction of rows drawn, without replacement, per stage |
+| `opts.maxFeatures?` | `number` \| `null` | Features drawn per split (null: all) |
+| `opts.seed?` | `number` \| `null` | Seed; `null` uses `Math.random` |
 
 #### Accessors
 
@@ -1574,7 +1508,7 @@ Fit the classifier on training data.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `number`[][] | `undefined` | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | `undefined` | Feature matrix (n samples × p features), or `{ X, y, data }` |
 | `y?` | `number`[] \| `string`[] | `null` | Class labels |
 
 ###### Returns
@@ -1595,7 +1529,7 @@ Predict class labels for samples in X.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `number`[][] | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data }` |
 
 ###### Returns
 
@@ -1613,9 +1547,9 @@ Predict class probabilities
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `X` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data }` |
 
 ###### Returns
 
@@ -1626,6 +1560,13 @@ One object per row keyed by class label
 ***
 
 ### HCA
+
+Agglomerative hierarchical clustering on Euclidean distances.
+
+Fit on numeric rows, `fit(X)`, or on a table (an array of row objects, or an
+Arquero table), `fit({ data, columns })`. After `fit`: `model` (`{ dendrogram,
+linkage, n }`, each merge `{ cluster1, cluster2, distance, size }`; pass it to
+`plot.plotHCA`), and `labels` when `k` is set. Time grows as n³.
 
 Inherited from `Estimator`: `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `predict()`, `transform()`.
 
@@ -1643,9 +1584,12 @@ new HCA(params?): HCA;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `params` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `params?` | \{ `linkage?`: `"single"` \| `"average"` \| `"complete"` \| `"ward"`; `k?`: `number` \| `null`; `omit_missing?`: `boolean`; \} | - |
+| `params.linkage?` | `"single"` \| `"average"` \| `"complete"` \| `"ward"` | - |
+| `params.k?` | `number` \| `null` | Cut into `k` clusters after fitting, setting `labels` |
+| `params.omit_missing?` | `boolean` | Table fits: drop rows missing a value in `columns` |
 
 #### Methods
 
@@ -1662,8 +1606,8 @@ Fit the hierarchical clustering model.
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `X` | `Object` \| `number`[][] | Feature matrix (n observations × p features), or a declarative options object ({ data, columns/X, ... }). |
-| `opts?` | \{ `linkage?`: `string`; `omit_missing?`: `boolean`; `k?`: `number`; \} | Optional fitting overrides. |
-| `opts.linkage?` | `string` | Linkage method (e.g. 'average', 'single', 'complete'). |
+| `opts?` | \{ `linkage?`: `"single"` \| `"average"` \| `"complete"` \| `"ward"`; `omit_missing?`: `boolean`; `k?`: `number`; \} | Optional fitting overrides. |
+| `opts.linkage?` | `"single"` \| `"average"` \| `"complete"` \| `"ward"` | Linkage method. |
 | `opts.omit_missing?` | `boolean` | Whether to drop rows with missing values. |
 | `opts.k?` | `number` | Optional number of clusters to cut the dendrogram into after fitting. |
 
@@ -1679,15 +1623,19 @@ The fitted estimator (for chaining).
 cut(k): number[];
 ```
 
+Flat clusters: the dendrogram cut into `k` clusters.
+
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `k` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `k` | `number` | Number of clusters, 1 to n |
 
 ###### Returns
 
 `number`[]
+
+Cluster label per row
 
 ##### cutHeight()
 
@@ -1695,96 +1643,43 @@ cut(k): number[];
 cutHeight(height): number[];
 ```
 
+Flat clusters: the merges up to distance `height`.
+
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `height` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `height` | `number` | Merge distance threshold |
 
 ###### Returns
 
 `number`[]
 
+Cluster label per row
+
 ##### summary()
 
 ```ts
-summary(): object;
+summary(): Object;
 ```
+
+The fit in one object: `{ linkage, n, merges, maxDistance }`, and `k`, `nClusters` when `k` is set.
 
 ###### Returns
 
-`object`
-
-###### linkage
-
-```ts
-linkage: any;
-```
-
-###### n
-
-```ts
-n: any;
-```
-
-###### merges
-
-```ts
-merges: any = dendrogram.length;
-```
-
-###### maxDistance
-
-```ts
-maxDistance: any;
-```
+`Object`
 
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
+The fitted model as a plain object; `HCA.fromJSON` restores it.
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'HCA';
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### model
-
-```ts
-model: 
-  | {
-  omit_missing: boolean;
-}
-  | null;
-```
-
-###### labels
-
-```ts
-labels: number[] | null;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -1792,8 +1687,9 @@ labels: number[] | null;
 static fromJSON(obj?): HCA;
 ```
 
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
+An estimator from `toJSON()`'s object: built with its parameters, then
+given the saved fields. (An object from an older version, with `state`
+instead of `fields`, restores the parameters and that state only.)
 
 ###### Parameters
 
@@ -1845,12 +1741,12 @@ new HDBSCAN(params?): HDBSCAN;
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params?` | \{ `minClusterSize?`: `number`; `minSamples?`: `number` \| `null`; `metric?`: `string`; `alpha?`: `number`; `clusterSelectionMethod?`: `string`; `clusterSelectionEpsilon?`: `number`; `allowSingleCluster?`: `boolean`; `maxClusterSize?`: `number` \| `null`; \} | - |
+| `params?` | \{ `minClusterSize?`: `number`; `minSamples?`: `number` \| `null`; `metric?`: `"euclidean"` \| `"manhattan"` \| `"chebyshev"`; `alpha?`: `number`; `clusterSelectionMethod?`: `"eom"` \| `"leaf"`; `clusterSelectionEpsilon?`: `number`; `allowSingleCluster?`: `boolean`; `maxClusterSize?`: `number` \| `null`; \} | - |
 | `params.minClusterSize?` | `number` | Smallest group counted as a cluster. |
 | `params.minSamples?` | `number` \| `null` | Neighbours defining a point's core distance, the point itself included; null means `minClusterSize`. |
-| `params.metric?` | `string` | 'euclidean', 'manhattan' or 'chebyshev'. |
+| `params.metric?` | `"euclidean"` \| `"manhattan"` \| `"chebyshev"` | - |
 | `params.alpha?` | `number` | Distances are divided by alpha in the mutual reachability. |
-| `params.clusterSelectionMethod?` | `string` | 'eom' (excess of mass) or 'leaf'. |
+| `params.clusterSelectionMethod?` | `"eom"` \| `"leaf"` | Excess of mass, or the leaves. |
 | `params.clusterSelectionEpsilon?` | `number` | Clusters split below this distance are merged. |
 | `params.allowSingleCluster?` | `boolean` | Whether all points may form one cluster. |
 | `params.maxClusterSize?` | `number` \| `null` | Largest cluster 'eom' may select (null: no limit). |
@@ -1969,7 +1865,26 @@ The restored estimator.
 
 ### KMeans
 
+K-means clustering (Lloyd's algorithm, k-means++ start, Euclidean distance).
+
+Fit on numeric rows, `fit(X)`, or on a table (an array of row objects, or an
+Arquero table), `fit({ data, columns })`. After `fit`: `labels` (cluster per
+row, 0 to k - 1), `centroids`, `inertia` (within-cluster sum of squares),
+`iterations`, `converged` (all also in `model`).
+
 Inherited from `Estimator`: `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `transform()`.
+
+#### Example
+
+```ts
+const rows = [{ x: 1, y: 1.1 }, { x: 1.2, y: 0.9 }, { x: 1, y: 1.1 },
+  { x: 5, y: 5.1 }, { x: 5.1, y: 4.9 }, { x: 5, y: 5.1 }];
+const km = new ml.KMeans({ k: 2, seed: 1 });
+km.fit({ data: rows, columns: ['x', 'y'] });
+km.labels;                    // [0, 0, 0, 1, 1, 1]
+km.centroids;                 // [[1.07, 1.03], [5.03, 5.03]]
+km.predict([[1, 1], [5, 5]]); // [0, 1]
+```
 
 #### Extends
 
@@ -1987,7 +1902,11 @@ new KMeans(params?): KMeans;
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | `Object` | { k, maxIter, tol, seed } |
+| `params?` | \{ `k?`: `number`; `maxIter?`: `number`; `tol?`: `number`; `seed?`: `number` \| `null`; \} | - |
+| `params.k?` | `number` | Number of clusters |
+| `params.maxIter?` | `number` | Maximum iterations |
+| `params.tol?` | `number` | Stop when the inertia changes by less than this |
+| `params.seed?` | `number` \| `null` | Seed of the k-means++ start; `null` uses `Math.random` |
 
 #### Methods
 
@@ -1997,30 +1916,23 @@ new KMeans(params?): KMeans;
 fit(X, opts?): KMeans;
 ```
 
-Fit the KMeans model.
-
-Accepts:
- - numeric input: fit(Xarray, { k, maxIter, tol, seed })
- - declarative input: fit({ data: tableLike, columns: ['c1','c2'], k, ... })
-
-Returns this.
+Fit the model: `fit(X)` on numeric rows, or `fit({ data, columns })` on a table
+(rows missing a value in `columns` are dropped). One run from one k-means++ start.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Feature matrix (n samples × p features), or a declarative options object ({ data, columns, k, ... }). |
-| `opts?` | \{ `k?`: `number`; `maxIter?`: `number`; `tol?`: `number`; `seed?`: `number` \| `null`; \} | Optional fitting overrides for the positional numeric form. |
-| `opts.k?` | `number` | Number of clusters. |
-| `opts.maxIter?` | `number` | Maximum number of iterations. |
-| `opts.tol?` | `number` | Convergence tolerance. |
-| `opts.seed?` | `number` \| `null` | Random seed for centroid initialization. |
+| `X` | `Object` \| `number`[][] | Numeric rows, or `{ data, columns }` (may also override `k`, ...) |
+| `opts?` | \{ `k?`: `number`; `maxIter?`: `number`; `tol?`: `number`; `seed?`: `number` \| `null`; \} | Overrides, with numeric rows |
+| `opts.k?` | `number` | - |
+| `opts.maxIter?` | `number` | - |
+| `opts.tol?` | `number` | - |
+| `opts.seed?` | `number` \| `null` | - |
 
 ###### Returns
 
 [`KMeans`](#kmeans)
-
-The fitted estimator (for chaining).
 
 ##### predict()
 
@@ -2028,23 +1940,19 @@ The fitted estimator (for chaining).
 predict(X): number[];
 ```
 
-Predict cluster labels for new data.
-
-Accepts:
- - numeric array: predict([[x1,x2], [x1,x2], ...])
- - declarative: predict({ data: tableLike, columns: ['c1','c2'], omit_missing: true })
+Nearest centroid of each new row.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `Object` \| `number`[][] | Feature matrix to assign, or a declarative options object ({ data, columns, ... }). |
+| `X` | `Object` \| `number`[][] | Numeric rows, or `{ data, columns }` |
 
 ###### Returns
 
 `number`[]
 
-Predicted cluster labels (one integer index per sample).
+Cluster labels
 
 ##### silhouetteScore()
 
@@ -2052,22 +1960,20 @@ Predicted cluster labels (one integer index per sample).
 silhouetteScore(X, labels?): number;
 ```
 
-Compute silhouette score for given X and labels (or use fitted labels if omitted).
-
-Accepts:
- - numeric X array, and optional labels array
- - declarative object { data, columns } will be prepared
+Mean silhouette width of a clustering of `X`, by default the fitted labels.
 
 ###### Parameters
 
-| Parameter | Type | Default value |
-| ------ | ------ | ------ |
-| `X` | `any` | `undefined` |
-| `labels` | `null` | `null` |
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | `undefined` | Numeric rows, or `{ data, columns }` |
+| `labels?` | `number`[] \| `null` | `null` | Cluster labels; defaults to `labels` |
 
 ###### Returns
 
 `number`
+
+Between -1 and 1; higher is better separated
 
 ##### summary()
 
@@ -2075,7 +1981,7 @@ Accepts:
 summary(): object;
 ```
 
-Convenience: return summary stats for fitted model
+The fit in one object.
 
 ###### Returns
 
@@ -2084,68 +1990,44 @@ Convenience: return summary stats for fitted model
 ###### k
 
 ```ts
-k: any;
+k: number;
 ```
 
 ###### iterations
 
 ```ts
-iterations: any;
+iterations: number;
 ```
 
 ###### inertia
 
 ```ts
-inertia: any;
+inertia: number;
 ```
 
 ###### converged
 
 ```ts
-converged: any;
+converged: boolean;
 ```
 
 ###### centroids
 
 ```ts
-centroids: any;
+centroids: number[][];
 ```
 
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Serialization helper
+The fitted model as a plain object; `KMeans.fromJSON` restores it.
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'KMeans';
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### model
-
-```ts
-model: Object | null;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -2153,8 +2035,9 @@ model: Object | null;
 static fromJSON(obj?): KMeans;
 ```
 
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
+An estimator from `toJSON()`'s object: built with its parameters, then
+given the saved fields. (An object from an older version, with `state`
+instead of `fields`, restores the parameters and that state only.)
 
 ###### Parameters
 
@@ -2165,6 +2048,14 @@ to restore learned arrays / matrices.
 ***
 
 ### KNNClassifier
+
+k-nearest-neighbours classifier: (weighted) vote of the k closest training rows.
+
+Fit on arrays, `fit(X, y)`, or on a table (an array of row objects, or an
+Arquero table), `fit({ X: ['x1', 'x2'], y: 'label', data })`;
+`predict({ data })` then reads the same columns. String labels come back as
+strings; `classes_` lists the classes in sorted order, as scikit-learn's,
+and a tied vote goes to the first of them.
 
 Inherited from `Classifier`: `fromJSON()`, `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
 
@@ -2182,9 +2073,14 @@ new KNNClassifier(opts?): KNNClassifier;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `k?`: `number`; `weights?`: `"uniform"` \| `"distance"`; `algorithm?`: `"auto"` \| `"kd_tree"` \| `"brute"`; `metric?`: \| `Function` \| `"euclidean"` \| `"manhattan"` \| `"chebyshev"` \| `"minkowski"` \| `"cosine"` \| `"hamming"` \| `"canberra"` \| `"gower"`; `p?`: `number`; \} | - |
+| `opts.k?` | `number` | Number of neighbours |
+| `opts.weights?` | `"uniform"` \| `"distance"` | Neighbour weights; `'distance'` weighs by 1 / distance, and where some neighbours are at distance zero, only they count (weight 1 each), as scikit-learn |
+| `opts.algorithm?` | `"auto"` \| `"kd_tree"` \| `"brute"` | `'auto'` uses a KD-tree for Euclidean distance and over 30 rows |
+| `opts.metric?` | \| `Function` \| `"euclidean"` \| `"manhattan"` \| `"chebyshev"` \| `"minkowski"` \| `"cosine"` \| `"hamming"` \| `"canberra"` \| `"gower"` | Distance, or `(a, b) => number` |
+| `opts.p?` | `number` | Minkowski power |
 
 #### Methods
 
@@ -2200,7 +2096,7 @@ Fit the classifier by storing the training data.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `number`[][] | `undefined` | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | `undefined` | Feature matrix (n samples × p features), or `{ X, y, data }` |
 | `y?` | `number`[] \| `string`[] | `null` | Class labels |
 
 ###### Returns
@@ -2215,13 +2111,14 @@ The fitted estimator (for chaining)
 predict(X, options?): number[] | string[];
 ```
 
-Predict class labels for samples in X by majority (weighted) vote.
+Predict class labels for samples in X by majority (weighted) vote; a tie
+goes to the first class of `classes_` (sorted order), as scikit-learn.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `number`[][] | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data }` |
 | `options?` | \{ `decode?`: `boolean`; \} | Prediction options |
 | `options.decode?` | `boolean` | Decode numeric predictions back to original labels (defaults to true when a label encoder is present) |
 
@@ -2234,23 +2131,24 @@ Predicted class labels
 ##### predictProba()
 
 ```ts
-predictProba(X, __namedParameters?): object[];
+predictProba(X, options?): object[];
 ```
 
-Predict probabilities - subclasses should override
-Ensures model is fitted before prediction
+Class probabilities: the neighbours' (weighted) vote shares.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `X` | `any` |
-| `__namedParameters` | \{ `decode?`: `boolean`; \} |
-| `__namedParameters.decode?` | `boolean` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data }` |
+| `options?` | \{ `decode?`: `boolean`; \} | - |
+| `options.decode?` | `boolean` | Key by original label (default when labels were encoded) |
 
 ###### Returns
 
 `object`[]
+
+One object per row, keyed by class in `classes_` order
 
 ##### radiusNeighbors()
 
@@ -2298,6 +2196,11 @@ Find K nearest neighbors
 
 ### KNNRegressor
 
+k-nearest-neighbours regressor: (weighted) mean of the k closest training rows.
+
+Fit on arrays, `fit(X, y)`, or on a table, `fit({ X: ['x1', 'x2'], y: 'y', data })`;
+`predict({ data })` then reads the same columns.
+
 Inherited from `Regressor`: `fromJSON()`, `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
 
 #### Extends
@@ -2314,9 +2217,14 @@ new KNNRegressor(opts?): KNNRegressor;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `k?`: `number`; `weights?`: `"uniform"` \| `"distance"`; `algorithm?`: `"auto"` \| `"kd_tree"` \| `"brute"`; `metric?`: \| `Function` \| `"euclidean"` \| `"manhattan"` \| `"chebyshev"` \| `"minkowski"` \| `"cosine"` \| `"hamming"` \| `"canberra"` \| `"gower"`; `p?`: `number`; \} | - |
+| `opts.k?` | `number` | Number of neighbours |
+| `opts.weights?` | `"uniform"` \| `"distance"` | Neighbour weights; `'distance'` weighs by 1 / distance, and where some neighbours are at distance zero, only they count (weight 1 each), as scikit-learn |
+| `opts.algorithm?` | `"auto"` \| `"kd_tree"` \| `"brute"` | `'auto'` uses a KD-tree for Euclidean distance and over 30 rows |
+| `opts.metric?` | \| `Function` \| `"euclidean"` \| `"manhattan"` \| `"chebyshev"` \| `"minkowski"` \| `"cosine"` \| `"hamming"` \| `"canberra"` \| `"gower"` | Distance, or `(a, b) => number` |
+| `opts.p?` | `number` | Minkowski power |
 
 #### Methods
 
@@ -2332,7 +2240,7 @@ Fit the regressor by storing the training data.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `number`[][] | `undefined` | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | `undefined` | Feature matrix (n samples × p features), or `{ X, y, data }` |
 | `y?` | `number`[] | `null` | Target values |
 
 ###### Returns
@@ -2353,7 +2261,7 @@ Predict target values for samples in X by (weighted) neighbor averaging.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `number`[][] | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data }` |
 
 ###### Returns
 
@@ -2407,6 +2315,14 @@ Find K nearest neighbors
 
 ### MLPRegressor
 
+Multilayer perceptron regressor (mean squared error), on `@tangent.to/nn`.
+
+Fit on arrays, `fit(X, y)` (y a vector, or rows for several outputs), or on
+a table (an array of row objects, or an Arquero table), `fit({ X: ['x1',
+'x2'], y: 'y', data })`; give `predict` the columns too, `predict({ X, data })`.
+Inside `crossValidate` or a search with `workers`, its fits run in workers.
+After `fit`: `history` (losses), `summary()`, `model` (the nn model).
+
 Inherited from `Regressor`: `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `transform()`.
 
 #### Extends
@@ -2427,7 +2343,7 @@ new MLPRegressor(params?): MLPRegressor;
 | ------ | ------ | ------ |
 | `params?` | \{ `layerSizes?`: `number`[] \| `null`; `activation?`: `string`; `optimizer?`: `"adam"` \| `"sgd"` \| `"momentum"` \| `"rmsprop"` \| `"lbfgs"`; `learningRate?`: `number`; `epochs?`: `number`; `batchSize?`: `number`; `dropout?`: `number`; `normalizeY?`: `boolean`; `seed?`: `number` \| `null`; `verbose?`: `boolean`; \} | - |
 | `params.layerSizes?` | `number`[] \| `null` | `[inputs, ...hidden, outputs]`; by default one hidden layer of `max(4, 2 · inputs)` units and one output |
-| `params.activation?` | `string` | of the hidden layers |
+| `params.activation?` | `string` | of the hidden layers: an nn activation ('relu', 'tanh', 'sigmoid', ...) |
 | `params.optimizer?` | `"adam"` \| `"sgd"` \| `"momentum"` \| `"rmsprop"` \| `"lbfgs"` | - |
 | `params.learningRate?` | `number` | - |
 | `params.epochs?` | `number` | iterations, for L-BFGS |
@@ -2452,11 +2368,11 @@ Fit on `(X, y)`, or on a declarative spec `{ X, columns, y, data, omit_missing }
 
 ###### Parameters
 
-| Parameter | Type | Default value |
-| ------ | ------ | ------ |
-| `X` | `any` | `undefined` |
-| `y` | `null` | `null` |
-| `opts` | \{ \} | `{}` |
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | `undefined` | Feature matrix, or the spec (which may also override options) |
+| `y?` | `number`[] \| `number`[][] \| `null` | `null` | Targets |
+| `opts?` | `Object` | `{}` | Options overriding the constructor's for this fit |
 
 ###### Returns
 
@@ -2465,7 +2381,7 @@ Fit on `(X, y)`, or on a declarative spec `{ X, columns, y, data, omit_missing }
 ##### predict()
 
 ```ts
-predict(X, options): any;
+predict(X, options?): any;
 ```
 
 Predict: a flat array for one output, rows otherwise. With
@@ -2474,10 +2390,10 @@ Predict: a flat array for one output, rows otherwise. With
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `X` | `any` |
-| `options` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ X: columns, data }` |
+| `options?` | `Object` | Passed to the nn model's `predict`, e.g. `{ samples }` |
 
 ###### Returns
 
@@ -2493,9 +2409,9 @@ d prediction / d x at one row, on the target scale.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `x` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x` | `number`[] | - |
 
 ###### Returns
 
@@ -2511,10 +2427,10 @@ Mean squared error on the target scale.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `X` | `any` |
-| `y` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `number`[][] | - |
+| `y` | `number`[] \| `number`[][] | - |
 
 ###### Returns
 
@@ -2523,97 +2439,26 @@ Mean squared error on the target scale.
 ##### summary()
 
 ```ts
-summary(): object;
+summary(): Object;
 ```
+
+The training run: `{ epochs, layerSizes, finalLoss, initialLoss, losses, stopped, network }`.
 
 ###### Returns
 
-`object`
-
-###### epochs
-
-```ts
-epochs: any;
-```
-
-###### layerSizes
-
-```ts
-layerSizes: number[] | null;
-```
-
-###### finalLoss
-
-```ts
-finalLoss: any;
-```
-
-###### initialLoss
-
-```ts
-initialLoss: any;
-```
-
-###### losses
-
-```ts
-losses: any = loss;
-```
-
-###### stopped
-
-```ts
-stopped: any;
-```
-
-###### network
-
-```ts
-network: any;
-```
+`Object`
 
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
+The fitted network as a plain object; `MLPRegressor.fromJSON` restores it.
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'MLPRegressor';
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### model
-
-```ts
-model: any;
-```
-
-###### history
-
-```ts
-history: any;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -2621,8 +2466,9 @@ history: any;
 static fromJSON(obj?): MLPRegressor;
 ```
 
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
+An estimator from `toJSON()`'s object: built with its parameters, then
+given the saved fields. (An object from an older version, with `state`
+instead of `fields`, restores the parameters and that state only.)
 
 ###### Parameters
 
@@ -2633,6 +2479,13 @@ to restore learned arrays / matrices.
 ***
 
 ### PolynomialRegressor
+
+Polynomial regression of y on one predictor: least squares on x, x², ..., x^degree.
+
+Fit on arrays, `fit(x, y)` (x a vector or one-column rows), or on a table,
+`fit({ X: ['x'], y: 'y', data })`; give `predict` the column too,
+`predict({ X: ['x'], data })`. After `fit`: `coef` (intercept first) and
+`model` (`{ coefficients, degree, fitted, residuals, rSquared, adjRSquared, se }`).
 
 Inherited from `Regressor`: `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `transform()`.
 
@@ -2650,9 +2503,12 @@ new PolynomialRegressor(params?): PolynomialRegressor;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `params` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `params?` | \{ `degree?`: `number`; `intercept?`: `boolean`; `omit_missing?`: `boolean`; \} | - |
+| `params.degree?` | `number` | - |
+| `params.intercept?` | `boolean` | - |
+| `params.omit_missing?` | `boolean` | Table fits: drop rows with a missing value |
 
 #### Methods
 
@@ -2709,55 +2565,26 @@ Predicted values (one per sample).
 ##### summary()
 
 ```ts
-summary(): object;
+summary(): Object;
 ```
+
+A copy of `model`.
 
 ###### Returns
 
-`object`
+`Object`
 
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Serialize minimal model metadata.
-Subclasses may override to include learned parameters.
+The fitted model as a plain object; `PolynomialRegressor.fromJSON` restores it.
 
 ###### Returns
 
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'PolynomialRegressor';
-```
-
-###### params
-
-```ts
-params: Object;
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### model
-
-```ts
-model: Object | null;
-```
-
-###### coefficients
-
-```ts
-coefficients: any;
-```
+`Object`
 
 ##### fromJSON()
 
@@ -2765,8 +2592,9 @@ coefficients: any;
 static fromJSON(obj?): PolynomialRegressor;
 ```
 
-Basic deserialization. Subclasses should override if they need
-to restore learned arrays / matrices.
+An estimator from `toJSON()`'s object: built with its parameters, then
+given the saved fields. (An object from an older version, with `state`
+instead of `fields`, restores the parameters and that state only.)
 
 ###### Parameters
 
@@ -2778,7 +2606,30 @@ to restore learned arrays / matrices.
 
 ### RandomForestClassifier
 
+Random forest classifier: bootstrapped CART trees (Gini); `predictProba`
+averages the trees' leaf class shares and `predict` takes its most
+probable class (the first of `classes_` on a tie), as scikit-learn's.
+
+Fit on arrays, `fit(X, y, sampleWeight)`, or on a table (an array of row
+objects, or an Arquero table), `fit({ X: ['x1', 'x2'], y: 'label', data })`;
+`predict({ data })` then reads the same columns. String labels come back as
+strings. After `fit`: `featureImportances`, `classes_`, `oobScore`.
+
 Inherited from `Classifier`: `fromJSON()`, `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
+
+#### Example
+
+```ts
+const rows = [
+  { bill: 39.1, flipper: 181, species: 'Adelie' }, { bill: 39.5, flipper: 186, species: 'Adelie' },
+  { bill: 40.3, flipper: 195, species: 'Adelie' }, { bill: 46.1, flipper: 211, species: 'Gentoo' },
+  { bill: 50.0, flipper: 230, species: 'Gentoo' }, { bill: 48.7, flipper: 210, species: 'Gentoo' },
+];
+const rf = new ml.RandomForestClassifier({ nEstimators: 100, seed: 1 });
+rf.fit({ X: ['bill', 'flipper'], y: 'species', data: rows });
+rf.predict({ data: [{ bill: 38, flipper: 185 }, { bill: 49, flipper: 220 }] }); // ['Adelie', 'Gentoo']
+rf.featureImportances; // [0.61, 0.39]
+```
 
 #### Extends
 
@@ -2794,9 +2645,19 @@ new RandomForestClassifier(opts?): RandomForestClassifier;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `nEstimators?`: `number`; `maxDepth?`: `number`; `minSamplesSplit?`: `number`; `maxFeatures?`: `number` \| `null`; `minImpurityDecrease?`: `number`; `maxSamples?`: `number` \| `null`; `classWeight?`: \| `"balanced"` \| \{ \} \| `null`; `warmStart?`: `boolean`; `oobScore?`: `boolean`; `seed?`: `number` \| `null`; \} | - |
+| `opts.nEstimators?` | `number` | Number of trees |
+| `opts.maxDepth?` | `number` | - |
+| `opts.minSamplesSplit?` | `number` | Smallest node that is split |
+| `opts.maxFeatures?` | `number` \| `null` | Features drawn per split; null: floor(sqrt(p)) |
+| `opts.minImpurityDecrease?` | `number` | Smallest impurity decrease for a split |
+| `opts.maxSamples?` | `number` \| `null` | Bootstrap sample size (null: n) |
+| `opts.classWeight?` | \| `"balanced"` \| \{ \} \| `null` | Class weights in the bootstrap draws, keyed by class label |
+| `opts.warmStart?` | `boolean` | Keep the trees of the previous fit and add up to `nEstimators` |
+| `opts.oobScore?` | `boolean` | Compute the out-of-bag score (`oobScore` getter) |
+| `opts.seed?` | `number` \| `null` | Seed; `null` uses `Math.random` |
 
 #### Accessors
 
@@ -2808,7 +2669,7 @@ new RandomForestClassifier(opts?): RandomForestClassifier;
 get featureImportances(): any[] | number[] | null;
 ```
 
-Get feature importances (MDI - Mean Decrease in Impurity)
+Mean decrease in impurity of each feature, summing to 1.
 
 ###### Returns
 
@@ -2822,7 +2683,7 @@ Get feature importances (MDI - Mean Decrease in Impurity)
 get oobScore(): number | null;
 ```
 
-Get out-of-bag score (accuracy for classification)
+Out-of-bag accuracy; needs `oobScore: true`, else throws.
 
 ###### Returns
 
@@ -2845,9 +2706,9 @@ Fit the classifier on training data.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `number`[][] | `undefined` | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | `undefined` | Feature matrix (n samples × p features), or `{ X, y, data }` |
 | `y?` | `number`[] \| `string`[] | `null` | Class labels |
-| `sampleWeight?` | `number`[] \| `null` | `null` | Optional per-sample weights |
+| `sampleWeight?` | `number`[] \| `null` | `null` | Per-sample weights of the bootstrap draws |
 
 ###### Returns
 
@@ -2861,13 +2722,15 @@ The fitted estimator (for chaining)
 predict(X): number[] | string[];
 ```
 
-Predict class labels for samples in X.
+Predict class labels for samples in X: the class of highest
+`predictProba` (the first in `classes_` order on a tie), as
+scikit-learn's RandomForestClassifier, so the two always agree.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `number`[][] | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data }` |
 
 ###### Returns
 
@@ -2881,18 +2744,19 @@ Predicted class labels
 predictProba(X): object[];
 ```
 
-Predict probabilities - subclasses should override
-Ensures model is fitted before prediction
+Class probabilities: the trees' leaf distributions, averaged.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `X` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data }` |
 
 ###### Returns
 
 `object`[]
+
+One object per row, keyed by class label in `classes_` order
 
 ##### apply()
 
@@ -2900,7 +2764,7 @@ Ensures model is fitted before prediction
 apply(X): any[][];
 ```
 
-Apply trees in forest to X, return leaf indices
+Leaf index of each row in each tree (rows × trees).
 
 ###### Parameters
 
@@ -2918,7 +2782,7 @@ Apply trees in forest to X, return leaf indices
 decisionPath(X): any[][][];
 ```
 
-Return decision path through the forest
+Nodes each row passes through, per tree.
 
 ###### Parameters
 
@@ -2933,6 +2797,12 @@ Return decision path through the forest
 ***
 
 ### RandomForestRegressor
+
+Random forest regressor: bootstrapped CART trees (MSE), mean prediction.
+
+Fit on arrays, `fit(X, y, sampleWeight)`, or on a table, `fit({ X: ['x1', 'x2'],
+y: 'y', data })`; `predict({ data })` then reads the same columns. `score`
+gives R²; after `fit`: `featureImportances`, `oobScore`.
 
 Inherited from `Regressor`: `fromJSON()`, `load()`, `score()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
 
@@ -2950,9 +2820,18 @@ new RandomForestRegressor(opts?): RandomForestRegressor;
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `opts` | \{ \} |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `opts?` | \{ `nEstimators?`: `number`; `maxDepth?`: `number`; `minSamplesSplit?`: `number`; `maxFeatures?`: `number` \| `null`; `minImpurityDecrease?`: `number`; `maxSamples?`: `number` \| `null`; `warmStart?`: `boolean`; `oobScore?`: `boolean`; `seed?`: `number` \| `null`; \} | - |
+| `opts.nEstimators?` | `number` | Number of trees |
+| `opts.maxDepth?` | `number` | - |
+| `opts.minSamplesSplit?` | `number` | Smallest node that is split |
+| `opts.maxFeatures?` | `number` \| `null` | Features drawn per split; null: floor(p / 3) |
+| `opts.minImpurityDecrease?` | `number` | Smallest impurity decrease for a split |
+| `opts.maxSamples?` | `number` \| `null` | Bootstrap sample size (null: n) |
+| `opts.warmStart?` | `boolean` | Keep the trees of the previous fit and add up to `nEstimators` |
+| `opts.oobScore?` | `boolean` | Compute the out-of-bag score (`oobScore` getter) |
+| `opts.seed?` | `number` \| `null` | Seed; `null` uses `Math.random` |
 
 #### Accessors
 
@@ -2964,7 +2843,7 @@ new RandomForestRegressor(opts?): RandomForestRegressor;
 get featureImportances(): any[] | number[] | null;
 ```
 
-Get feature importances (MDI - Mean Decrease in Impurity)
+Mean decrease in impurity of each feature, summing to 1.
 
 ###### Returns
 
@@ -2978,7 +2857,7 @@ Get feature importances (MDI - Mean Decrease in Impurity)
 get oobScore(): number | null;
 ```
 
-Get out-of-bag score (R^2 score for regression)
+Out-of-bag R²; needs `oobScore: true`, else throws.
 
 ###### Returns
 
@@ -3001,9 +2880,9 @@ Fit the regressor on training data.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `number`[][] | `undefined` | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | `undefined` | Feature matrix (n samples × p features), or `{ X, y, data }` |
 | `y?` | `number`[] | `null` | Target values |
-| `sampleWeight?` | `number`[] \| `null` | `null` | Optional per-sample weights |
+| `sampleWeight?` | `number`[] \| `null` | `null` | Per-sample weights of the bootstrap draws |
 
 ###### Returns
 
@@ -3023,7 +2902,7 @@ Predict target values for samples in X.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `number`[][] | Feature matrix (n samples × p features) |
+| `X` | `Object` \| `number`[][] | Feature matrix, or `{ data }` |
 
 ###### Returns
 
@@ -3037,7 +2916,7 @@ Predicted target values
 apply(X): any[][];
 ```
 
-Apply trees in forest to X, return leaf indices
+Leaf index of each row in each tree (rows × trees).
 
 ###### Parameters
 
@@ -3055,7 +2934,7 @@ Apply trees in forest to X, return leaf indices
 decisionPath(X): any[][][];
 ```
 
-Return decision path through the forest
+Nodes each row passes through, per tree.
 
 ###### Parameters
 
@@ -3368,7 +3247,8 @@ Transformed data
 
 ### Kernel
 
-Abstract base class for GP kernels
+Base class of the Gaussian-process kernels: `call(X1, X2)` gives the
+covariance matrix; subclasses implement `compute(x1, x2)`.
 
 #### Extended by
 
@@ -3483,7 +3363,9 @@ New kernel instance
 
 ### ConstantKernel
 
-Abstract base class for GP kernels
+Constant kernel: the same covariance `value` for every pair of inputs, a
+constant offset when added with `SumKernel` (there is no product kernel;
+other kernels scale with their `variance`).
 
 Inherited from `Kernel`: `call()`, `clone()`.
 
@@ -3503,43 +3385,29 @@ new ConstantKernel(valueOrOpts?): ConstantKernel;
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `valueOrOpts` | `number` \| `Object` | `1.0` | Constant value or options object |
+| `valueOrOpts?` | \| `number` \| \{ `value?`: `number`; `amplitude?`: `number`; \} | `1.0` | The constant (`amplitude` is an alias) |
 
 #### Methods
 
 ##### compute()
 
 ```ts
-compute(): any;
+compute(): number;
 ```
-
-Compute covariance between two points
 
 ###### Returns
 
-`any`
-
-Covariance value
+`number`
 
 ##### getParams()
 
 ```ts
-getParams(): object;
+getParams(): Object;
 ```
-
-Get kernel hyperparameters
 
 ###### Returns
 
-`object`
-
-Hyperparameters
-
-###### value
-
-```ts
-value: any;
-```
+`Object`
 
 ##### setParams()
 
@@ -3547,15 +3415,13 @@ value: any;
 setParams(params): void;
 ```
 
-Set kernel hyperparameters
-
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ `value`: `any`; `amplitude`: `any`; \} | New parameters |
-| `params.value` | `any` | - |
-| `params.amplitude` | `any` | - |
+| `params` | \{ `value?`: `number`; `amplitude?`: `number`; \} | - |
+| `params.value?` | `number` | - |
+| `params.amplitude?` | `number` | - |
 
 ###### Returns
 
@@ -3565,7 +3431,9 @@ Set kernel hyperparameters
 
 ### DotProduct
 
-Abstract base class for GP kernels
+Dot-product (linear) kernel, `sigma0² + x1 · x2`: added to a `Matern` or
+`RBF` with `SumKernel`, it gives a global linear trend, as scikit-learn's
+`DotProduct`.
 
 Inherited from `Kernel`: `call()`, `clone()`.
 
@@ -3585,18 +3453,7 @@ new DotProduct(sigma0OrOpts?): DotProduct;
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `sigma0OrOpts` | `number` \| `Object` | `1.0` | Inhomogeneity term, or `{ sigma0 }`. |
-
-###### Returns
-
-[`DotProduct`](#dotproduct)
-
-###### Example
-
-```ts
-new DotProduct(1.0)
-new DotProduct({ sigma0: 1.0 })
-```
+| `sigma0OrOpts?` | \| `number` \| \{ `sigma0?`: `number`; `sigma_0?`: `number`; \} | `1.0` | Inhomogeneity `sigma0`, or `{ sigma0 }` |
 
 #### Methods
 
@@ -3624,22 +3481,12 @@ Covariance value
 ##### getParams()
 
 ```ts
-getParams(): object;
+getParams(): Object;
 ```
-
-Get kernel hyperparameters
 
 ###### Returns
 
-`object`
-
-Hyperparameters
-
-###### sigma0
-
-```ts
-sigma0: any;
-```
+`Object`
 
 ##### setParams()
 
@@ -3647,13 +3494,13 @@ sigma0: any;
 setParams(params?): void;
 ```
 
-Set kernel hyperparameters
-
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ \} | New parameters |
+| `params` | \{ `sigma0?`: `number`; `sigma_0?`: `number`; \} | - |
+| `params.sigma0?` | `number` | - |
+| `params.sigma_0?` | `number` | - |
 
 ###### Returns
 
@@ -3663,9 +3510,17 @@ Set kernel hyperparameters
 
 ### Matern
 
-Abstract base class for GP kernels
+Matérn kernel with smoothness `nu` of 0.5, 1.5, 2.5 or Infinity (the RBF),
+as scikit-learn's `Matern`.
 
 Inherited from `Kernel`: `call()`, `clone()`.
+
+#### Example
+
+```ts
+new Matern(1.0, 2.5)                                              // lengthScale, nu
+new Matern({ lengthScale: [1, 1, 3], blocks: [0, 0, 1, 1, 2], nu: 1.5 }) // 5 inputs, 3 length scales
+```
 
 #### Extends
 
@@ -3686,7 +3541,7 @@ new Matern(
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `lengthScaleOrOpts?` | `number` \| `Object` \| `number`[] | `1.0` | a length scale, one per input dimension (ARD), or an options object |
+| `lengthScaleOrOpts?` | `number` \| `Object` \| `number`[] | `1.0` | A length scale (an array: one per input dimension), or options |
 | `nu?` | `number` | `1.5` | - |
 | `variance?` | `number` | `1.0` | - |
 
@@ -3716,34 +3571,12 @@ Covariance value
 ##### getParams()
 
 ```ts
-getParams(): object;
+getParams(): Object;
 ```
-
-Get kernel hyperparameters
 
 ###### Returns
 
-`object`
-
-Hyperparameters
-
-###### lengthScale
-
-```ts
-lengthScale: any;
-```
-
-###### nu
-
-```ts
-nu: any;
-```
-
-###### variance
-
-```ts
-variance: any;
-```
+`Object`
 
 ##### setParams()
 
@@ -3751,17 +3584,15 @@ variance: any;
 setParams(params): void;
 ```
 
-Set kernel hyperparameters
-
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ `lengthScale`: `any`; `nu`: `any`; `variance`: `any`; `amplitude`: `any`; \} | New parameters |
-| `params.lengthScale` | `any` | - |
-| `params.nu` | `any` | - |
-| `params.variance` | `any` | - |
-| `params.amplitude` | `any` | - |
+| `params` | \{ `lengthScale?`: `number` \| `number`[]; `nu?`: `number`; `variance?`: `number`; `amplitude?`: `number`; \} | - |
+| `params.lengthScale?` | `number` \| `number`[] | - |
+| `params.nu?` | `number` | - |
+| `params.variance?` | `number` | - |
+| `params.amplitude?` | `number` | - |
 
 ###### Returns
 
@@ -3771,7 +3602,8 @@ Set kernel hyperparameters
 
 ### Periodic
 
-Abstract base class for GP kernels
+Periodic kernel for repeating patterns:
+`variance * exp(-2 sin²(π ||x1 - x2|| / period) / lengthScale²)`.
 
 Inherited from `Kernel`: `call()`, `clone()`.
 
@@ -3794,9 +3626,9 @@ new Periodic(
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `lengthScale` | `number` | `1.0` | Length scale (default: 1.0) |
-| `period` | `number` | `1.0` | Period length (default: 1.0) |
-| `variance` | `number` | `1.0` | Signal variance (default: 1.0) |
+| `lengthScale?` | `number` | `1.0` | Smoothness within a period |
+| `period?` | `number` | `1.0` | Distance between repetitions |
+| `variance?` | `number` | `1.0` | Signal variance |
 
 #### Methods
 
@@ -3824,34 +3656,12 @@ Covariance value
 ##### getParams()
 
 ```ts
-getParams(): object;
+getParams(): Object;
 ```
-
-Get kernel hyperparameters
 
 ###### Returns
 
-`object`
-
-Hyperparameters
-
-###### lengthScale
-
-```ts
-lengthScale: number;
-```
-
-###### period
-
-```ts
-period: number;
-```
-
-###### variance
-
-```ts
-variance: number;
-```
+`Object`
 
 ##### setParams()
 
@@ -3859,16 +3669,14 @@ variance: number;
 setParams(params): void;
 ```
 
-Set kernel hyperparameters
-
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ `lengthScale`: `any`; `period`: `any`; `variance`: `any`; \} | New parameters |
-| `params.lengthScale` | `any` | - |
-| `params.period` | `any` | - |
-| `params.variance` | `any` | - |
+| `params` | \{ `lengthScale?`: `number`; `period?`: `number`; `variance?`: `number`; \} | - |
+| `params.lengthScale?` | `number` | - |
+| `params.period?` | `number` | - |
+| `params.variance?` | `number` | - |
 
 ###### Returns
 
@@ -3878,7 +3686,8 @@ Set kernel hyperparameters
 
 ### RationalQuadratic
 
-Abstract base class for GP kernels
+Rational quadratic kernel, a mixture of RBF length scales:
+`variance * (1 + ||x1 - x2||² / (2 alpha lengthScale²))^(-alpha)`; the RBF as alpha → ∞.
 
 Inherited from `Kernel`: `call()`, `clone()`.
 
@@ -3901,9 +3710,9 @@ new RationalQuadratic(
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `lengthScaleOrOpts` | `number` \| `Object` | `1.0` | Length scale or options object |
-| `alpha` | `number` | `1.0` | Scale mixture parameter (default: 1.0) |
-| `variance` | `number` | `1.0` | Signal variance (default: 1.0) |
+| `lengthScaleOrOpts?` | \| `number` \| \{ `lengthScale?`: `number`; `alpha?`: `number`; `variance?`: `number`; `amplitude?`: `number`; \} | `1.0` | Length scale, or options (`amplitude` is `variance`) |
+| `alpha?` | `number` | `1.0` | Mixture parameter |
+| `variance?` | `number` | `1.0` | Signal variance |
 
 #### Methods
 
@@ -3931,34 +3740,12 @@ Covariance value
 ##### getParams()
 
 ```ts
-getParams(): object;
+getParams(): Object;
 ```
-
-Get kernel hyperparameters
 
 ###### Returns
 
-`object`
-
-Hyperparameters
-
-###### lengthScale
-
-```ts
-lengthScale: any;
-```
-
-###### alpha
-
-```ts
-alpha: any;
-```
-
-###### variance
-
-```ts
-variance: any;
-```
+`Object`
 
 ##### setParams()
 
@@ -3966,17 +3753,15 @@ variance: any;
 setParams(params): void;
 ```
 
-Set kernel hyperparameters
-
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ `lengthScale`: `any`; `alpha`: `any`; `variance`: `any`; `amplitude`: `any`; \} | New parameters |
-| `params.lengthScale` | `any` | - |
-| `params.alpha` | `any` | - |
-| `params.variance` | `any` | - |
-| `params.amplitude` | `any` | - |
+| `params` | \{ `lengthScale?`: `number`; `alpha?`: `number`; `variance?`: `number`; `amplitude?`: `number`; \} | - |
+| `params.lengthScale?` | `number` | - |
+| `params.alpha?` | `number` | - |
+| `params.variance?` | `number` | - |
+| `params.amplitude?` | `number` | - |
 
 ###### Returns
 
@@ -3986,9 +3771,17 @@ Set kernel hyperparameters
 
 ### RBF
 
-Abstract base class for GP kernels
+Radial basis function (squared exponential) kernel for
+`GaussianProcessRegressor`: `variance * exp(-||x1 - x2||² / (2 lengthScale²))`.
 
 Inherited from `Kernel`: `call()`, `clone()`.
+
+#### Example
+
+```ts
+new RBF(1.0, 1.0)                               // lengthScale, variance
+new RBF({ lengthScale: [1, 2], variance: 0.5 }) // one length scale per input (ARD)
+```
 
 #### Extends
 
@@ -4006,8 +3799,8 @@ new RBF(lengthScaleOrOpts?, variance?): RBF;
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `lengthScaleOrOpts?` | `number` \| `Object` \| `number`[] | `1.0` | a length scale, one per input dimension (ARD), or an options object with `lengthScale`, `variance`, and optionally `blocks` (ARD by block, see Matern), `lengthScaleBounds` and `varianceBounds` (`[low, high]`, honoured by hyperparameter optimization) |
-| `variance?` | `number` | `1.0` | - |
+| `lengthScaleOrOpts?` | \| `number` \| `number`[] \| \{ `lengthScale?`: `number` \| `number`[]; `variance?`: `number`; `amplitude?`: `number`; `blocks?`: `number`[]; `lengthScaleBounds?`: `number`[]; `varianceBounds?`: `number`[]; \} | `1.0` | Length scale (an array: one per input dimension), or options: `amplitude` is `variance`, `blocks` as in `Matern`, bounds `[low, high]` for `optimize` |
+| `variance?` | `number` | `1.0` | Signal variance |
 
 #### Methods
 
@@ -4035,28 +3828,12 @@ Covariance value
 ##### getParams()
 
 ```ts
-getParams(): object;
+getParams(): Object;
 ```
-
-Get kernel hyperparameters
 
 ###### Returns
 
-`object`
-
-Hyperparameters
-
-###### lengthScale
-
-```ts
-lengthScale: any;
-```
-
-###### variance
-
-```ts
-variance: any;
-```
+`Object`
 
 ##### setParams()
 
@@ -4064,16 +3841,14 @@ variance: any;
 setParams(params): void;
 ```
 
-Set kernel hyperparameters
-
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ `lengthScale`: `any`; `variance`: `any`; `amplitude`: `any`; \} | New parameters |
-| `params.lengthScale` | `any` | - |
-| `params.variance` | `any` | - |
-| `params.amplitude` | `any` | - |
+| `params` | \{ `lengthScale?`: `number` \| `number`[]; `variance?`: `number`; `amplitude?`: `number`; \} | - |
+| `params.lengthScale?` | `number` \| `number`[] | - |
+| `params.variance?` | `number` | - |
+| `params.amplitude?` | `number` | - |
 
 ###### Returns
 
@@ -4083,9 +3858,16 @@ Set kernel hyperparameters
 
 ### SumKernel
 
-Abstract base class for GP kernels
+Sum of kernels, such as `RBF` + `WhiteKernel` (learned noise) or `Matern` +
+`DotProduct` (trend).
 
 Inherited from `Kernel`: `clone()`.
+
+#### Example
+
+```ts
+new SumKernel({ kernels: [new RBF(1, 1), new WhiteKernel(0.1)] })
+```
 
 #### Extends
 
@@ -4104,7 +3886,7 @@ new SumKernel(opts?): SumKernel;
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `opts` | \{ `kernels`: [`Kernel`](#kernel)[]; \} | - |
-| `opts.kernels` | [`Kernel`](#kernel)[] | Array of kernel instances to sum |
+| `opts.kernels` | [`Kernel`](#kernel)[] | Kernel instances, at least one |
 
 #### Methods
 
@@ -4135,23 +3917,18 @@ Covariance value
 call(X1, X2?): Matrix;
 ```
 
-Sum the children's covariance MATRICES rather than their pointwise
-`compute()` values. Identical numbers for kernels that are plain functions
-of the input values, but a WhiteKernel is not one: it must know whether the
-matrix being built is K(X, X) or a cross-covariance K(X1, X2), which only
-`call()` can tell it. Delegating per element would silently drop the noise
-term (or, worse, leak it into the train/test block).
+The summed covariance matrix, `K(X1, X1)` when `X2` is omitted.
 
 ###### Parameters
 
-| Parameter | Type | Default value |
-| ------ | ------ | ------ |
-| `X1` | `any` | `undefined` |
-| `X2` | `null` | `null` |
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X1` | `number`[][] | `undefined` | - |
+| `X2?` | `number`[][] \| `null` | `null` | - |
 
 ###### Returns
 
-`Matrix`
+[`Matrix`](/api/core/linalg#matrix)
 
 ##### getParams()
 
@@ -4159,13 +3936,9 @@ term (or, worse, leak it into the train/test block).
 getParams(): object;
 ```
 
-Get kernel hyperparameters
-
 ###### Returns
 
 `object`
-
-Hyperparameters
 
 ###### kernels
 
@@ -4179,14 +3952,13 @@ kernels: object[];
 setParams(params): void;
 ```
 
-Set kernel hyperparameters
+Throws if given `kernels`: the children cannot be replaced.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ `kernels`: `any`; \} | New parameters |
-| `params.kernels` | `any` | - |
+| `params` | `Object` | - |
 
 ###### Returns
 
@@ -4196,9 +3968,23 @@ Set kernel hyperparameters
 
 ### WhiteKernel
 
-Abstract base class for GP kernels
+White-noise kernel, `noiseLevel` on the diagonal of K(X, X) only: noise
+estimated from the data (with `optimize: true`), where the regressor's
+`alpha` is noise known and fixed, as scikit-learn's `WhiteKernel`.
+
+Being in the kernel, the noise enters `predict(X, { returnStd: true })`:
+the std is that of a new observation, not of the latent function.
 
 Inherited from `Kernel`: `clone()`.
+
+#### Example
+
+```ts
+new GaussianProcessRegressor({
+  kernel: new SumKernel({ kernels: [new RBF(1.0, 1.0), new WhiteKernel(0.1)] }),
+  optimize: true,
+});
+```
 
 #### Extends
 
@@ -4216,43 +4002,28 @@ new WhiteKernel(noiseLevelOrOpts?): WhiteKernel;
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `noiseLevelOrOpts` | `number` \| `Object` | `1.0` | Noise variance, or an options object `{ noiseLevel, noiseLevelBounds }` (aliases: `noise_level`, `variance`, `noise_level_bounds`). `noiseLevelBounds` is `[low, high]`, honoured by hyperparameter optimization; a floor is the usual reason to set it, since marginal likelihood with many ARD length scales can drive the noise to zero and explain everything through the kernel. |
-
-###### Returns
-
-[`WhiteKernel`](#whitekernel)
-
-###### Example
-
-```ts
-new WhiteKernel(0.1)
-new WhiteKernel({ noiseLevel: 0.1, noiseLevelBounds: [0.05, 2] })
-```
+| `noiseLevelOrOpts?` | \| `number` \| \{ `noiseLevel?`: `number`; `noiseLevelBounds?`: `number`[]; \} | `1.0` | Noise variance, or options (aliases `noise_level`, `variance`, `noise_level_bounds`); `noiseLevelBounds` is `[low, high]` for `optimize`, a floor keeping many ARD length scales from driving the noise to zero |
 
 #### Methods
 
 ##### compute()
 
 ```ts
-compute(x1, x2): any;
+compute(x1, x2): number;
 ```
 
-Covariance between two observations. `noiseLevel` only when they are the
-same observation — identified by reference, not by value, since the whole
-point of white noise is that two readings of the same input are still
-independent. Callers that mean "the variance at this point" pass the same
-row twice (`compute(x, x)`), which is exactly the diagonal case.
+`noiseLevel` when `x1` and `x2` are the same array (the same observation), else 0.
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `x1` | `any` |
-| `x2` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `x1` | `number`[] | - |
+| `x2` | `number`[] | - |
 
 ###### Returns
 
-`any`
+`number`
 
 ##### call()
 
@@ -4260,16 +4031,14 @@ row twice (`compute(x, x)`), which is exactly the diagonal case.
 call(X1, X2?): Matrix;
 ```
 
-noiseLevel·I for K(X, X), all zeros for a cross-covariance K(X1, X2).
-Overridden rather than left to the base pointwise loop so the distinction
-rests on which matrix is being built, not on row identity.
+`noiseLevel · I` for K(X1, X1) (no `X2`), zeros for a cross-covariance.
 
 ###### Parameters
 
-| Parameter | Type | Default value |
-| ------ | ------ | ------ |
-| `X1` | `any` | `undefined` |
-| `X2` | `null` | `null` |
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X1` | `number`[][] | `undefined` | - |
+| `X2?` | `number`[][] \| `null` | `null` | - |
 
 ###### Returns
 
@@ -4278,22 +4047,12 @@ rests on which matrix is being built, not on row identity.
 ##### getParams()
 
 ```ts
-getParams(): object;
+getParams(): Object;
 ```
-
-Get kernel hyperparameters
 
 ###### Returns
 
-`object`
-
-Hyperparameters
-
-###### noiseLevel
-
-```ts
-noiseLevel: any;
-```
+`Object`
 
 ##### setParams()
 
@@ -4301,16 +4060,14 @@ noiseLevel: any;
 setParams(params): void;
 ```
 
-Set kernel hyperparameters
-
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | \{ `noiseLevel`: `any`; `noise_level`: `any`; `variance`: `any`; \} | New parameters |
-| `params.noiseLevel` | `any` | - |
-| `params.noise_level` | `any` | - |
-| `params.variance` | `any` | - |
+| `params` | \{ `noiseLevel?`: `number`; `noise_level?`: `number`; `variance?`: `number`; \} | - |
+| `params.noiseLevel?` | `number` | - |
+| `params.noise_level?` | `number` | - |
+| `params.variance?` | `number` | - |
 
 ###### Returns
 
@@ -4823,9 +4580,19 @@ Labels or table with outlier column
 
 ### Pipeline
 
-Pipeline class for chaining transformers and estimators
+Chain of transformers ending in an estimator: `fit` fits and transforms
+through each step in turn, `predict` transforms and predicts with the last.
 
 Inherited from `Estimator`: `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`.
+
+#### Example
+
+```ts
+const pipe = new ml.Pipeline([new ml.preprocessing.StandardScaler(), new stats.GLM()], { columns: ['x1', 'x2'] });
+pipe.fit(rows, rows.map((r) => r.y));   // rows: [{ x1, x2, y }, ...]
+pipe.predict(newRows);
+const restored = ml.Pipeline.load(pipe.save());   // save(): a JSON string
+```
 
 #### Extends
 
@@ -4839,15 +4606,13 @@ Inherited from `Estimator`: `load()`, `isFitted()`, `getState()`, `getMemoryUsag
 new Pipeline(steps, options?): Pipeline;
 ```
 
-Create a pipeline
-
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `steps` | `Object`[] | Array of transformers/estimators |
-| `options?` | \{ `columns?`: `string`[]; \} | - |
-| `options.columns?` | `string`[] | Ordered numeric features for named input rows |
+| `steps` | `Object`[] | Objects with `fit`, then `transform` (all but the last) or `predict` (the last) |
+| `options?` | \{ `columns?`: `string`[] \| `null`; \} | - |
+| `options.columns?` | `string`[] \| `null` | Feature order: `fit`, `transform` and `predict` then take row objects (any field order; a missing feature throws) |
 
 #### Methods
 
@@ -4857,20 +4622,18 @@ Create a pipeline
 fit(X, y?): Pipeline;
 ```
 
-Fit all steps
+Fit every step, each on the output of the previous one.
 
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `any`[] | `undefined` | Feature matrix, or named rows when columns are configured |
-| `y` | `any`[] | `null` | Target values (optional) |
+| `X` | `any`[] | `undefined` | Feature matrix, or row objects with `columns` |
+| `y?` | `any`[] \| `null` | `null` | - |
 
 ###### Returns
 
 [`Pipeline`](#pipeline)
-
-this
 
 ##### transform()
 
@@ -4878,19 +4641,17 @@ this
 transform(X): any[];
 ```
 
-Transform data through all steps
+Run `X` through every step's `transform`.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `any`[] | Feature matrix, or named rows when columns are configured |
+| `X` | `any`[] | Feature matrix, or row objects with `columns` |
 
 ###### Returns
 
 `any`[]
-
-Transformed data
 
 ##### fitTransform()
 
@@ -4898,20 +4659,18 @@ Transformed data
 fitTransform(X, y?): any[];
 ```
 
-Fit and transform in one step
+`fit`, then `transform`.
 
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `X` | `any`[] | `undefined` | Feature matrix, or named rows when columns are configured |
-| `y` | `any`[] | `null` | Target values (optional) |
+| `X` | `any`[] | `undefined` | - |
+| `y?` | `any`[] \| `null` | `null` | - |
 
 ###### Returns
 
 `any`[]
-
-Transformed data
 
 ##### predict()
 
@@ -4919,19 +4678,17 @@ Transformed data
 predict(X): any[];
 ```
 
-Predict using final estimator
+Transform `X` through the steps and predict with the last.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `any`[] | Feature matrix |
+| `X` | `any`[] | Feature matrix, or row objects with `columns` |
 
 ###### Returns
 
 `any`[]
-
-Predictions
 
 ##### getFinalEstimator()
 
@@ -4950,33 +4707,16 @@ Final step
 ##### toJSON()
 
 ```ts
-toJSON(): object;
+toJSON(): Object;
 ```
 
-Export a fitted pipeline with the feature order needed at prediction time.
-Supports StandardScaler, GLM and MLPRegressor steps.
+The fitted pipeline and its feature order as a plain object (`save()` gives
+it as a JSON string). Steps may be any of ds's estimators and transformers
+with `toJSON`, not objects of other classes.
 
 ###### Returns
 
-`object`
-
-###### format
-
-```ts
-format: string = 'ds/pipeline/1';
-```
-
-###### columns
-
-```ts
-columns: string[];
-```
-
-###### steps
-
-```ts
-steps: any[];
-```
+`Object`
 
 ##### fromJSON()
 
@@ -4984,21 +4724,35 @@ steps: any[];
 static fromJSON(json): Pipeline;
 ```
 
-Restore a fitted pipeline from its JSON representation.
+A fitted pipeline from `toJSON()`'s object (`Pipeline.load(string)` reads `save()`'s string).
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `json` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `json` | `Object` | - |
 
 ***
 
 ### GridSearchCV
 
-Simple GridSearchCV for hyperparameter tuning
+Grid search as an estimator: cross-validates `estimatorFn(params)` for each
+combination of `paramGrid` on the same unshuffled k folds, then refits the
+best (highest mean score) on all the data. A table's label column is
+decoded, so the candidates fit and are scored on the labels and `predict`
+returns labels. After `fit`: `bestParams`,
+`bestScore`, `bestEstimator`, `cvResults` (`[{ params, meanScore, scores }]`),
+`getResults()` (sorted), `predict()`. See also `ml.tuning.GridSearchCV`.
 
 Inherited from `Estimator`: `fromJSON()`, `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
+
+#### Example
+
+```ts
+const search = new ml.GridSearchCV((p) => new ml.KNNRegressor(p), { k: [1, 3, 5] }, ml.metrics.r2, 5);
+search.fit(X, y);
+search.bestParams;   // e.g. { k: 3 }
+```
 
 #### Extends
 
@@ -5017,41 +4771,42 @@ new GridSearchCV(
    options?): GridSearchCV;
 ```
 
-Create grid search
-
 ###### Parameters
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `estimatorFn` | `Function` | `undefined` | Function that creates estimator: (params) => estimator |
-| `paramGrid` | `Object` | `undefined` | Grid of parameters: {param1: [val1, val2], ...} |
-| `scoreFn` | `Function` | `undefined` | Scoring function: (yTrue, yPred) => score |
-| `cv` | `number` \| `Object`[] | `5` | Number of cross-validation folds, or the folds |
+| `estimatorFn` | (`params`) => `any` | `undefined` | Builds an unfitted estimator from one combination |
+| `paramGrid` | \{ \} | `undefined` | `{ name: [values] }` |
+| `scoreFn` | (`yTrue`, `yPred`) => `number` | `undefined` | Higher is better (e.g. `ml.metrics.r2`) |
+| `cv?` | `number` \| `object`[] | `5` | Number of folds, or the folds |
 | `options?` | \{ `workers?`: `number` \| `"auto"`; \} | `{}` | - |
-| `options.workers?` | `number` \| `"auto"` | `undefined` | With an integer above 1 or 'auto', `fit` returns a Promise of `this` and the folds' nn-backed fits (MLPRegressor, also in a Pipeline) run in parallel through `nn.fitMany` (nn 0.2 or later; with an older nn, one after another here), each bit for bit the sequential fit. Other estimators fit in this thread as before. |
+| `options.workers?` | `number` \| `"auto"` | `undefined` | Above 1 or 'auto': `fit` returns a Promise of `this`, and MLPRegressor fold fits (also in a Pipeline) run in workers through `nn.fitMany`, as the sequential fits |
 
 #### Methods
 
 ##### fit()
 
 ```ts
-fit(X, y): GridSearchCV;
+fit(X, y?):
+  | GridSearchCV
+| Promise<GridSearchCV>;
 ```
 
-Perform grid search with cross-validation
+Run the search.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `any`[] | Feature matrix |
-| `y` | `any`[] | Target values |
+| `X` | \| `any`[][] \| \{ `data`: `Object`[]; `X`: `string`[]; `y`: `string`; \} | Feature matrix, or a table |
+| `y?` | `any`[] | - |
 
 ###### Returns
 
-[`GridSearchCV`](#gridsearchcv)
+  \| [`GridSearchCV`](#gridsearchcv)
+  \| `Promise`\<[`GridSearchCV`](#gridsearchcv)\>
 
-this
+A Promise with `workers`
 
 ##### predict()
 
@@ -5059,106 +4814,56 @@ this
 predict(X): any[];
 ```
 
-Predict using best estimator
+Predict with the refit best estimator: labels, also when `fit` read them
+from a table column. After a table fit, a table `{ data }` is read with
+the fit's columns.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `X` | `any`[] | Feature matrix |
+| `X` | `any` | - |
 
 ###### Returns
 
 `any`[]
 
-Predictions
-
 ##### getResults()
 
 ```ts
-getResults(): Object[];
+getResults(): object[];
 ```
 
-Get results sorted by score
+Every combination's `{ params, meanScore, scores }`, best first.
 
 ###### Returns
 
-`Object`[]
-
-Results
+`object`[]
 
 ***
 
 ### Recipe
 
-Recipe class for building inspectable preprocessing workflows
+Preprocessing steps declared by chaining (impute, encode, scale, filter,
+reduce, resample, select, split), run with `prep()` and applied to new data
+with `bake()`; every step's output stays inspectable.
 
-A Recipe defines a sequence of data preprocessing steps that can be:
-1. Defined declaratively through chainable methods
-2. Executed with prep() to fit transformers on training data
-3. Applied to new data with bake() using fitted transformers
-4. Inspected at every step to understand transformations
-
-Supported preprocessing operations:
-
-Data Cleaning:
-- parseNumeric(): Convert string columns to numbers
-- clean(): Remove rows with invalid categorical values
-
-Missing Value Imputation:
-- imputeMean(): Impute with mean values
-- imputeMedian(): Impute with median values
-- imputeMode(): Impute with mode (most frequent)
-- imputeKNN(): Impute using K-Nearest Neighbors
-- imputeIterative(): Impute using iterative MICE algorithm
-
-Outlier Handling:
-- removeOutliers(): Remove outliers using isolation forest, LOF, or Mahalanobis distance
-- clipOutliers(): Clip outliers using IQR method
-
-Encoding:
-- oneHot(): One-hot encode categorical columns
-
-Scaling:
-- scale(): Scale numeric columns (standard or minmax)
-
-Feature Engineering:
-- createInteractions(): Create pairwise interaction features
-- createPolynomial(): Create polynomial features
-- binContinuous(): Bin continuous variables into discrete categories
-
-Dimensionality Reduction:
-- pca(): Principal Component Analysis
-- lda(): Linear Discriminant Analysis (supervised)
-- rda(): Redundancy Analysis (constrained ordination)
-
-Sampling:
-- upsample(): Oversample minority class for imbalanced data
-- downsample(): Undersample majority class for imbalanced data
-
-Feature Selection:
-- selectByVariance(): Remove low-variance features
-- selectByCorrelation(): Remove highly correlated features
-
-Data Splitting:
-- split(): Split into train/test sets
+As R's recipes: with `split()`, `prep()` splits the rows first, fits the
+steps (scaling, imputation, PCA, ...) on the training rows only, then
+applies them to the test rows as `bake()` does. Row filters (`clean`,
+`removeOutliers`) and resampling (`upsample`, `downsample`) apply to the
+training rows only: `bake()` and the test rows skip them (recipes'
+`skip = TRUE`).
 
 #### Example
 
 ```ts
-// Complete workflow
-const recipe = new Recipe({ data: myData, X: features, y: 'target' })
-  .parseNumeric(['age', 'price'])
-  .clean({ category: ['A', 'B', 'C'] })
+const r = ml.recipe({ data: rows, X: ['age', 'price', 'category'], y: 'target' })
   .oneHot(['category'])
-  .scale(['age', 'price'], { method: 'standard' })
+  .scale(['age', 'price'])
   .split({ ratio: 0.7, seed: 42 });
-
-const result = recipe.prep();
-// result.train.data - training data
-// result.test.data - test data
-// result.transformers - fitted transformers (scale, oneHot, etc.)
-// result.steps - intermediate outputs for inspection
+const { train, test, transformers, steps } = r.prep(); // train: { data, X, y }
+const baked = r.bake(newRows);                         // { data, X, y, steps }
 ```
 
 #### Constructors
@@ -5166,17 +4871,17 @@ const result = recipe.prep();
 ##### Constructor
 
 ```ts
-new Recipe(__namedParameters): Recipe;
+new Recipe(spec): Recipe;
 ```
 
 ###### Parameters
 
-| Parameter | Type |
-| ------ | ------ |
-| `__namedParameters` | \{ `data`: `any`; `X`: `any`; `y`: `any`; \} |
-| `__namedParameters.data` | `any` |
-| `__namedParameters.X` | `any` |
-| `__namedParameters.y` | `any` |
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `spec` | \{ `data`: `Object`[]; `X`: `string` \| `string`[]; `y?`: `string`; \} | - |
+| `spec.data` | `Object`[] | Row objects |
+| `spec.X` | `string` \| `string`[] | Feature columns |
+| `spec.y?` | `string` | Target column |
 
 #### Methods
 
@@ -5186,28 +4891,19 @@ new Recipe(__namedParameters): Recipe;
 parseNumeric(columns): Recipe;
 ```
 
-Parse string columns as numeric
-
-Converts string representations of numbers to actual numeric values.
-Useful when CSV parsers incorrectly infer column types.
+Convert string columns to numbers.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Column names to parse |
+| `columns` | `string`[] | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
-this (for chaining)
-
-###### Example
-
-```ts
-recipe.parseNumeric(['age', 'price', 'quantity']);
-```
+this
 
 ##### clean()
 
@@ -5215,13 +4911,14 @@ recipe.parseNumeric(['age', 'price', 'quantity']);
 clean(validCategories): Recipe;
 ```
 
-Clean categorical columns
+Drop rows whose value in a column is missing or not among the valid ones
+(training rows only: `bake()` and the test rows skip this step).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `validCategories` | `Object` | Map of column -> valid values |
+| `validCategories` | \{ \} | `{ column: [valid values] }` |
 
 ###### Returns
 
@@ -5235,16 +4932,16 @@ this
 oneHot(columns, options?): Recipe;
 ```
 
-One-hot encode categorical columns
+One-hot encode categorical columns (they are replaced in `X` by the dummies).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to encode |
-| `options` | \{ `dropFirst`: `boolean`; `prefix`: `boolean`; \} | Encoding options |
-| `options.dropFirst` | `boolean` | Drop first category |
-| `options.prefix` | `boolean` | Use column name prefix |
+| `columns` | `string`[] | - |
+| `options?` | \{ `dropFirst?`: `boolean`; `prefix?`: `boolean`; \} | - |
+| `options.dropFirst?` | `boolean` | Drop the first category's column |
+| `options.prefix?` | `boolean` | Name the dummies `column_category` |
 
 ###### Returns
 
@@ -5258,15 +4955,15 @@ this
 scale(columns, options?): Recipe;
 ```
 
-Scale numeric columns
+Scale numeric columns.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to scale |
-| `options` | \{ `method`: `string`; \} | Scaling options |
-| `options.method` | `string` | 'standard' or 'minmax' |
+| `columns` | `string`[] | - |
+| `options?` | \{ `method?`: `"standard"` \| `"minmax"`; \} | - |
+| `options.method?` | `"standard"` \| `"minmax"` | - |
 
 ###### Returns
 
@@ -5280,36 +4977,23 @@ this
 pca(options?): Recipe;
 ```
 
-Apply Principal Component Analysis for dimensionality reduction
-
-Reduces the dimensionality of numeric features by projecting them onto
-principal components. This is a feature extraction/transformation step.
+Replace columns by their principal components.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `columns`: `string`[]; `nComponents?`: `number`; `scale?`: `boolean`; `center?`: `boolean`; \} | PCA options |
-| `options.columns` | `string`[] | Columns to include in PCA |
-| `options.nComponents?` | `number` | Number of components to keep (default: all) |
-| `options.scale?` | `boolean` | Scale features before PCA |
-| `options.center?` | `boolean` | Center features before PCA |
+| `options` | \{ `columns`: `string`[]; `nComponents?`: `number` \| `null`; `scale?`: `boolean`; `center?`: `boolean`; \} | - |
+| `options.columns` | `string`[] | - |
+| `options.nComponents?` | `number` \| `null` | All when null |
+| `options.scale?` | `boolean` | - |
+| `options.center?` | `boolean` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
-this (for chaining)
-
-###### Example
-
-```ts
-recipe.pca({
-  columns: ['feature1', 'feature2', 'feature3'],
-  nComponents: 2,
-  scale: true
-});
-```
+this
 
 ##### lda()
 
@@ -5317,34 +5001,22 @@ recipe.pca({
 lda(options?): Recipe;
 ```
 
-Apply Linear Discriminant Analysis for supervised dimensionality reduction
-
-Reduces dimensionality while maximizing class separation. Requires a target
-variable. This is both feature extraction and supervised learning.
+Replace columns by their linear discriminants of `y`.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `columns`: `string`[]; `nComponents?`: `number`; `scale?`: `boolean`; \} | LDA options |
-| `options.columns` | `string`[] | Columns to include in LDA |
-| `options.nComponents?` | `number` | Number of discriminants to keep |
-| `options.scale?` | `boolean` | Scale features before LDA |
+| `options` | \{ `columns`: `string`[]; `nComponents?`: `number` \| `null`; `scale?`: `boolean`; \} | - |
+| `options.columns` | `string`[] | - |
+| `options.nComponents?` | `number` \| `null` | - |
+| `options.scale?` | `boolean` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
-this (for chaining)
-
-###### Example
-
-```ts
-recipe.lda({
-  columns: ['feature1', 'feature2', 'feature3'],
-  nComponents: 2
-});
-```
+this
 
 ##### rda()
 
@@ -5352,36 +5024,23 @@ recipe.lda({
 rda(options?): Recipe;
 ```
 
-Apply Redundancy Analysis for constrained ordination
-
-RDA combines regression and PCA to find patterns in response variables
-that are explained by predictor variables. Useful for ecological data.
+Redundancy analysis of response columns on predictor columns, as new axis columns.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `response`: `string`[]; `predictors`: `string`[]; `nComponents?`: `number`; `scale?`: `boolean`; \} | RDA options |
-| `options.response` | `string`[] | Response variable columns |
-| `options.predictors` | `string`[] | Predictor variable columns |
-| `options.nComponents?` | `number` | Number of RDA axes to keep |
-| `options.scale?` | `boolean` | Scale variables before RDA |
+| `options` | \{ `response`: `string`[]; `predictors`: `string`[]; `nComponents?`: `number` \| `null`; `scale?`: `boolean`; \} | - |
+| `options.response` | `string`[] | - |
+| `options.predictors` | `string`[] | - |
+| `options.nComponents?` | `number` \| `null` | - |
+| `options.scale?` | `boolean` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
-this (for chaining)
-
-###### Example
-
-```ts
-recipe.rda({
-  response: ['species1', 'species2', 'species3'],
-  predictors: ['temperature', 'rainfall'],
-  nComponents: 2
-});
-```
+this
 
 ##### imputeMean()
 
@@ -5389,25 +5048,19 @@ recipe.rda({
 imputeMean(columns): Recipe;
 ```
 
-Impute missing values with mean
+Fill missing values with the column mean.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to impute |
+| `columns` | `string`[] | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.imputeMean(['age', 'income']);
-```
 
 ##### imputeMedian()
 
@@ -5415,25 +5068,19 @@ recipe.imputeMean(['age', 'income']);
 imputeMedian(columns): Recipe;
 ```
 
-Impute missing values with median
+Fill missing values with the column median.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to impute |
+| `columns` | `string`[] | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.imputeMedian(['age', 'price']);
-```
 
 ##### imputeMode()
 
@@ -5441,25 +5088,19 @@ recipe.imputeMedian(['age', 'price']);
 imputeMode(columns): Recipe;
 ```
 
-Impute missing values with mode (most frequent value)
+Fill missing values with the most frequent value.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to impute |
+| `columns` | `string`[] | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.imputeMode(['category', 'status']);
-```
 
 ##### imputeKNN()
 
@@ -5467,27 +5108,21 @@ recipe.imputeMode(['category', 'status']);
 imputeKNN(columns, options?): Recipe;
 ```
 
-Impute missing values using KNN
+Fill missing values from the k nearest neighbours.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to impute |
-| `options` | \{ `k`: `number`; \} | KNN imputer options |
-| `options.k` | `number` | Number of neighbors (default 5) |
+| `columns` | `string`[] | - |
+| `options?` | \{ `k?`: `number`; \} | - |
+| `options.k?` | `number` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.imputeKNN(['age', 'income'], { k: 3 });
-```
 
 ##### imputeIterative()
 
@@ -5495,28 +5130,22 @@ recipe.imputeKNN(['age', 'income'], { k: 3 });
 imputeIterative(columns, options?): Recipe;
 ```
 
-Impute missing values using iterative imputation (MICE)
+Fill missing values by chained equations (MICE).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to impute |
-| `options` | \{ `maxIter`: `number`; `tol`: `number`; \} | Iterative imputer options |
-| `options.maxIter` | `number` | Maximum iterations (default 10) |
-| `options.tol` | `number` | Convergence tolerance (default 0.001) |
+| `columns` | `string`[] | - |
+| `options?` | \{ `maxIter?`: `number`; `tol?`: `number`; \} | - |
+| `options.maxIter?` | `number` | - |
+| `options.tol?` | `number` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.imputeIterative(['age', 'income'], { maxIter: 20 });
-```
 
 ##### removeOutliers()
 
@@ -5524,28 +5153,23 @@ recipe.imputeIterative(['age', 'income'], { maxIter: 20 });
 removeOutliers(columns, options?): Recipe;
 ```
 
-Remove outliers from the dataset
+Drop the rows detected as outliers on these columns (training rows only:
+`bake()` and the test rows skip this step).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to check for outliers |
-| `options` | \{ `method`: `string`; `contamination`: `number`; \} | Outlier detection options |
-| `options.method` | `string` | Detection method: 'isolation_forest', 'lof', or 'mahalanobis' |
-| `options.contamination` | `number` | Expected proportion of outliers (default 0.1) |
+| `columns` | `string`[] | - |
+| `options?` | \{ `method?`: `"isolation_forest"` \| `"lof"` \| `"mahalanobis"`; `contamination?`: `number`; \} | - |
+| `options.method?` | `"isolation_forest"` \| `"lof"` \| `"mahalanobis"` | - |
+| `options.contamination?` | `number` | Expected share of outliers |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.removeOutliers(['price', 'quantity'], { method: 'isolation_forest', contamination: 0.05 });
-```
 
 ##### clipOutliers()
 
@@ -5553,27 +5177,21 @@ recipe.removeOutliers(['price', 'quantity'], { method: 'isolation_forest', conta
 clipOutliers(columns, options?): Recipe;
 ```
 
-Clip outliers using IQR method
+Clip values outside the quartiles ± `multiplier` × IQR.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to clip |
-| `options` | \{ `multiplier`: `number`; \} | Clipping options |
-| `options.multiplier` | `number` | IQR multiplier (default 1.5) |
+| `columns` | `string`[] | - |
+| `options?` | \{ `multiplier?`: `number`; \} | - |
+| `options.multiplier?` | `number` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.clipOutliers(['price', 'age'], { multiplier: 1.5 });
-```
 
 ##### createInteractions()
 
@@ -5581,26 +5199,19 @@ recipe.clipOutliers(['price', 'age'], { multiplier: 1.5 });
 createInteractions(columns): Recipe;
 ```
 
-Create pairwise interaction features
+Add the pairwise products of the columns (`a_x_b`).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to create interactions from |
+| `columns` | `string`[] | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.createInteractions(['feature1', 'feature2', 'feature3']);
-// Creates: feature1_x_feature2, feature1_x_feature3, feature2_x_feature3
-```
 
 ##### createPolynomial()
 
@@ -5608,28 +5219,21 @@ recipe.createInteractions(['feature1', 'feature2', 'feature3']);
 createPolynomial(columns, options?): Recipe;
 ```
 
-Create polynomial features
+Add powers of each column up to `degree` (`age^2`, ...).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `columns` | `string`[] | Columns to create polynomials from |
-| `options` | \{ `degree`: `number`; \} | Polynomial options |
-| `options.degree` | `number` | Polynomial degree (default 2) |
+| `columns` | `string`[] | - |
+| `options?` | \{ `degree?`: `number`; \} | - |
+| `options.degree?` | `number` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.createPolynomial(['age', 'income'], { degree: 2 });
-// Creates: age^2, income^2
-```
 
 ##### binContinuous()
 
@@ -5637,28 +5241,22 @@ recipe.createPolynomial(['age', 'income'], { degree: 2 });
 binContinuous(column, options?): Recipe;
 ```
 
-Bin continuous variables into discrete categories
+Bin a numeric column into categories.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `column` | `string` | Column to bin |
-| `options` | \{ `bins`: `number`; `labels`: `string`[]; \} | Binning options |
-| `options.bins` | `number` | Number of bins (default 5) |
-| `options.labels` | `string`[] | Custom bin labels |
+| `column` | `string` | - |
+| `options?` | \{ `bins?`: `number`; `labels?`: `string`[] \| `null`; \} | - |
+| `options.bins?` | `number` | - |
+| `options.labels?` | `string`[] \| `null` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.binContinuous('age', { bins: 5, labels: ['child', 'teen', 'adult', 'middle', 'senior'] });
-```
 
 ##### upsample()
 
@@ -5666,27 +5264,22 @@ recipe.binContinuous('age', { bins: 5, labels: ['child', 'teen', 'adult', 'middl
 upsample(options?): Recipe;
 ```
 
-Upsample minority class for imbalanced classification
+Oversample minority classes of `y` by duplicating rows (training rows only:
+`bake()` and the test rows skip this step).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `targetRatio`: `number`; `seed`: `number`; \} | Upsampling options |
-| `options.targetRatio` | `number` | Target ratio of minority to majority (default 1.0 for balanced) |
-| `options.seed` | `number` | Random seed |
+| `options?` | \{ `targetRatio?`: `number`; `seed?`: `number` \| `null`; \} | - |
+| `options.targetRatio?` | `number` | Minority size as a share of the majority's |
+| `options.seed?` | `number` \| `null` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.upsample({ targetRatio: 1.0, seed: 42 });
-```
 
 ##### downsample()
 
@@ -5694,28 +5287,23 @@ recipe.upsample({ targetRatio: 1.0, seed: 42 });
 downsample(options?): Recipe;
 ```
 
-Downsample majority class for imbalanced classification
+Undersample the majority classes of `y` (training rows only: `bake()` and
+the test rows skip this step).
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `strategy`: `string`; `targetRatio`: `number`; `seed`: `number`; \} | Downsampling options |
-| `options.strategy` | `string` | 'balance' (equal classes) or 'ratio' (custom ratio) |
-| `options.targetRatio` | `number` | Target ratio of majority to minority (for 'ratio' strategy) |
-| `options.seed` | `number` | Random seed |
+| `options?` | \{ `strategy?`: `"balance"` \| `"ratio"`; `targetRatio?`: `number`; `seed?`: `number` \| `null`; \} | - |
+| `options.strategy?` | `"balance"` \| `"ratio"` | - |
+| `options.targetRatio?` | `number` | Majority size relative to the minority (`'ratio'`) |
+| `options.seed?` | `number` \| `null` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.downsample({ strategy: 'balance', seed: 42 });
-```
 
 ##### selectByVariance()
 
@@ -5723,26 +5311,20 @@ recipe.downsample({ strategy: 'balance', seed: 42 });
 selectByVariance(options?): Recipe;
 ```
 
-Remove low-variance features
+Drop features of `X` whose variance is at most `threshold`.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `threshold`: `number`; \} | Feature selection options |
-| `options.threshold` | `number` | Variance threshold (default 0.0) |
+| `options?` | \{ `threshold?`: `number`; \} | - |
+| `options.threshold?` | `number` | - |
 
 ###### Returns
 
 [`Recipe`](#recipe-3)
 
 this
-
-###### Example
-
-```ts
-recipe.selectByVariance({ threshold: 0.01 });
-```
 
 ##### selectByCorrelation()
 
@@ -5750,14 +5332,14 @@ recipe.selectByVariance({ threshold: 0.01 });
 selectByCorrelation(options?): Recipe;
 ```
 
-Remove highly correlated features
+Drop features of `X` whose absolute correlation with another exceeds `threshold`.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `threshold`: `number`; \} | Feature selection options |
-| `options.threshold` | `number` | Correlation threshold (default 0.95) |
+| `options?` | \{ `threshold?`: `number`; \} | - |
+| `options.threshold?` | `number` | - |
 
 ###### Returns
 
@@ -5765,28 +5347,23 @@ Remove highly correlated features
 
 this
 
-###### Example
-
-```ts
-recipe.selectByCorrelation({ threshold: 0.9 });
-```
-
 ##### split()
 
 ```ts
 split(options?): Recipe;
 ```
 
-Split data into train/test sets
+Split into train and test sets at `prep()`, before the other steps: they
+are fitted on the training rows and applied to the test rows.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `ratio`: `number`; `shuffle`: `boolean`; `seed`: `number`; \} | Split options |
-| `options.ratio` | `number` | Training ratio (default 0.7) |
-| `options.shuffle` | `boolean` | Shuffle before split |
-| `options.seed` | `number` | Random seed |
+| `options?` | \{ `ratio?`: `number`; `shuffle?`: `boolean`; `seed?`: `number` \| `null`; \} | - |
+| `options.ratio?` | `number` | Training share |
+| `options.shuffle?` | `boolean` | - |
+| `options.seed?` | `number` \| `null` | - |
 
 ###### Returns
 
@@ -5797,37 +5374,116 @@ this
 ##### prep()
 
 ```ts
-prep(): Object;
+prep(): object;
 ```
 
-Execute the recipe on the initial data
-Returns train/test data and all fitted transformers
+Split the recipe's data (if `split()` was called), fit the steps on the
+training rows, then apply them to the test rows as `bake()` does (row
+filters and resampling skipped). `steps` holds each step's output on the
+training rows; `split.train.indices` and `split.test.indices` are the
+rows of the recipe's data in each set.
 
 ###### Returns
 
-`Object`
+`object`
 
-Prepared data with train, test, transformers
+###### train
+
+```ts
+train: object;
+```
+
+###### train.data
+
+```ts
+data: Object[];
+```
+
+###### train.X
+
+```ts
+X: string[];
+```
+
+###### train.y
+
+```ts
+y: string;
+```
+
+###### test
+
+```ts
+test:
+  | {
+  data: Object[];
+  X: string[];
+  y: string;
+}
+  | null;
+```
+
+###### transformers
+
+```ts
+transformers: Object;
+```
+
+###### steps
+
+```ts
+steps: object[];
+```
+
+###### split
+
+```ts
+split: Object | null;
+```
 
 ##### bake()
 
 ```ts
-bake(data): Object;
+bake(data): object;
 ```
 
-Apply fitted transformers to new data
+Apply the steps to new data with the transformers fitted by `prep()`;
+row filters and resampling are skipped (recipes' `skip = TRUE`), so every
+new row comes back.
 
 ###### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | `Object`[] | New data to transform |
+| `data` | `Object`[] | - |
 
 ###### Returns
 
-`Object`
+`object`
 
-Transformed data
+###### data
+
+```ts
+data: Object[];
+```
+
+###### X
+
+```ts
+X: string[];
+```
+
+###### y
+
+```ts
+y: string;
+```
+
+###### steps
+
+```ts
+steps: object[];
+```
 
 ##### summary()
 
@@ -5835,19 +5491,25 @@ Transformed data
 summary(): string;
 ```
 
-Get a summary of the recipe
+The steps as text.
 
 ###### Returns
 
 `string`
 
-Recipe summary
-
 ***
 
 ### BranchPipeline
 
-Inherited from `Estimator`: `fromJSON()`, `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `save()`, `transform()`.
+Ensemble of named estimators fitted on the same data, their predictions combined per row.
+
+`fit(X, y)` fits every branch; `predict(X)` combines their predictions;
+`predictAll(X)` returns them by branch name, `agreementScore(X)` and
+`confidence(X)` measure how much the branches agree. The vote combiners
+return the branches' labels, strings or numbers; a tie goes to the first
+label in sort order, as in scikit-learn's VotingClassifier.
+
+Inherited from `Estimator`: `fromJSON()`, `load()`, `isFitted()`, `getState()`, `getMemoryUsage()`, `getWarnings()`, `hasWarnings()`, `clearWarnings()`, `getWarningsByType()`, `setParams()`, `getParams()`, `toJSON()`, `save()`, `transform()`.
 
 #### Extends
 
@@ -5865,10 +5527,10 @@ new BranchPipeline(options?): BranchPipeline;
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `branches`: \{ \}; `combiner`: `string` \| `Function`; `weights`: `number`[]; \} | - |
-| `options.branches` | \{ \} | Named branches (estimators or pipelines) |
-| `options.combiner` | `string` \| `Function` | How to combine results: 'vote', 'average', 'max', or custom function |
-| `options.weights` | `number`[] | Optional weights for each branch (for weighted voting) |
+| `options?` | \{ `branches?`: \{ \}; `combiner?`: `Function` \| `"vote"` \| `"weighted_vote"` \| `"average"` \| `"max"` \| `"min"`; `weights?`: `number`[] \| `null`; \} | - |
+| `options.branches?` | \{ \} | Named branches (estimators or pipelines) |
+| `options.combiner?` | `Function` \| `"vote"` \| `"weighted_vote"` \| `"average"` \| `"max"` \| `"min"` | How to combine per row; a function receives `[{ name, predictions }]` and returns the combined array |
+| `options.weights?` | `number`[] \| `null` | One weight per branch, for `'weighted_vote'` |
 
 #### Methods
 
@@ -5982,48 +5644,6 @@ Summary statistics
 ###### Returns
 
 `Object`
-
-##### toJSON()
-
-```ts
-toJSON(): object;
-```
-
-Serialization
-
-###### Returns
-
-`object`
-
-###### \_\_class\_\_
-
-```ts
-__class__: string = 'BranchPipeline';
-```
-
-###### combiner
-
-```ts
-combiner: string;
-```
-
-###### weights
-
-```ts
-weights: number[];
-```
-
-###### fitted
-
-```ts
-fitted: boolean;
-```
-
-###### branches
-
-```ts
-branches: string[];
-```
 
 ## Functions
 
@@ -6171,32 +5791,17 @@ Predictions: -1 for outliers, 1 for inliers
 function recipe(options): Recipe;
 ```
 
-Create a preprocessing recipe
-
-Factory function to create a new Recipe instance. The recipe defines a sequence
-of preprocessing operations that will be applied to data.
+Create a preprocessing recipe: `new Recipe(spec)`.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options` | \{ `data`: `Object`[]; `X`: `string` \| `string`[]; `y`: `string`; \} | Initial data descriptor |
-| `options.data` | `Object`[] | Input data as array of objects |
-| `options.X` | `string` \| `string`[] | Feature column names |
-| `options.y` | `string` | Target column name |
+| `options` | \{ `data`: `Object`[]; `X`: `string` \| `string`[]; `y?`: `string`; \} | - |
+| `options.data` | `Object`[] | Row objects |
+| `options.X` | `string` \| `string`[] | Feature columns |
+| `options.y?` | `string` | Target column |
 
 #### Returns
 
 [`Recipe`](#recipe-3)
-
-A recipe object for chaining preprocessing steps
-
-#### Example
-
-```ts
-const recipe = ds.ml.recipe({
-  data: penguins,
-  X: ['bill_length', 'bill_depth', 'flipper_length'],
-  y: 'species'
-});
-```
