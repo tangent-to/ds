@@ -10,6 +10,11 @@
  * - Mixed effects: 'y ~ x1 + (1 | group)' or 'y ~ x1 + (1 + time | subject)'
  */
 
+import { normalize, normalizeNaOmit } from './table.js';
+
+const isMissing = (v) =>
+  v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v));
+
 /**
  * Parse an R-style formula string
  * @param {string} formula - Formula string like 'y ~ x1 + x2'
@@ -407,30 +412,85 @@ function parseRandomEffects(randomEffects) {
 
 /**
  * Apply formula to data to extract design matrix and response
+ *
+ * Like R's default `na.action = na.omit`, rows with a missing value (null,
+ * undefined or NaN) in any variable the formula uses, or whose model-frame
+ * value comes out NaN (e.g. `log(-1)`), are dropped before the design matrix
+ * is built. `rowIndices` lists the original rows that were kept and `omitted`
+ * the ones that were dropped.
+ *
  * @param {string} formula - Formula string
- * @param {Array<Object>} data - Data array
+ * @param {Array<Object>} data - Data array (or Arquero-like table)
  * @param {Object} options - Additional options
- * @returns {Object} {X, y, groups, columnNames}
+ * @param {boolean} [options.intercept=true] - Add an "(Intercept)" column
+ * @param {boolean} [options.naOmit=true] - Drop incomplete rows (alias: omit_missing)
+ * @param {boolean} [options.response=true] - Extract the response; false builds
+ *   the predictor side only (e.g. for prediction on new data)
+ * @param {boolean} [options.random=true] - Use the random-effect terms
+ * @param {string[]} [options.naVariables] - Further columns that must be
+ *   complete for a row to be kept (e.g. a weights column)
+ * @returns {Object} {X, y, groups, randomEffects, columnNames, parsed, rows, rowIndices, omitted}
  */
 export function applyFormula(formula, data, options = {}) {
   const parsed = parseFormula(formula, data);
+  const { response: withResponse = true, random: withRandom = true } = options;
+  const random = withRandom ? parsed.random : null;
+  const allRows = normalize(data);
+
+  let rows = allRows;
+  let rowIndices = allRows.map((_, i) => i);
+  const omitted = [];
+
+  if (normalizeNaOmit(options)) {
+    const variables = [
+      ...formulaVariables(parsed, allRows, { withResponse, random }),
+      ...(options.naVariables || []),
+    ];
+    const keptRows = [];
+    const keptIndices = [];
+    allRows.forEach((row, i) => {
+      if (variables.every((v) => !isMissing(row[v]))) {
+        keptRows.push(row);
+        keptIndices.push(i);
+      } else {
+        omitted.push(i);
+      }
+    });
+
+    // A complete row can still give NaN in the model frame (log(-1), sqrt(-1)
+    // or an I() expression); R's na.omit drops those rows too.
+    const yKept = withResponse ? extractResponse(parsed.response, keptRows) : null;
+    const { X: XKept } = buildDesignMatrix(parsed.fixed, keptRows, { intercept: false });
+    rows = [];
+    rowIndices = [];
+    keptRows.forEach((row, j) => {
+      const bad = (yKept && Number.isNaN(yKept[j])) || XKept[j].some((v) => Number.isNaN(v));
+      if (bad) {
+        omitted.push(keptIndices[j]);
+      } else {
+        rows.push(row);
+        rowIndices.push(keptIndices[j]);
+      }
+    });
+    omitted.sort((a, b) => a - b);
+  }
 
   // Extract response variable
-  const y = extractResponse(parsed.response, data);
+  const y = withResponse ? extractResponse(parsed.response, rows) : null;
 
   // Build design matrix from fixed effects
-  const { X, columnNames } = buildDesignMatrix(parsed.fixed, data, options);
+  const { X, columnNames } = buildDesignMatrix(parsed.fixed, rows, options);
 
   // Extract grouping variables for random effects
   let groups = null;
   let randomEffectsData = null;
 
-  if (parsed.random) {
-    randomEffectsData = extractRandomEffects(parsed.random, data, X);
+  if (random) {
+    randomEffectsData = extractRandomEffects(random, rows, X);
 
     // For backward compatibility, also provide simple groups array
-    if (parsed.random.intercept) {
-      groups = data.map(row => row[parsed.random.intercept]);
+    if (random.intercept) {
+      groups = rows.map(row => row[random.intercept]);
     }
   }
 
@@ -440,8 +500,42 @@ export function applyFormula(formula, data, options = {}) {
     groups,
     randomEffects: randomEffectsData,
     columnNames,
-    parsed
+    parsed,
+    rows,
+    rowIndices,
+    omitted
   };
+}
+
+/**
+ * Names of the data columns a parsed formula reads
+ */
+function formulaVariables(parsed, rows, { withResponse = true, random = parsed.random } = {}) {
+  const names = new Set();
+  if (withResponse) names.add(parsed.response.variable);
+
+  const present = (name) => rows.some((row) => row && name in row);
+  const addTerm = (term) => {
+    if (term.type === 'variable') names.add(term.name);
+    else if (term.type === 'transform' || term.type === 'polynomial') names.add(term.variable);
+    else if (term.type === 'interaction') term.terms.forEach(addTerm);
+    else if (term.type === 'expression') {
+      // Identifiers in I() may be function or constant names (Math, PI); only
+      // those that are columns of the data count as variables.
+      for (const v of term.variables) if (present(v)) names.add(v);
+    }
+  };
+  parsed.fixed.forEach(addTerm);
+
+  if (random) {
+    if (random.intercept) names.add(random.intercept);
+    for (const [variable, grouping] of Object.entries(random.slopes)) {
+      names.add(variable);
+      names.add(grouping);
+    }
+  }
+
+  return [...names];
 }
 
 /**

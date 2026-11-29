@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **GLM formula fits drop incomplete rows**, like R's `na.omit`: a row missing
+  a value in any variable of the formula (or a weights/offset column) is left
+  out of the fit, `n`, residuals and summary. Before, missing values were
+  read as zeros and gave wrong estimates. Checked against R's `glm()` and
+  `lmer()` and NumPy/scikit-learn.
+- GLM `predict` returns `NaN` for a row with a missing predictor instead of a
+  number (arrays) or dropping the row (tables; `omit_missing: true` still
+  drops it). `likelihoodRatioTest` refuses models fitted to different numbers
+  of rows and `compareModels` warns.
+
 ## [0.17.0] - 2026-11-28
 
 ### Added

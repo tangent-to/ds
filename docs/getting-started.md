@@ -69,6 +69,10 @@ pca.fit({ data, columns: ['a', 'b', 'c'] });
 glm.fit({ formula: 'c ~ a + b', data });
 ```
 
+With named columns or a formula, a GLM drops the rows that miss a value
+(`null`, `undefined`, `NaN`) in one of its variables, as R's `na.omit` does;
+`predict` returns `NaN` for a row with a missing predictor.
+
 ## Fit, transform, predict
 
 ```javascript

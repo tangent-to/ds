@@ -107,6 +107,9 @@ export class GLM extends Estimator {
    */
   fit(...args) {
     let X, y, weights, offset, _groups, randomEffectsData;
+    // Forget a previous formula fit's formula and omitted rows
+    this._formula = undefined;
+    this._omitted = undefined;
 
     // Check for formula-based input
     if (args.length >= 1 && typeof args[0] === 'string') {
@@ -194,11 +197,18 @@ export class GLM extends Estimator {
    * @private
    */
   _fitWithFormula(formula, data, options = {}) {
+    // Weights and offset may be column names or arrays aligned with data
+    const { weights: weightsOpt, offset: offsetOpt } = options;
+    const columnOpts = [weightsOpt, offsetOpt].filter((v) => typeof v === 'string');
+
     // Parse formula and apply to data. Do not bake the intercept column into
     // the design matrix here; let fitGLM/fitGLMM add it so model.intercept is
-    // tracked correctly for predict().
+    // tracked correctly for predict(). Rows with a missing value in any
+    // variable the formula uses are dropped, as R's na.omit does.
     const result = applyFormula(formula, data, {
       intercept: false,
+      naOmit: options.naOmit ?? options.omit_missing ?? true,
+      naVariables: columnOpts,
     });
 
     // Store predictor column names (without "(Intercept)") so predict() can
@@ -206,10 +216,15 @@ export class GLM extends Estimator {
     this._columnsX = result.columnNames;
     this._columnY = result.parsed.response.variable;
     this._formula = formula;
+    this._omitted = result.omitted;
 
-    // Extract weights and offset from options if provided
-    const weights = options.weights;
-    const offset = options.offset;
+    const perRow = (v) => {
+      if (v == null) return undefined;
+      if (typeof v === 'string') return result.rows.map((row) => row[v]);
+      return result.rowIndices.map((i) => v[i]);
+    };
+    const weights = perRow(weightsOpt);
+    const offset = perRow(offsetOpt);
 
     // Determine if this is a mixed model
     this._isMixed = !!result.randomEffects;
@@ -962,31 +977,70 @@ export class GLM extends Estimator {
     }
 
     let Xmat, offset, randomEffectsData;
+    // Rows of the input that are complete; the others predict NaN, as R's
+    // predict() gives NA for a row with a missing predictor.
+    let keep = null;
+    let nRows;
 
     // Parse input
     if (typeof X === 'object' && !Array.isArray(X) && X.data) {
-      // Table-style input
+      // Table-style input. An explicit omit_missing/naOmit: true drops
+      // incomplete rows from the output instead.
       const opts = X;
-      const prepared = prepareX({
-        columns: opts.X || this._columnsX,
-        data: opts.data,
-        naOmit: opts.omit_missing !== undefined ? opts.omit_missing : true,
-      });
+      const dropMissing = (opts.naOmit ?? opts.omit_missing) === true;
+      let rows;
 
-      Xmat = prepared.X;
+      if (this._formula && !opts.X) {
+        // Formula-fitted: build the predictor side of the formula
+        const design = applyFormula(this._formula, opts.data, {
+          intercept: false,
+          response: false,
+          random: false,
+          naVariables: typeof opts.offset === 'string' ? [opts.offset] : [],
+        });
+        Xmat = design.X;
+        rows = design.rows;
+        keep = design.rowIndices;
+        nRows = design.rows.length + design.omitted.length;
+      } else {
+        const prepared = prepareX({
+          columns: opts.X || this._columnsX,
+          data: opts.data,
+          naOmit: true,
+        });
+        Xmat = prepared.X;
+        rows = prepared.rows;
+        keep = prepared.validIndices;
+        nRows = prepared.sourceLength;
+      }
+      if (dropMissing) keep = null;
 
       // Extract offset if present
       if (opts.offset) {
-        offset = this._extractColumn(opts.offset, opts.data, prepared.rows);
+        offset = typeof opts.offset === 'string'
+          ? this._extractColumn(opts.offset, opts.data, rows)
+          : (keep || rows.map((_, i) => i)).map((i) => opts.offset[i]);
       }
 
       // Extract random effects data for GLMM
       if (this._isMixed && opts.groups) {
-        randomEffectsData = this._parseRandomEffects(opts, prepared.rows);
+        randomEffectsData = this._parseRandomEffects(opts, rows);
       }
     } else {
-      // Array-style input
+      // Array-style input: a row with a missing entry (null, undefined, NaN)
+      // predicts NaN instead of treating null as zero.
       Xmat = X;
+      const complete = (row) =>
+        (Array.isArray(row) ? row : [row]).every((v) => v != null && !Number.isNaN(v));
+      if (Array.isArray(X) && !X.every(complete)) {
+        nRows = X.length;
+        keep = [];
+        X.forEach((row, i) => {
+          if (complete(row)) keep.push(i);
+        });
+        Xmat = keep.map((i) => X[i]);
+        if (options.offset) offset = keep.map((i) => options.offset[i]);
+      }
     }
 
     // Make predictions
@@ -997,14 +1051,25 @@ export class GLM extends Estimator {
       offset: offset || options.offset,
     };
 
+    let predictions;
     if (this._isMixed) {
       predOptions.allowNewGroups = options.allowNewGroups !== undefined
         ? options.allowNewGroups
         : true;
-      return predictGLMM(this._model, Xmat, randomEffectsData, predOptions);
+      predictions = predictGLMM(this._model, Xmat, randomEffectsData, predOptions);
     } else {
-      return predictGLM(this._model, Xmat, predOptions);
+      predictions = predictGLM(this._model, Xmat, predOptions);
     }
+
+    if (!keep || keep.length === nRows) return predictions;
+    const missing = predOptions.interval
+      ? () => ({ fit: NaN, lower: NaN, upper: NaN })
+      : () => NaN;
+    const out = Array.from({ length: nRows }, missing);
+    keep.forEach((i, j) => {
+      out[i] = predictions[j];
+    });
+    return out;
   }
 
   /**
@@ -1210,6 +1275,9 @@ export class GLM extends Estimator {
     output += `\n`;
     output += `Null Deviance: ${m.nullDeviance.toFixed(4)} on ${m.n - 1} degrees of freedom\n`;
     output += `Residual Deviance: ${m.deviance.toFixed(4)} on ${m.dfResidual} degrees of freedom\n`;
+    if (this._omitted?.length) {
+      output += `  (${this._omitted.length} observations deleted due to missingness)\n`;
+    }
     output += `AIC: ${m.aic.toFixed(2)}\n`;
     output += `BIC: ${m.bic.toFixed(2)}\n`;
     output += `Dispersion: ${m.dispersion.toFixed(4)}\n`;
@@ -1509,6 +1577,9 @@ export class GLM extends Estimator {
 
     const nGroups = m.groupInfo[0]?.nGroups || 0;
     output += `\nNumber of obs: ${m.n}, groups: ${nGroups}\n`;
+    if (this._omitted?.length) {
+      output += `  (${this._omitted.length} observations deleted due to missingness)\n`;
+    }
     output += `AIC: ${m.aic.toFixed(2)}, BIC: ${m.bic.toFixed(2)}\n`;
     output += `Log-Likelihood: ${m.logLikelihood.toFixed(2)}\n`;
     output += `Iterations: ${m.iterations}, Converged: ${m.converged}\n`;
@@ -1668,14 +1739,29 @@ export class GLM extends Estimator {
         yTrue = yTrue.data.map((row) => row[yColumn]);
         yPred = predictions;
       } else {
-        const prepared = prepareXY({
-          X: yTrue.X || this._columnsX,
-          y: yTrue.y || this._columnY,
-          data: yTrue.data,
-          omit_missing: true,
-        });
-        yTrue = prepared.y;
-        yPred = predictions;
+        // predict() gives one value per input row (NaN where a predictor is
+        // missing); score the complete rows.
+        let observed, kept, nSource;
+        if (this._formula && !yTrue.X) {
+          const design = applyFormula(this._formula, yTrue.data, { intercept: false });
+          observed = design.y;
+          kept = design.rowIndices;
+          nSource = design.rows.length + design.omitted.length;
+        } else {
+          const prepared = prepareXY({
+            X: yTrue.X || this._columnsX,
+            y: yTrue.y || this._columnY,
+            data: yTrue.data,
+            omit_missing: true,
+          });
+          observed = prepared.y;
+          kept = prepared.validIndices;
+          nSource = prepared.sourceLength;
+        }
+        yTrue = observed;
+        yPred = predictions.length === nSource && kept.length !== nSource
+          ? kept.map((i) => predictions[i])
+          : predictions;
       }
     }
 
@@ -1725,6 +1811,8 @@ export class GLM extends Estimator {
       isMixed: this._isMixed,
       columnsX: this._columnsX,
       columnY: this._columnY,
+      formula: this._formula ?? null,
+      omitted: this._omitted ?? null,
     };
   }
 
@@ -1743,6 +1831,8 @@ export class GLM extends Estimator {
     instance._isMixed = obj.isMixed;
     instance._columnsX = obj.columnsX;
     instance._columnY = obj.columnY;
+    if (obj.formula) instance._formula = obj.formula;
+    if (obj.omitted) instance._omitted = obj.omitted;
 
     // Deserialize multiclass/multi-output models
     if (obj.models) {

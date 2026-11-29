@@ -69,8 +69,18 @@ export function compareModels(models, options = {}) {
     ? comparison.find(m => m.bic === bestBIC)
     : comparison.find(m => m.aic === bestAIC);
 
+  // Information criteria are only comparable on the same rows (R's AIC()
+  // warns in this case)
+  const sizes = [...new Set(comparison.map((m) => m.n).filter((n) => n !== undefined))];
+  const warning = sizes.length > 1
+    ? `Models are not all fitted to the same number of observations (n = ${sizes.join(', ')}); ` +
+      'their AIC and BIC are not comparable'
+    : null;
+  if (warning) console.warn(warning);
+
   return {
     comparison,
+    warning,
     best: {
       name: bestModel.name,
       criterion,
@@ -121,6 +131,15 @@ export function likelihoodRatioTest(model1, model2, _options = {}) {
 
   const m1 = model1._model;
   const m2 = model2._model;
+
+  // Like R's anova(), refuse models fitted to different numbers of rows
+  // (a formula fit drops the rows that are incomplete on its own variables)
+  if (m1.n !== undefined && m2.n !== undefined && m1.n !== m2.n) {
+    throw new Error(
+      `Models were not all fitted to the same size of dataset (n = ${m1.n} and ${m2.n}); ` +
+        'drop the incomplete rows on every model\'s variables before fitting',
+    );
+  }
 
   // Check if models are nested (based on df)
   if (m1.df >= m2.df) {
