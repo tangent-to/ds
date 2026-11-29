@@ -8,7 +8,7 @@
  * - Weighted predictions
  */
 
-import { Classifier, Regressor, Estimator } from '../../core/estimators/estimator.js';
+import { Classifier, Regressor, Estimator, registerSerializable } from '../../core/estimators/estimator.js';
 import { LabelEncoder as _LabelEncoder, prepareX, prepareXY } from '../../core/table.js';
 import { mean } from '../../core/math.js';
 import { euclidean, manhattan as _manhattan, minkowski, chebyshev as _chebyshev, cosine as _cosine, getDistanceFunction } from '../distances.js';
@@ -269,10 +269,12 @@ class KNNBase extends Estimator {
 
   _neighborWeights(neighbors) {
     if (this.weights === 'distance') {
-      return neighbors.map(({ dist, idx }) => ({
-        idx,
-        weight: dist === 0 ? 1e9 : 1 / dist,
-      }));
+      // As scikit-learn: when some neighbours are at distance zero, they
+      // alone count (weight 1 each, the others 0)
+      if (neighbors.some(({ dist }) => dist === 0)) {
+        return neighbors.map(({ dist, idx }) => ({ idx, weight: dist === 0 ? 1 : 0 }));
+      }
+      return neighbors.map(({ dist, idx }) => ({ idx, weight: 1 / dist }));
     }
     return neighbors.map(({ idx }) => ({ idx, weight: 1 }));
   }
@@ -285,13 +287,16 @@ class KNNBase extends Estimator {
  *
  * Fit on arrays, `fit(X, y)`, or on a table (an array of row objects, or an
  * Arquero table), `fit({ X: ['x1', 'x2'], y: 'label', data })`;
- * `predict({ data })` then reads the same columns. String labels come back as strings.
+ * `predict({ data })` then reads the same columns. String labels come back as
+ * strings; `classes_` lists the classes in sorted order, as scikit-learn's,
+ * and a tied vote goes to the first of them.
  */
 export class KNNClassifier extends Classifier {
   /**
    * @param {Object} [opts]
    * @param {number} [opts.k=5] - Number of neighbours
-   * @param {'uniform'|'distance'} [opts.weights='uniform'] - Neighbour weights; `'distance'` weighs by 1 / distance
+   * @param {'uniform'|'distance'} [opts.weights='uniform'] - Neighbour weights; `'distance'` weighs by 1 / distance,
+   *   and where some neighbours are at distance zero, only they count (weight 1 each), as scikit-learn
    * @param {'auto'|'kd_tree'|'brute'} [opts.algorithm='auto'] - `'auto'` uses a KD-tree for Euclidean
    *   distance and over 30 rows
    * @param {'euclidean'|'manhattan'|'minkowski'|'chebyshev'|'cosine'|'hamming'|'canberra'|'gower'|Function}
@@ -313,12 +318,38 @@ export class KNNClassifier extends Classifier {
     const prepared = this.knn._fitBase(X, y);
     // Use centralized label encoder extraction
     this._extractLabelEncoder(prepared);
+    // Classes in sorted order (classes_), as scikit-learn's; labels other
+    // than numbers are kept as their index in that order
+    const { numericY, classes } = this._getClasses(prepared.y, false);
+    this.classes_ = classes;
+    this.knn.y = numericY;
     this.fitted = true;
     return this;
   }
 
   /**
-   * Predict class labels for samples in X by majority (weighted) vote.
+   * Each row's (weighted) votes, one per class of `classes_`, as
+   * scikit-learn's KNeighborsClassifier sums them.
+   * @private
+   */
+  _votes(X) {
+    const prepared = this.knn._preparePredict(X);
+    const data = prepared.X || prepared;
+    const { y: trainY } = this.knn;
+    const index = new Map(this._classCodes().map((code, k) => [code, k]));
+    return data.map((point) => {
+      const neighbors = this.knn._getNeighbors(point, this.knn.k);
+      const votes = new Array(index.size).fill(0);
+      for (const { idx, weight } of this.knn._neighborWeights(neighbors)) {
+        votes[index.get(trainY[idx])] += weight;
+      }
+      return votes;
+    });
+  }
+
+  /**
+   * Predict class labels for samples in X by majority (weighted) vote; a tie
+   * goes to the first class of `classes_` (sorted order), as scikit-learn.
    * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @param {Object} [options] - Prediction options
    * @param {boolean} [options.decode] - Decode numeric predictions back to
@@ -326,34 +357,17 @@ export class KNNClassifier extends Classifier {
    * @returns {Array<number>|Array<string>} Predicted class labels
    */
   predict(X, { decode = !!this.labelEncoder_ } = {}) {
-    const prepared = this.knn._preparePredict(X);
-    const data = prepared.X || prepared;
-    const predictions = [];
-    const { y: trainY } = this.knn;
-
-    for (const point of data) {
-      const neighbors = this.knn._getNeighbors(point, this.knn.k);
-      const weighted = this.knn._neighborWeights(neighbors);
-
-      const votes = new Map();
-      for (const { idx, weight } of weighted) {
-        const label = trainY[idx];
-        votes.set(label, (votes.get(label) || 0) + weight);
+    const codes = this._classCodes();
+    const predictions = this._votes(X).map((votes) => {
+      let best = 0;
+      for (let k = 1; k < votes.length; k++) {
+        if (votes[k] > votes[best]) best = k;
       }
-
-      let bestLabel = null;
-      let bestScore = -Infinity;
-      for (const [label, score] of votes.entries()) {
-        if (score > bestScore) {
-          bestScore = score;
-          bestLabel = label;
-        }
-      }
-      predictions.push(bestLabel);
-    }
+      return codes[best];
+    });
 
     // Use centralized label decoder
-    if (decode) {
+    if (decode || !this.labelEncoder_) {
       return this._decodeLabels(predictions);
     }
 
@@ -365,43 +379,19 @@ export class KNNClassifier extends Classifier {
    * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @param {Object} [options]
    * @param {boolean} [options.decode] - Key by original label (default when labels were encoded)
-   * @returns {Array<Object<string, number>>} One object per row, keyed by class
+   * @returns {Array<Object<string, number>>} One object per row, keyed by class in `classes_` order
    */
   predictProba(X, { decode = !!this.labelEncoder_ } = {}) {
-    const prepared = this.knn._preparePredict(X);
-    const data = prepared.X || prepared;
-    const result = [];
-    const { y: trainY } = this.knn;
-    const labels = Array.from(new Set(trainY));
-
-    for (const point of data) {
-      const neighbors = this.knn._getNeighbors(point, this.knn.k);
-      const weighted = this.knn._neighborWeights(neighbors);
-
-      const votes = new Map();
-      let total = 0;
-      for (const { idx, weight } of weighted) {
-        const label = trainY[idx];
-        votes.set(label, (votes.get(label) || 0) + weight);
-        total += weight;
-      }
-
-      if (decode && this.labelEncoder_) {
-        const decoded = {};
-        labels.forEach((label) => {
-          const name = this.labelEncoder_.inverseTransform([label])[0];
-          decoded[name] = total === 0 ? 0 : (votes.get(label) || 0) / total;
-        });
-        result.push(decoded);
-      } else {
-        const proba = {};
-        labels.forEach((label) => {
-          proba[label] = total === 0 ? 0 : (votes.get(label) || 0) / total;
-        });
-        result.push(proba);
-      }
-    }
-    return result;
+    const keys = decode || !this.labelEncoder_ ? this.classes_ : this._classCodes();
+    return this._votes(X).map((votes) => {
+      // Normalized by the sum over classes, as scikit-learn
+      const total = votes.reduce((a, b) => a + b, 0);
+      const proba = {};
+      keys.forEach((key, k) => {
+        proba[key] = total === 0 ? 0 : votes[k] / total;
+      });
+      return proba;
+    });
   }
 
   /**
@@ -458,7 +448,8 @@ export class KNNRegressor extends Regressor {
   /**
    * @param {Object} [opts]
    * @param {number} [opts.k=5] - Number of neighbours
-   * @param {'uniform'|'distance'} [opts.weights='uniform'] - Neighbour weights; `'distance'` weighs by 1 / distance
+   * @param {'uniform'|'distance'} [opts.weights='uniform'] - Neighbour weights; `'distance'` weighs by 1 / distance,
+   *   and where some neighbours are at distance zero, only they count (weight 1 each), as scikit-learn
    * @param {'auto'|'kd_tree'|'brute'} [opts.algorithm='auto'] - `'auto'` uses a KD-tree for Euclidean
    *   distance and over 30 rows
    * @param {'euclidean'|'manhattan'|'minkowski'|'chebyshev'|'cosine'|'hamming'|'canberra'|'gower'|Function}
@@ -554,6 +545,9 @@ export class KNNRegressor extends Regressor {
     return { distances, indices };
   }
 }
+
+
+registerSerializable({ KDNode, KDTree, KNNBase, KNNClassifier, KNNRegressor });
 
 export default {
   KNNClassifier,

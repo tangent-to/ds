@@ -327,6 +327,32 @@ function applyZ(u, y) {
 }
 
 /**
+ * The basis of a smooth on new values, from its `state` (basis and knots)
+ * @private
+ */
+function rawSmoothDesign(state) {
+  if (state.basis === 'cr') return (xs) => crDesign(xs, state.knots, state.F);
+  // 'ps' and 'bs' are cubic B-splines (order 4) on the knots
+  return (xs) => bsplineDesign(xs, state.knots, 4);
+}
+
+function constrainedDesign(raw, u) {
+  return (xs) => raw(xs).map((row) => applyZ(u, row));
+}
+
+/**
+ * Give a smooth restored from JSON (its `state` and `constraint`, without
+ * functions) back its `design(x)` and `rawDesign(x)`.
+ * @param {Object} smooth - A smooth from `buildSmooth`, its functions left out
+ * @returns {Object} The same smooth
+ */
+export function restoreSmoothDesign(smooth) {
+  smooth.rawDesign = rawSmoothDesign(smooth.state);
+  smooth.design = constrainedDesign(smooth.rawDesign, smooth.constraint);
+  return smooth;
+}
+
+/**
  * Build one smooth term on the training values x, as mgcv's smoothCon with
  * absorb.cons = TRUE and scale.penalty = TRUE.
  *
@@ -365,11 +391,11 @@ export function buildSmooth(x, spec) {
     }
     if (knots.length !== k) throw new Error(`GAM: ${k} knots expected for a 'cr' smooth, got ${knots.length}`);
     const fs = crPenalty(knots);
-    raw = (xs) => crDesign(xs, knots, fs.F);
+    state = { basis, k, knots, F: fs.F };
+    raw = rawSmoothDesign(state);
     S = fs.S;
     rank = k - 2;
     nullDim = 2;
-    state = { basis, k, knots, F: fs.F };
   } else if (basis === 'ps' || basis === 'bs') {
     const m1 = basis === 'ps' ? 2 : 3;
     const ord = basis === 'ps' ? m1 + 2 : m1 + 1;
@@ -386,7 +412,8 @@ export function buildSmooth(x, spec) {
     const t = basis === 'ps'
       ? seqLength(xl - dx * (m1 + 1), xu + dx * (m1 + 1), nk + 2 * m1 + 2)
       : seqLength(xl - dx * m1, xu + dx * m1, nk + 2 * m1);
-    raw = (xs) => bsplineDesign(xs, t, ord);
+    state = { basis, k, knots: t, penaltyOrder: order };
+    raw = rawSmoothDesign(state);
     if (basis === 'ps') {
       S = crossprod(differenceMatrix(k, order));
     } else {
@@ -411,7 +438,6 @@ export function buildSmooth(x, spec) {
     }
     rank = k - order;
     nullDim = order;
-    state = { basis, k, knots: t, penaltyOrder: order };
   } else {
     throw new Error(`GAM: unknown basis '${basis}' (use 'cr', 'ps' or 'bs')`);
   }
@@ -440,7 +466,7 @@ export function buildSmooth(x, spec) {
       }
     }
   }
-  const design = (xs) => raw(xs).map((row) => applyZ(u, row));
+  const design = constrainedDesign(raw, u);
   return {
     name: spec.name,
     basis,

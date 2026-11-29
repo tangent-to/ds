@@ -10,7 +10,7 @@
  * supported by the core table utilities.
  */
 
-import { Estimator } from '../../core/estimators/estimator.js';
+import { Estimator, registerSerializable } from '../../core/estimators/estimator.js';
 import * as kmeansFn from '../kmeans.js';
 import { prepareX } from '../../core/table.js';
 
@@ -192,5 +192,8 @@ export class KMeans extends Estimator {
     return inst;
   }
 }
+
+
+registerSerializable({ KMeans });
 
 export default KMeans;

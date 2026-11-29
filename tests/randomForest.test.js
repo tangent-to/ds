@@ -141,6 +141,34 @@ describe('RandomForest estimators', () => {
       expect(oobScore).toBeGreaterThan(0.5);  // R^2 should be positive
     });
 
+    it('scores OOB as scikit-learn: the argmax of the averaged leaf shares, R² over the rows with OOB trees', () => {
+      const X = Array.from({ length: 120 }, (_, i) => [Math.sin(i), Math.cos(3 * i), (i * 37) % 11]);
+      const labels = ['Adelie', 'Chinstrap', 'Gentoo'];
+      const y = X.map(([a, b], i) => labels[((a + b > 0.3 ? 2 : a > 0 ? 1 : 0) + (i % 9 === 0 ? 1 : 0)) % 3]);
+      const clf = new RandomForestClassifier({ nEstimators: 15, maxDepth: 3, oobScore: true, seed: 7 }).fit(X, y);
+      const decision = clf.forest._oobDecisionFunction;
+      let n = 0;
+      let correct = 0;
+      decision.forEach((row, i) => {
+        if (!row) return;
+        expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+        n++;
+        const best = row.indexOf(Math.max(...row));
+        if (clf.classes_[best] === y[i]) correct++;
+      });
+      expect(n).toBeGreaterThan(100);
+      expect(clf.oobScore).toBe(correct / n);
+
+      const yr = X.map(([a, b, c]) => a - 2 * b + c / 10);
+      const reg = new RandomForestRegressor({ nEstimators: 15, maxDepth: 4, oobScore: true, seed: 7 }).fit(X, yr);
+      const pred = reg.forest._oobDecisionFunction;
+      const rows = pred.map((p, i) => (p === null ? -1 : i)).filter((i) => i >= 0);
+      const mean = rows.reduce((t, i) => t + yr[i], 0) / rows.length;
+      const ss = rows.reduce((t, i) => t + (yr[i] - mean) ** 2, 0);
+      const sse = rows.reduce((t, i) => t + (yr[i] - pred[i]) ** 2, 0);
+      expect(reg.oobScore).toBeCloseTo(1 - sse / ss, 12);
+    });
+
     it('should throw error when accessing OOB score without oobScore=true', () => {
       const X = [[1, 2], [3, 4]];
       const y = ['A', 'B'];
@@ -301,16 +329,35 @@ describe('RandomForest estimators', () => {
           expect(v).toBeLessThanOrEqual(1);
         });
         expect(Math.abs(Object.values(p).reduce((a, b) => a + b, 0) - 1)).toBeLessThan(1e-12);
-        // predict is the trees' majority vote; with (near) pure leaves it is the argmax
+        // predict is the argmax (the first in classes_ on a tie), as sklearn's
         const top = Math.max(...Object.values(p));
-        if (Object.values(p).filter((v) => v === top).length === 1) {
-          expect(forest.classes_.find((c) => p[c] === top), `row ${i}`).toBe(predicted[i]);
-          compared++;
-        }
+        expect(forest.classes_.find((c) => p[c] === top), `row ${i}`).toBe(predicted[i]);
+        compared++;
       });
-      expect(compared).toBeGreaterThan(penguins.test.length * 0.9);
+      expect(compared).toBe(penguins.test.length);
       // The species are told apart: each row puts most of its mass on one
       expect(proba.filter((p) => Math.max(...Object.values(p)) > 0.5).length).toBeGreaterThan(penguins.test.length * 0.9);
+    });
+
+    it('predict is the argmax of predictProba, as sklearn\'s, also where the trees\' majority vote differs', () => {
+      // Shallow trees: impure leaves, so the vote and the mean of the leaf shares disagree on some rows
+      const forest = new RandomForestClassifier({ nEstimators: 15, maxDepth: 2, seed: 4 })
+        .fit({ ...table, data: penguins.train });
+      const proba = forest.predictProba({ data: penguins.test });
+      const predicted = forest.predict({ data: penguins.test });
+      const argmax = proba.map((p) => forest.classes_.reduce((best, c) => (p[c] > p[best] ? c : best)));
+      expect(predicted).toEqual(argmax);
+      const majority = penguins.test.map((row) => {
+        const votes = forest.forest.trees.map((tree) => tree.predict({ data: [row] })[0]);
+        const counts = [0, 1, 2].map((k) => votes.filter((v) => v === k).length);
+        return forest.classes_[counts.indexOf(Math.max(...counts))];
+      });
+      expect(majority.filter((m, i) => m !== predicted[i]).length).toBeGreaterThan(0);
+      // On arrays as on a table
+      const toX = (rows) => rows.map((r) => penguins.features.map((f) => r[f]));
+      const arrays = new RandomForestClassifier({ nEstimators: 15, maxDepth: 2, seed: 4 })
+        .fit(toX(penguins.train), penguins.train.map((r) => r.species));
+      expect(arrays.predict(toX(penguins.test))).toEqual(predicted);
     });
 
     it('with one tree, is that tree\'s leaf distribution', () => {

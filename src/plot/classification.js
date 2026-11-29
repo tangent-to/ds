@@ -1,4 +1,5 @@
 import { attachShow } from './show.js';
+import { sortedLabels } from '../core/table.js';
 
 /**
  * ROC curve of a binary classifier, with its AUC, as a plot specification;
@@ -308,7 +309,8 @@ export function plotConfusionMatrix(yTrue, yPred, {
  */
 function computeConfusionMatrix(yTrue, yPred) {
   // Get unique classes
-  const classes = [...new Set([...yTrue, ...yPred])].sort();
+  // Sorted as classifiers' classes_ (numbers by value, strings in code-point order)
+  const classes = sortedLabels([...yTrue, ...yPred]);
   const n = classes.length;
 
   // Initialize matrix

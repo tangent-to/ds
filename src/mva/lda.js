@@ -5,7 +5,7 @@
 
 import { eigGeneralized, Matrix, svd } from '../core/linalg.js';
 import { mean, stddev } from '../core/math.js';
-import { prepareX, prepareXY, attachSourceRows } from '../core/table.js';
+import { prepareX, prepareXY, attachSourceRows, sortedLabels } from '../core/table.js';
 import {
   columnsToRows,
   eigenvaluePowers,
@@ -109,7 +109,8 @@ export function fit(X, y, options = {}) {
     throw new Error('X and y must have same number of samples');
   }
 
-  const classes = [...new Set(y)];
+  // Classes in sorted order, as R's factor levels (MASS::lda) and scikit-learn
+  const classes = sortedLabels(y);
   const k = classes.length;
   if (k < 2) {
     throw new Error('Need at least 2 classes for LDA');

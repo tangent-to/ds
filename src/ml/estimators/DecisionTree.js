@@ -2,7 +2,7 @@
  * Decision Tree estimators (classification & regression) using CART-style splits.
  */
 
-import { Classifier, Regressor, Estimator } from "../../core/estimators/estimator.js";
+import { Classifier, Regressor, Estimator, registerSerializable } from "../../core/estimators/estimator.js";
 import { prepareXY, prepareX } from "../../core/table.js";
 import {
   gini as _gini,
@@ -21,6 +21,9 @@ function toArray(y) {
   return Array.isArray(y) ? y.slice() : Array.from(y);
 }
 
+// The most frequent label; a tie goes to the lowest (the classifier's labels
+// are class codes in classes_ order), as scikit-learn's argmax of the leaf
+// distribution
 function majorityVote(labels) {
   const counts = new Map();
   labels.forEach((label) => {
@@ -29,7 +32,7 @@ function majorityVote(labels) {
   let bestLabel = null;
   let bestCount = -Infinity;
   for (const [label, count] of counts.entries()) {
-    if (count > bestCount) {
+    if (count > bestCount || (count === bestCount && label < bestLabel)) {
       bestCount = count;
       bestLabel = label;
     }
@@ -103,6 +106,9 @@ function featureSubset(allFeatures, maxFeatures, random) {
 }
 
 class DecisionTreeBase extends Estimator {
+  // The training rows, used while the tree is grown only, are not saved by toJSON
+  static _transientFields = ["trainX", "trainY"];
+
   constructor({
     maxDepth = 10,
     minSamplesSplit = 2,
@@ -738,6 +744,9 @@ export class DecisionTreeRegressor extends Regressor {
     return this.tree.exportText(featureNames);
   }
 }
+
+
+registerSerializable({ DecisionTreeBase, DecisionTreeClassifier, DecisionTreeRegressor });
 
 export default {
   DecisionTreeClassifier,

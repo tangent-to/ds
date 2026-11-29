@@ -52,7 +52,8 @@ function ensureDataMatrix(X) {
 }
 
 /**
- * Compute the silhouette value for each sample
+ * Compute the silhouette value for each sample, as scikit-learn's
+ * `silhouette_samples` (Euclidean distance; 0 for a row alone in its cluster)
  * @param {Array<Array<number>>|{data: Array<Array<number>>, columns: Array<string>}} X - Data matrix (n × p) or an options object with data/columns
  * @param {Array<number>|Array<string>} labels - Cluster label for each sample (length n)
  * @returns {Array<{index: number, cluster: (number|string), a: number, b: number, silhouette: number}>} Per-sample silhouette records
@@ -108,8 +109,10 @@ export function silhouetteSamples(X, labels) {
       }
     }
 
+    // A row alone in its cluster has silhouette 0 (Rousseeuw 1987, as
+    // scikit-learn's silhouette_samples), as has a row with a = b = 0
     const denom = Math.max(a, b);
-    const silhouette = denom === 0 ? 0 : (b - a) / denom;
+    const silhouette = ownCluster.length === 1 || denom === 0 ? 0 : (b - a) / denom;
 
     return {
       index,

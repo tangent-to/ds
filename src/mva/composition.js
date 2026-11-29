@@ -12,8 +12,17 @@
 // Most operations use built-in Math functions; the CoDA diagnostics
 // (compositionalOutliers) additionally use a pseudo-inverse and the chi-squared
 // distribution.
+import { special } from "@tangent.to/proba";
 import { pseudoInverse } from "../core/linalg.js";
-import { chisq } from "../stats/distribution.js";
+
+/**
+ * Chi-squared upper tail, as R's pchisq(x, df, lower.tail = FALSE): the
+ * regularized upper incomplete gamma, exact where 1 - cdf would round to 0
+ */
+function chiSquareSF(x, df) {
+  if (Number.isNaN(x)) return NaN;
+  return x <= 0 ? 1 : special.gammaincc(df / 2, x / 2);
+}
 
 /**
  * Validates that all values in the array are positive
@@ -699,9 +708,14 @@ export class CompositionalOutlierDetector {
     });
   }
 
-  /** Chi-squared p-value (1 − CDF) for each row's Mahalanobis distance. */
+  /**
+   * Chi-squared p-value (upper tail, as R's `pchisq(D2, df, lower.tail =
+   * FALSE)`) for each row's squared Mahalanobis distance.
+   * @param {Array<Array<number>>} mat - Composition(s) to test
+   * @returns {number[]} One p-value per row
+   */
   pValue(mat) {
-    return this.distance(mat).map((D2) => 1 - chisq.cdf(D2, { df: this.df }));
+    return this.distance(mat).map((D2) => chiSquareSF(D2, this.df));
   }
 
   /**
@@ -712,7 +726,7 @@ export class CompositionalOutlierDetector {
    */
   test(mat) {
     const distances = this.distance(mat);
-    const pValues = distances.map((D2) => 1 - chisq.cdf(D2, { df: this.df }));
+    const pValues = distances.map((D2) => chiSquareSF(D2, this.df));
     return { distances, pValues, outliers: pValues.map((p) => p < this.alpha), df: this.df };
   }
 }

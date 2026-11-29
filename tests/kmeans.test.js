@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { fit as kfit, predict as kpredict, silhouetteScore as ksilhouette } from '../src/ml/kmeans.js';
 import { KMeans, silhouette as silhouetteUtils } from '../src/ml/index.js';
@@ -185,6 +186,18 @@ describe('k-means clustering', () => {
       expect(model.summary()).toEqual(same.summary());
       expect(model.summary().k).toBe(2);
       expect(KMeans.fromJSON(JSON.parse(JSON.stringify(model.toJSON()))).summary().k).toBe(2);
+    });
+  });
+
+  describe('silhouette against scikit-learn (tests_compare-to-python/clustering_metrics.py)', () => {
+    const ref = JSON.parse(readFileSync(new URL('./fixtures/clustering-metrics-sklearn.json', import.meta.url), 'utf8'));
+    // sklearn's Euclidean distances expand the square, off from ds's in the last digits
+    const TOL = 1e-12;
+    it.each(ref.silhouette.map((c) => [c.name, c]))('%s', (_name, c) => {
+      const samples = silhouetteUtils.silhouetteSamples(c.X, c.labels).map((s) => s.silhouette);
+      samples.forEach((v, i) => expect(Math.abs(v - c.samples[i]), `row ${i}`).toBeLessThanOrEqual(TOL));
+      expect(Math.abs(ksilhouette(c.X, c.labels) - c.score)).toBeLessThanOrEqual(TOL);
+      expect(Math.abs(new KMeans({ k: 2 }).silhouetteScore(c.X, c.labels) - c.score)).toBeLessThanOrEqual(TOL);
     });
   });
 

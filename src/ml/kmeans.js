@@ -6,6 +6,7 @@
 import { toMatrix } from '../core/linalg.js';
 import { mean } from '../core/math.js';
 import { prepareX } from '../core/table.js';
+import { silhouetteSamples } from './silhouette.js';
 
 /**
  * Euclidean distance between two points
@@ -272,7 +273,10 @@ export function predict(model, X) {
 }
 
 /**
- * Compute silhouette score for clustering quality
+ * Silhouette score for clustering quality: the mean of
+ * `silhouette.silhouetteSamples`, as scikit-learn's `silhouette_score` (a row
+ * alone in its cluster counts 0). Labels may be any values; 0 when there are
+ * no rows or one cluster (where sklearn raises an error).
  * @param {Array<Array<number>>} X - Data points
  * @param {Array<number>} labels - Cluster assignments
  * @returns {number} Silhouette score (range: -1 to 1, higher is better)
@@ -280,52 +284,6 @@ export function predict(model, X) {
 export function silhouetteScore(X, labels) {
   const n = X.length;
   if (n === 0) return 0;
-
-  const k = Math.max(...labels) + 1;
-  if (k === 1) return 0;
-
-  const scores = new Array(n);
-
-  for (let i = 0; i < n; i++) {
-    const clusterI = labels[i];
-
-    // a(i): mean distance to points in same cluster
-    let sumA = 0;
-    let countA = 0;
-
-    // b(i): mean distance to points in nearest other cluster
-    const sumB = new Array(k).fill(0);
-    const countB = new Array(k).fill(0);
-
-    for (let j = 0; j < n; j++) {
-      if (i === j) continue;
-
-      const dist = euclideanDistance(X[i], X[j]);
-      const clusterJ = labels[j];
-
-      if (clusterJ === clusterI) {
-        sumA += dist;
-        countA++;
-      } else {
-        sumB[clusterJ] += dist;
-        countB[clusterJ]++;
-      }
-    }
-
-    const a = countA > 0 ? sumA / countA : 0;
-
-    // Find nearest cluster
-    let b = Infinity;
-    for (let c = 0; c < k; c++) {
-      if (c !== clusterI && countB[c] > 0) {
-        b = Math.min(b, sumB[c] / countB[c]);
-      }
-    }
-
-    if (b === Infinity) b = 0;
-
-    scores[i] = (b - a) / Math.max(a, b);
-  }
-
-  return mean(scores);
+  if (new Set(labels).size === 1) return 0;
+  return mean(silhouetteSamples(X, labels).map((s) => s.silhouette));
 }

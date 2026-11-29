@@ -8,7 +8,7 @@ import { attachShow } from './show.js';
  * A plot specification: `{ type, width, height, title, subtitle, data, axes, marks }`
  * with a `show(Plot)` method; `options` (width, height, title, ...) override.
  */
-function diagnosticSpec(type, { data, x, y, title, subtitle, marks }, options) {
+function diagnosticSpec(type, { data, x, y, xDomain, yDomain, title, subtitle, marks }, options) {
   const { width = 640, height = 400, ...rest } = options;
   return attachShow({
     type,
@@ -18,8 +18,8 @@ function diagnosticSpec(type, { data, x, y, title, subtitle, marks }, options) {
     subtitle,
     data,
     axes: {
-      x: { label: x, grid: true },
-      y: { label: y, grid: true },
+      x: { label: x, grid: true, ...(xDomain ? { domain: xDomain } : {}) },
+      y: { label: y, grid: true, ...(yDomain ? { domain: yDomain } : {}) },
     },
     marks,
     ...rest,
@@ -27,108 +27,105 @@ function diagnosticSpec(type, { data, x, y, title, subtitle, marks }, options) {
 }
 
 /**
- * Residuals against fitted values of a fitted `stats.GLM`, as a plot
- * specification; `.show(Plot)` renders it with Observable Plot.
+ * Residuals against predicted values of a fitted `stats.GLM`, R's `plot.lm`
+ * panel 1 for a `glm`: deviance residuals against the linear predictor
+ * (the fitted values for a gaussian identity fit), as a plot specification;
+ * `.show(Plot)` renders it with Observable Plot.
  * @param {Object} model - Fitted `stats.GLM`
  * @param {Object} [options] - Merged into the specification: `width` (640), `height` (400), `title`, ...
- * @returns {Object} Plot specification with a `show(Plot)` method
+ * @returns {Object} Plot specification with a `show(Plot)` method; `data.points` holds
+ *   `{ predicted, residual, index }` per row
  */
 export function residualPlot(model, options = {}) {
-  if (!model.fitted) {
-    throw new Error('Model must be fitted before creating diagnostic plots');
-  }
-
-  const m = model._model;
-  const data = m.fitted.map((fit, i) => ({
-    fitted: fit,
-    residual: m.residuals[i],
+  const m = fittedModel(model);
+  const data = m.eta.map((eta, i) => ({
+    predicted: eta,
+    residual: m.devianceResiduals[i],
     index: i
   }));
 
   return diagnosticSpec('residuals', {
     data: { points: data },
-    x: "Fitted values",
+    x: "Predicted values",
     y: "Residuals",
     title: "Residuals vs Fitted",
     subtitle: "Should show random scatter around zero",
     marks: [
-      {type: "dot", data: "points", x: "fitted", y: "residual", fill: "steelblue", fillOpacity: 0.6},
+      {type: "dot", data: "points", x: "predicted", y: "residual", fill: "steelblue", fillOpacity: 0.6},
       {type: "ruleY", y: [0], stroke: "red", strokeDasharray: "4,4"},
-      {type: "linearRegressionY", data: "points", x: "fitted", y: "residual", stroke: "orange"}
+      {type: "linearRegressionY", data: "points", x: "predicted", y: "residual", stroke: "orange"}
     ]
   }, options);
 }
 
-/**
- * Scale-location plot (sqrt of |standardized residuals| against fitted) of a
- * fitted `stats.GLM`, as a plot specification like `residualPlot`'s.
- * @param {Object} model - Fitted `stats.GLM`
- * @param {Object} [options] - Merged into the specification, as `residualPlot`'s
- * @returns {Object} Plot specification with a `show(Plot)` method
- */
-export function scaleLocationPlot(model, options = {}) {
+/** The fitted model behind a `stats.GLM`, refusing an unfitted one */
+function fittedModel(model) {
   if (!model.fitted) {
     throw new Error('Model must be fitted before creating diagnostic plots');
   }
-
   const m = model._model;
+  if (!m.eta || !m.devianceResiduals) {
+    throw new Error('Diagnostic plots need the residuals: fit with keepFittedValues: true');
+  }
+  return m;
+}
 
-  // Compute standardized residuals
-  const stdResiduals = m.residuals.map((r, _i) => {
-    const se = Math.sqrt(m.dispersion || 1);
-    return r / se;
-  });
+/** R's ppoints(n): the probabilities of qqnorm's theoretical quantiles */
+function ppoints(n) {
+  const a = n <= 10 ? 3 / 8 : 1 / 2;
+  return Array.from({ length: n }, (_, i) => (i + 1 - a) / (n + 1 - 2 * a));
+}
 
-  const data = m.fitted.map((fit, i) => ({
-    fitted: fit,
-    sqrtAbsStdResid: Math.sqrt(Math.abs(stdResiduals[i])),
-    index: i
-  }));
+/**
+ * Scale-location plot of a fitted `stats.GLM`, R's `plot.lm` panel 3 for a
+ * `glm`: the square root of the absolute standardized deviance residuals
+ * (`rstandard`) against the linear predictor, as a plot specification like
+ * `residualPlot`'s.
+ * @param {Object} model - Fitted `stats.GLM`
+ * @param {Object} [options] - Merged into the specification, as `residualPlot`'s
+ * @returns {Object} Plot specification with a `show(Plot)` method; `data.points` holds
+ *   `{ predicted, sqrtAbsStdResid, index }` per row
+ */
+export function scaleLocationPlot(model, options = {}) {
+  const m = fittedModel(model);
+  const { rstandard } = model.influence();
+  const data = m.eta
+    .map((eta, i) => ({ predicted: eta, sqrtAbsStdResid: Math.sqrt(Math.abs(rstandard[i])), index: i }))
+    .filter((d) => Number.isFinite(d.sqrtAbsStdResid));
 
   return diagnosticSpec('scaleLocation', {
     data: { points: data },
-    x: "Fitted values",
-    y: "√|Standardized residuals|",
+    x: "Predicted values",
+    y: "√|Std. deviance resid.|",
     title: "Scale-Location",
     subtitle: "Check homoscedasticity - line should be roughly horizontal",
     marks: [
-      {type: "dot", data: "points", x: "fitted", y: "sqrtAbsStdResid", fill: "steelblue", fillOpacity: 0.6},
-      {type: "linearRegressionY", data: "points", x: "fitted", y: "sqrtAbsStdResid", stroke: "red"}
+      {type: "dot", data: "points", x: "predicted", y: "sqrtAbsStdResid", fill: "steelblue", fillOpacity: 0.6},
+      {type: "linearRegressionY", data: "points", x: "predicted", y: "sqrtAbsStdResid", stroke: "red"}
     ]
   }, options);
 }
 
 /**
- * Normal Q-Q plot of a fitted `stats.GLM`'s residuals, as a plot specification like `residualPlot`'s.
+ * Normal Q-Q plot of a fitted `stats.GLM`, R's `plot.lm` panel 2 for a `glm`:
+ * the standardized deviance residuals (`rstandard`) against the normal
+ * quantiles at R's `ppoints(n)`, as a plot specification like `residualPlot`'s.
  * @param {Object} model - Fitted `stats.GLM`
  * @param {Object} [options] - Merged into the specification, as `residualPlot`'s
- * @returns {Object} Plot specification with a `show(Plot)` method
+ * @returns {Object} Plot specification with a `show(Plot)` method; `data.points` holds
+ *   `{ theoretical, sample, index }` per row, in increasing order
  */
 export function qqPlot(model, options = {}) {
-  if (!model.fitted) {
-    throw new Error('Model must be fitted before creating diagnostic plots');
-  }
-
-  const m = model._model;
-
-  // Compute standardized residuals
-  const stdResiduals = m.residuals.map((r, _i) => {
-    const se = Math.sqrt(m.dispersion || 1);
-    return r / se;
-  }).sort((a, b) => a - b);
-
-  // Generate theoretical quantiles
-  const n = stdResiduals.length;
-  const theoretical = stdResiduals.map((_, i) => {
-    const p = (i + 0.5) / n;
-    return special.normalQuantile(p);
-  });
-
-  const data = theoretical.map((t, i) => ({
-    theoretical: t,
-    sample: stdResiduals[i],
-    index: i
-  }));
+  fittedModel(model);
+  const { rstandard } = model.influence();
+  const sorted = rstandard
+    .map((r, index) => ({ r, index }))
+    .filter((d) => Number.isFinite(d.r))
+    .sort((a, b) => a.r - b.r);
+  const p = ppoints(sorted.length);
+  const data = sorted.map((d, i) => ({ theoretical: special.normalQuantile(p[i]), sample: d.r, index: d.index }));
+  const theoretical = data.map((d) => d.theoretical);
+  const stdResiduals = data.map((d) => d.sample);
 
   // Find range for diagonal line
   const minVal = Math.min(...theoretical, ...stdResiduals);
@@ -137,7 +134,7 @@ export function qqPlot(model, options = {}) {
   return diagnosticSpec('qq', {
     data: { points: data, reference: [{x: minVal, y: minVal}, {x: maxVal, y: maxVal}] },
     x: "Theoretical quantiles",
-    y: "Sample quantiles",
+    y: "Std. deviance resid.",
     title: "Normal Q-Q",
     subtitle: "Points should follow the diagonal line if residuals are normal",
     marks: [
@@ -148,11 +145,15 @@ export function qqPlot(model, options = {}) {
 }
 
 /**
- * Residuals of a fitted `stats.GLM` against the observation index, the five
- * largest in absolute value labelled, as a plot specification like
- * `residualPlot`'s. Despite the name and title, neither leverage nor Cook's
- * distance is computed.
- * @param {Object} model - Fitted `stats.GLM`
+ * Residuals against leverage of a fitted `stats.GLM`, as R's `plot.lm`
+ * panel 5 (`which = 5`), as a plot specification like `residualPlot`'s:
+ * standardized Pearson residuals (R's `rstandard(type = 'pearson')`) against
+ * the hat values of the IRLS weights (R's `hatvalues()`), with the contours
+ * of Cook's distance at 0.5 and 1 (`sqrt(c p (1 - h) / h)` for `p`
+ * coefficients) and the three rows of largest Cook's distance (R's
+ * `cooks.distance()`) labelled with their index. Rows with a hat value of 1
+ * are left out, as R does. The values come from `model.influence()`.
+ * @param {Object} model - Fitted `stats.GLM` (fixed effects, one response)
  * @param {Object} [options] - Merged into the specification, as `residualPlot`'s
  * @returns {Object} Plot specification with a `show(Plot)` method
  */
@@ -161,35 +162,58 @@ export function residualsLeveragePlot(model, options = {}) {
     throw new Error('Model must be fitted before creating diagnostic plots');
   }
 
-  const m = model._model;
+  const { hat, rstandardPearson, cooksDistance } = model.influence();
+  const p = model._model.p;
+  const points = hat
+    .map((h, i) => ({
+      index: i,
+      leverage: h,
+      stdResidual: rstandardPearson[i],
+      cooksDistance: cooksDistance[i],
+    }))
+    .filter((d) => d.leverage < 1 - 1e-10 && Number.isFinite(d.stdResidual));
+  const largest = [...points].sort((a, b) => b.cooksDistance - a.cooksDistance).slice(0, 3);
 
-  // This is a simplified version - true Cook's distance requires hat matrix
-  // For now, use simple metrics
-  const data = m.residuals.map((r, i) => ({
-    index: i,
-    residual: r,
-    fitted: m.fitted[i],
-    absResidual: Math.abs(r)
-  }));
-
-  // Sort by absolute residual to identify potential outliers
-  const sorted = [...data].sort((a, b) => b.absResidual - a.absResidual);
-  const top5 = sorted.slice(0, 5);
+  // R's limits: x from 0 to the largest hat value, y the residuals' range
+  // extended by 8%; the contours are clipped to them
+  const hMax = Math.max(...points.map((d) => d.leverage));
+  const rMin = Math.min(...points.map((d) => d.stdResidual));
+  const rMax = Math.max(...points.map((d) => d.stdResidual));
+  const pad = 0.08 * (rMax - rMin);
+  const hMin = Math.min(...points.map((d) => d.leverage), hMax / 100);
+  const grid = Array.from({ length: 101 }, (_, k) => hMin + (hMax - hMin) * k / 100).filter((h) => h > 0);
+  const cook = [];
+  const cookLabels = [];
+  for (const level of [0.5, 1]) {
+    for (const sign of [1, -1]) {
+      const series = `${level}${sign > 0 ? '+' : '-'}`;
+      for (const h of grid) cook.push({ leverage: h, stdResidual: sign * Math.sqrt(level * p * (1 - h) / h), level, series });
+      const end = cook[cook.length - 1];
+      if (Math.abs(end.stdResidual) <= Math.max(Math.abs(rMin), Math.abs(rMax)) + pad) {
+        cookLabels.push({ ...end, label: String(level) });
+      }
+    }
+  }
 
   return diagnosticSpec('residualsLeverage', {
-    data: { points: data, largest: top5 },
-    x: "Observation index",
-    y: "Residuals",
+    data: { points, largest, cook, cookLabels },
+    x: "Leverage",
+    y: "Std. Pearson resid.",
+    xDomain: [0, hMax],
+    yDomain: [rMin - pad, rMax + pad],
     title: "Residuals vs Leverage",
-    subtitle: "Labeled points are potential outliers",
+    subtitle: "Dashed: Cook's distance 0.5 and 1; labelled: the three largest Cook's distances",
     marks: [
-      {type: "dot", data: "points", x: "index", y: "residual", fill: "steelblue", fillOpacity: 0.6},
-      {type: "ruleY", y: [0], stroke: "red", strokeDasharray: "4,4"},
+      {type: "ruleY", y: [0], stroke: "gray", strokeDasharray: "2,3"},
+      {type: "line", data: "cook", x: "leverage", y: "stdResidual", z: "series", stroke: "red", strokeDasharray: "4,4",
+        clip: true},
+      {type: "text", data: "cookLabels", x: "leverage", y: "stdResidual", text: "label", fill: "red", dx: 8},
+      {type: "dot", data: "points", x: "leverage", y: "stdResidual", fill: "steelblue", fillOpacity: 0.6},
       {
         type: "text",
         data: "largest",
-        x: "index",
-        y: "residual",
+        x: "leverage",
+        y: "stdResidual",
         text: d => d.index.toString(),
         dy: -10,
         fill: "red"
@@ -200,7 +224,8 @@ export function residualsLeveragePlot(model, options = {}) {
 
 /**
  * The four diagnostic plots of a fitted `stats.GLM`: residual, Q-Q,
- * scale-location and residuals-leverage descriptions, in that order.
+ * scale-location and residuals-leverage (R's `plot.lm` panel 5)
+ * descriptions, in that order.
  * @param {Object} model - Fitted `stats.GLM`
  * @param {{width?: number, height?: number}} [options]
  * @returns {Array<Object>} Four plot specifications, each with a `show(Plot)` method

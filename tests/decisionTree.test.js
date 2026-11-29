@@ -7,7 +7,11 @@ import {
   GradientBoostingClassifier,
   KNNClassifier,
   RandomForestClassifier,
+  metrics,
 } from '../src/ml/index.js';
+import { LDA } from '../src/mva/index.js';
+import { GLM } from '../src/stats/index.js';
+import { plotConfusionMatrix } from '../src/plot/classification.js';
 
 // Palmer penguins split into train and test (tests_compare-to-python/classifiers_reference.py)
 const ref = JSON.parse(readFileSync(new URL('./fixtures/classifiers-sklearn.json', import.meta.url), 'utf8'));
@@ -87,5 +91,62 @@ describe('Classifier.score({ X, y, data }) with string labels is the accuracy', 
       expect(accuracy).toBeGreaterThan(0.8);
       expect(model.score({ ...table, data })).toBe(accuracy);
     }
+  });
+});
+
+// Classes in sorted order (scikit-learn's classes_, the factor levels of ds's
+// formulas), whether the labels come from a table or an array. The penguin
+// rows list the species Adelie, Gentoo, Chinstrap: first-appearance order is
+// not sorted.
+describe('classes_ are sorted, for table and array fits alike', () => {
+  const sorted = ['Adelie', 'Chinstrap', 'Gentoo'];
+  const toX = (rows) => rows.map((r) => ref.features.map((f) => r[f]));
+  const species = (rows) => rows.map((r) => r.species);
+  const classifiers = {
+    DecisionTreeClassifier: () => new DecisionTreeClassifier({ maxDepth: 4 }),
+    RandomForestClassifier: () => new RandomForestClassifier({ nEstimators: 15, seed: 3 }),
+    GradientBoostingClassifier: () => new GradientBoostingClassifier({ nEstimators: 20, seed: 3 }),
+    KNNClassifier: () => new KNNClassifier({ k: 5 }),
+    GAMClassifier: () => new GAMClassifier(),
+  };
+
+  it('the training rows list the species out of sorted order', () => {
+    expect([...new Set(species(ref.train))]).not.toEqual(sorted);
+  });
+
+  it.each(Object.keys(classifiers))('%s: classes_, predictProba keys and predictions', (name) => {
+    const fromTable = classifiers[name]().fit({ ...table, data: ref.train });
+    const fromArrays = classifiers[name]().fit(toX(ref.train), species(ref.train));
+    expect(fromTable.classes_).toEqual(sorted);
+    expect(fromArrays.classes_).toEqual(sorted);
+    const proba = fromTable.predictProba({ data: ref.test });
+    proba.forEach((p) => expect(Object.keys(p)).toEqual(sorted));
+    expect(fromArrays.predictProba(toX(ref.test))).toEqual(proba);
+    expect(fromArrays.predict(toX(ref.test))).toEqual(fromTable.predict({ data: ref.test }));
+  });
+
+  it('a table\'s labels are coded by their index in sorted order', () => {
+    const tree = new DecisionTreeClassifier({ maxDepth: 4 }).fit({ ...table, data: ref.train });
+    expect(tree.labelEncoder_.classes_).toEqual(sorted);
+    expect(tree.labelEncoder_.transform(sorted)).toEqual([0, 1, 2]);
+  });
+
+  it('LDA and the GLM\'s classes are sorted too; the multinomial reference is the first, as R', () => {
+    const lda = new LDA().fit({ ...table, data: ref.train });
+    expect(lda.classes_).toEqual(sorted);
+    expect(lda.model.classes).toEqual([0, 1, 2]);
+    const glm = new GLM({ family: 'binomial', multiclass: 'multinomial' }).fit({ ...table, data: ref.train });
+    expect(glm._classes).toEqual(sorted);
+    expect(Object.keys(glm.predict({ data: ref.test }, { type: 'proba' })[0])).toEqual(sorted);
+  });
+
+  it('confusion matrices list the classes in the same order (numbers by value)', () => {
+    const model = new KNNClassifier({ k: 5 }).fit({ ...table, data: ref.train });
+    const predicted = model.predict({ data: ref.test });
+    expect(metrics.confusionMatrix(species(ref.test), predicted).labels).toEqual(model.classes_);
+    expect(plotConfusionMatrix(species(ref.test), predicted).data.classes).toEqual(model.classes_);
+    expect(metrics.confusionMatrix([10, 2, 1], [2, 10, 1]).labels).toEqual([1, 2, 10]);
+    const numeric = new DecisionTreeClassifier().fit([[0], [1], [2]], [10, 2, 1]);
+    expect(numeric.classes_).toEqual([1, 2, 10]);
   });
 });

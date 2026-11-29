@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { distributions, GridSearchCV, RandomSearchCV } from '../src/ml/tuning.js';
+import { KNNClassifier } from '../src/ml/index.js';
 import { GLM } from '../src/stats/index.js';
 import * as metrics from '../src/ml/metrics.js';
 
@@ -405,5 +407,33 @@ describe('Hyperparameter Tuning', () => {
       expect(result.bestModel).toBeDefined();
       expect(result.bestModel.coefficients).toBeDefined();
     });
+  });
+});
+
+// A table's label column: the searches pass fitFn and scoreFn the labels, so
+// the best model predicts labels. Against scikit-learn's GridSearchCV over
+// KNeighborsClassifier on penguins (tests_compare-to-python/classifiers_reference.py)
+describe('tuning searches on a table with a label column', () => {
+  const ref = JSON.parse(readFileSync(new URL('./fixtures/classifiers-sklearn.json', import.meta.url), 'utf8'));
+  const g = ref.gridSearch;
+  const table = { X: ref.features, y: 'species', data: ref.train };
+  const testX = ref.test.map((r) => ref.features.map((f) => r[f]));
+  const fitFn = (Xtrain, ytrain, params) => {
+    expect(typeof ytrain[0]).toBe('string');
+    return new KNNClassifier(params).fit(Xtrain, ytrain);
+  };
+  const scoreFn = (model, Xtest, ytest) => metrics.accuracy(ytest, model.predict(Xtest));
+
+  it('GridSearchCV: sklearn\'s fold scores, best k and predictions (labels)', () => {
+    const result = GridSearchCV(fitFn, scoreFn, table, null, g.grid, { k: g.folds, shuffle: false, verbose: false });
+    expect(result.results.map((r) => r.meanScore)).toEqual(g.meanScores);
+    expect(result.bestParams).toEqual({ k: g.bestK });
+    expect(result.bestModel.predict(testX)).toEqual(g.predicted);
+  });
+
+  it('RandomSearchCV: the best model predicts labels', () => {
+    const result = RandomSearchCV(fitFn, scoreFn, table, null, { k: [g.bestK] },
+      { nIter: 2, k: g.folds, shuffle: false, verbose: false, seed: 1 });
+    expect(result.bestModel.predict(testX)).toEqual(g.predicted);
   });
 });

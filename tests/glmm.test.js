@@ -265,8 +265,9 @@ describe('GLMM - Summary and Output', () => {
 
     const summary = model.summary();
 
-    // Should have z value but not p-value
-    expect(summary).toContain('z value');
+    // As lme4's summary() of an lmer fit: t value, no p-value
+    expect(summary).toContain('t value');
+    expect(summary).not.toContain('z value');
     expect(summary).not.toMatch(/Pr\(>.*\)/); // R-style p-value column
     expect(summary).not.toMatch(/\bp-value\b/i); // Should not have p-value column header
   });

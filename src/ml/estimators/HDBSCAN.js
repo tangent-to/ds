@@ -2,7 +2,7 @@
  * HDBSCAN estimator - class wrapper around the functional hdbscan module.
  */
 
-import { Estimator } from '../../core/estimators/estimator.js';
+import { Estimator, registerSerializable } from '../../core/estimators/estimator.js';
 import * as hdbscanFn from '../hdbscan.js';
 
 /**
@@ -151,5 +151,8 @@ export class HDBSCAN extends Estimator {
     return inst;
   }
 }
+
+
+registerSerializable({ HDBSCAN });
 
 export default HDBSCAN;

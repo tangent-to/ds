@@ -13,7 +13,7 @@
  *   const labels = pipeline.predict(X);
  */
 
-import { Estimator } from '../core/estimators/estimator.js';
+import { Estimator, registerSerializable } from '../core/estimators/estimator.js';
 
 /**
  * The label with the most votes; a tie goes to the first label in sort order,
@@ -329,20 +329,14 @@ export class BranchPipeline extends Estimator {
   }
 
   /**
-   * Combiner, weights and branch names as a plain object (the branches are not saved).
-   * @returns {Object}
+   * For `fromJSON`, which then restores the branches and weights.
+   * @protected
    */
-  toJSON() {
-    // Note: This is a simplified version
-    // Full implementation would need to serialize each branch
-    return {
-      __class__: 'BranchPipeline',
-      combiner: typeof this.combiner === 'function' ? 'custom' : this.combiner,
-      weights: this.weights,
-      fitted: this.fitted,
-      branches: Object.keys(this.branches)
-    };
+  static _fromParams(params) {
+    return new this({ combiner: params.combiner });
   }
 }
+
+registerSerializable({ BranchPipeline });
 
 export default BranchPipeline;

@@ -34,7 +34,8 @@ function resolveSearchFolds(dataX, dataY, k, shuffle, providedFolds) {
  *
  * @param {(X: any[], y: any[], params: Object) => any} fitFn - Fits and returns a model
  * @param {(model: any, X: any[], y: any[]) => number} scoreFn - Higher is better
- * @param {any[][]|{data: Array<Object>, X: string[], y: string}} X - Feature matrix, or a table (then `y` is null)
+ * @param {any[][]|{data: Array<Object>, X: string[], y: string}} X - Feature matrix, or a table (then `y` is null;
+ *   a label column reaches `fitFn` and `scoreFn` as the labels, not codes)
  * @param {any[]|null} y - Targets
  * @param {Object<string, any[]>} paramGrid - `{ name: [values] }`
  * @param {Object} [options]
@@ -87,7 +88,8 @@ export function GridSearchCV(fitFn, scoreFn, X, y, paramGrid, options = {}) {
  *
  * @param {(X: any[], y: any[], params: Object) => any} fitFn - Fits and returns a model
  * @param {(model: any, X: any[], y: any[]) => number} scoreFn - Higher is better
- * @param {any[][]|{data: Array<Object>, X: string[], y: string}} X - Feature matrix, or a table (then `y` is null)
+ * @param {any[][]|{data: Array<Object>, X: string[], y: string}} X - Feature matrix, or a table (then `y` is null;
+ *   a label column reaches `fitFn` and `scoreFn` as the labels, not codes)
  * @param {any[]|null} y - Targets
  * @param {Object<string, any[]|{type: string}>} paramDistributions - `{ name: [values] }` (drawn uniformly) or
  *   `{ name: distributions.loguniform(1e-4, 1e-1) }`
@@ -409,7 +411,10 @@ function normalizeTuningInput(X, y, context) {
       omit_missing: X.omit_missing,
       encode: X.encode,
     });
-    return { dataX: prepared.X, dataY: prepared.y };
+    // A label column is coded by prepareXY; fitFn and scoreFn get the labels,
+    // so the best model predicts labels
+    const dataY = prepared.encoders.y ? prepared.encoders.y.inverseTransform(prepared.y) : prepared.y;
+    return { dataX: prepared.X, dataY };
   }
 
   if (!Array.isArray(X) || !Array.isArray(y)) {

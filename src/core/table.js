@@ -210,18 +210,52 @@ function isMissing(v) {
     (typeof v === 'number' && Number.isNaN(v));
 }
 
+/** Compare strings by Unicode code point (C-locale collation, as R's strcmp) */
+function compareCodePoints(a, b) {
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const ca = a.codePointAt(i);
+    const cb = b.codePointAt(j);
+    if (ca !== cb) return ca - cb;
+    i += ca > 0xffff ? 2 : 1;
+    j += cb > 0xffff ? 2 : 1;
+  }
+  return (a.length - i) - (b.length - j);
+}
+
+/**
+ * Distinct labels in sorted order, as scikit-learn's `classes_` and the factor
+ * levels of ds's formulas: numbers by value, booleans false then true, strings
+ * (and mixed labels, by their text) in code-point order. Missing values
+ * (null, undefined, NaN) are left out.
+ * @param {Array} values
+ * @returns {Array} The distinct labels, sorted
+ */
+export function sortedLabels(values = []) {
+  const distinct = [...new Set(Array.from(values).filter((v) => !isMissing(v)))];
+  if (distinct.every((v) => typeof v === 'number')) return distinct.sort((a, b) => a - b);
+  if (distinct.every((v) => typeof v === 'boolean')) return distinct.sort((a, b) => a - b);
+  const text = (v) => (typeof v === 'string' ? v : String(v));
+  // The same text from different types (1 and '1'): numbers, then booleans, then strings
+  const rank = (v) => (typeof v === 'number' ? 0 : typeof v === 'boolean' ? 1 : typeof v === 'string' ? 2 : 3);
+  return distinct.sort((a, b) => compareCodePoints(text(a), text(b)) || rank(a) - rank(b));
+}
+
 /**
  * Simple Label Encoder for categorical labels -> integers
  *
  * Note: this is the internal encoder used by prepareX/prepareXY and
- * persisted with fitted models (classes keep first-seen order). The
- * user-facing ml.preprocessing.LabelEncoder is a separate class with
- * different semantics (sorted classes, table-descriptor support).
+ * persisted with fitted models. Its classes are sorted as `sortedLabels`
+ * (scikit-learn's `classes_`, R's factor levels), so class `k` is the k-th
+ * label in that order. The user-facing ml.preprocessing.LabelEncoder is a
+ * separate class (table-descriptor support).
  *
  * handleUnknown controls what transform() does with categories not seen
  * during fit: 'error' (default) throws, 'ignore' maps them to NaN, and
- * 'extend' registers them as new classes (legacy behaviour; unsafe at
- * predict time because indices grow past the fitted class set).
+ * 'extend' registers them as new classes, after the fitted ones (legacy
+ * behaviour; unsafe at predict time because indices grow past the fitted
+ * class set).
  */
 export class LabelEncoder {
   constructor({ handleUnknown = 'error' } = {}) {
@@ -231,15 +265,8 @@ export class LabelEncoder {
   }
 
   fit(values = []) {
-    this.classes_ = [];
-    this.classIndex = new Map();
-    for (const v of values) {
-      if (isMissing(v)) continue;
-      if (!this.classIndex.has(v)) {
-        this.classIndex.set(v, this.classes_.length);
-        this.classes_.push(v);
-      }
-    }
+    this.classes_ = sortedLabels(values);
+    this.classIndex = new Map(this.classes_.map((v, i) => [v, i]));
     return this;
   }
 

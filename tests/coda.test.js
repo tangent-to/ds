@@ -72,6 +72,23 @@ describe("CoDA diagnostics", () => {
       expect(detector.pValue([[80, 5, 5, 10]])[0]).toBeCloseTo(probe.pValues[1], 9);
     });
 
+    it("p-values are the chi-squared upper tail, as R's pchisq(lower.tail = FALSE)", () => {
+      const ref = Array.from({ length: 24 }, (_, i) => {
+        const a = ((i * 7) % 5) - 2, b = ((i * 3) % 5) - 2, c = ((i * 11) % 5) - 2;
+        return [10 + a * 0.3, 20 + b * 0.3, 30 + c * 0.3, 40 - (a + b + c) * 0.3];
+      });
+      // R: clr, cov, MASS::ginv for D2, then pchisq(D2, 3, lower.tail = FALSE).
+      // The last is 1 - pchisq(D2, 3) = 0 in float64.
+      const R = {
+        D2: [3.3102284570640998e-03, 2.3501832814927329e+01, 4.1380667797899108e+01, 1.1673174602406689e+02],
+        p: [9.9994939720385900e-01, 3.1736217769995297e-05, 5.4297477653615293e-09, 3.9015012655933814e-25],
+      };
+      const res = new CompositionalOutlierDetector().fit(ref)
+        .test([[10, 20, 30, 40], [11, 19, 31, 39], [12, 18, 30, 40], [14, 17, 30, 40]]);
+      res.distances.forEach((d, i) => expect(Math.abs(d - R.D2[i]) / R.D2[i], `D2 ${i}`).toBeLessThan(1e-10));
+      res.pValues.forEach((p, i) => expect(Math.abs(p - R.p[i]) / R.p[i], `p ${i}`).toBeLessThan(1e-9));
+    });
+
     it("the convenience function matches a hand-fit detector", () => {
       const X = Array.from({ length: 20 }, (_, i) => [10 + (i % 4), 20 - (i % 3), 30 + (i % 5), 40 - (i % 2)]);
       const fn = compositionalOutliers(X, { alpha: 0.05 });

@@ -4,6 +4,7 @@
  */
 
 import { mean } from '../core/math.js';
+import { sortedLabels } from '../core/table.js';
 
 // ============= Regression Metrics =============
 
@@ -99,13 +100,15 @@ export function accuracy(yTrue, yPred) {
 }
 
 /**
- * Confusion matrix
+ * Confusion matrix: rows the true labels, columns the predicted, both in
+ * sorted order (numbers by value, strings in code-point order), as
+ * classifiers' `classes_` and scikit-learn's `confusion_matrix`
  * @param {Array} yTrue - True labels
  * @param {Array} yPred - Predicted labels
  * @returns {Object} {matrix, labels}
  */
 export function confusionMatrix(yTrue, yPred) {
-  const labels = [...new Set([...yTrue, ...yPred])].sort();
+  const labels = sortedLabels([...yTrue, ...yPred]);
   const n = labels.length;
   const matrix = Array(n).fill(null).map(() => Array(n).fill(0));
 
@@ -323,61 +326,47 @@ export function cohenKappa(yTrue, yPred) {
 }
 
 /**
- * Adjusted Rand Index
+ * Adjusted Rand Index, as scikit-learn's `adjusted_rand_score`: from the pair
+ * confusion matrix of the two partitions (counted exactly, in integers),
+ * `2 (tp tn - fn fp) / ((tp + fn)(fn + tn) + (tp + fp)(fp + tn))`. Two
+ * partitions that agree on every pair score 1, degenerate ones included (one
+ * cluster each, all singletons each, fewer than two rows).
  * @param {Array} yTrue - True labels
  * @param {Array} yPred - Predicted labels
  * @returns {number} Adjusted Rand Index
  */
 export function adjustedRandIndex(yTrue, yPred) {
-  const n = yTrue.length;
-  
-  // Build contingency table
-  const trueLabels = [...new Set(yTrue)];
-  const predLabels = [...new Set(yPred)];
-  
-  const contingency = {};
-  for (const tl of trueLabels) {
-    contingency[tl] = {};
-    for (const pl of predLabels) {
-      contingency[tl][pl] = 0;
-    }
+  if (yTrue.length !== yPred.length) {
+    throw new Error('yTrue and yPred must have same length');
   }
-  
-  for (let i = 0; i < n; i++) {
-    contingency[yTrue[i]][yPred[i]]++;
+  const n = BigInt(yTrue.length);
+
+  // Contingency counts, keyed by label (Map keys: 1 and '1' are different labels)
+  const cells = new Map();
+  const trueSums = new Map();
+  const predSums = new Map();
+  for (let i = 0; i < yTrue.length; i++) {
+    let row = cells.get(yTrue[i]);
+    if (!row) cells.set(yTrue[i], (row = new Map()));
+    row.set(yPred[i], (row.get(yPred[i]) || 0) + 1);
+    trueSums.set(yTrue[i], (trueSums.get(yTrue[i]) || 0) + 1);
+    predSums.set(yPred[i], (predSums.get(yPred[i]) || 0) + 1);
   }
-  
-  // Compute sums
-  const trueSums = {};
-  const predSums = {};
-  
-  for (const tl of trueLabels) {
-    trueSums[tl] = Object.values(contingency[tl]).reduce((a, b) => a + b, 0);
-  }
-  
-  for (const pl of predLabels) {
-    predSums[pl] = 0;
-    for (const tl of trueLabels) {
-      predSums[pl] += contingency[tl][pl];
-    }
-  }
-  
-  // Compute index
-  const comb2 = x => x * (x - 1) / 2;
-  
-  let sumComb = 0;
-  for (const tl of trueLabels) {
-    for (const pl of predLabels) {
-      sumComb += comb2(contingency[tl][pl]);
-    }
-  }
-  
-  const sumTrueComb = Object.values(trueSums).reduce((sum, x) => sum + comb2(x), 0);
-  const sumPredComb = Object.values(predSums).reduce((sum, x) => sum + comb2(x), 0);
-  
-  const expectedIndex = sumTrueComb * sumPredComb / comb2(n);
-  const maxIndex = (sumTrueComb + sumPredComb) / 2;
-  const index = sumComb;
-  
-  return (index - expectedIndex) / (maxIndex - expectedIndex);
+  const sumSquares = (counts) => {
+    let s = 0n;
+    for (const c of counts) s += BigInt(c) * BigInt(c);
+    return s;
+  };
+  const cellSquares = sumSquares([...cells.values()].flatMap((row) => [...row.values()]));
+  // Ordered pairs (each pair twice), as sklearn's pair_confusion_matrix
+  const tp = cellSquares - n;
+  const fp = sumSquares(predSums.values()) - cellSquares;
+  const fn = sumSquares(trueSums.values()) - cellSquares;
+  const tn = n * n - fp - fn - cellSquares;
+
+  // Full agreement, empty data included
+  if (fn === 0n && fp === 0n) return 1;
+  const num = 2n * (tp * tn - fn * fp);
+  const den = (tp + fn) * (fn + tn) + (tp + fp) * (fp + tn);
+  return Number(num) / Number(den);
 }

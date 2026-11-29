@@ -132,7 +132,11 @@ summarise <- function(model) {
     deviance = if (isREML(model)) NULL else deviance(model),
     nobs = nobs(model), ngrps = as.list(ngrps(model)),
     fitted = unname(fitted(model)),
-    messages = c(model@optinfo$conv$lme4$messages, model@optinfo$warnings)
+    messages = c(model@optinfo$conv$lme4$messages, model@optinfo$warnings),
+    # summary()'s coefficient table: "t value" without p-values for lmer,
+    # "z value" with Pr(>|z|) for glmer
+    statistic = colnames(coef(summary(model)))[[3]],
+    p = if (ncol(coef(summary(model))) == 4) unname(coef(summary(model))[, 4]) else NULL
   )
 }
 
@@ -177,6 +181,9 @@ fit_case <- function(spec, control) {
     out$se <- sqrt(diag(V))
     out$vcov <- lapply(seq_len(nrow(V)), function(i) as.numeric(V[i, ]))
     out$seLme4 <- unname(sqrt(diag(as.matrix(vcov(model)))))
+    # summary()'s Wald p-values at these standard errors (lme4's own use seLme4)
+    out$pLme4 <- out$p
+    out$p <- unname(2 * pnorm(-abs(fixef(model) / out$se)))
   }
   out
 }

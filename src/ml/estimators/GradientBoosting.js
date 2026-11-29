@@ -7,7 +7,7 @@
  *   deviance (multiclass) with Newton leaf-value updates per tree
  */
 
-import { Classifier, Estimator, Regressor } from "../../core/estimators/estimator.js";
+import { Classifier, Estimator, Regressor, registerSerializable } from "../../core/estimators/estimator.js";
 import { prepareX, prepareXY } from "../../core/table.js";
 import { DecisionTreeRegressor } from "./DecisionTree.js";
 
@@ -564,6 +564,9 @@ export class GradientBoostingClassifier extends Classifier {
     return this.gb.lossHistory_.slice();
   }
 }
+
+
+registerSerializable({ GradientBoostingBase, GradientBoostingClassifier, GradientBoostingRegressor });
 
 export default {
   GradientBoostingRegressor,

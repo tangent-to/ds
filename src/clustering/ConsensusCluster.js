@@ -26,6 +26,7 @@
 
 import { Estimator } from '../core/estimators/estimator.js';
 import { prepareX } from '../core/table.js';
+import { adjustedRandIndex } from '../ml/metrics.js';
 
 // Lets fromJSON build an instance without estimators
 const RESTORE = Symbol('ConsensusCluster.restore');
@@ -344,33 +345,7 @@ export class ConsensusCluster extends Estimator {
    * @private
    */
   _adjustedRandIndex(labels1, labels2) {
-    const n = labels1.length;
-    const contingency = new Map();
-    const sizes1 = new Map();
-    const sizes2 = new Map();
-    const count = (map, key) => map.set(key, (map.get(key) || 0) + 1);
-
-    for (let i = 0; i < n; i++) {
-      count(contingency, JSON.stringify([labels1[i], labels2[i]]));
-      count(sizes1, labels1[i]);
-      count(sizes2, labels2[i]);
-    }
-
-    const sumSquares = (map) => {
-      let s = 0;
-      for (const v of map.values()) s += v * v;
-      return s;
-    };
-    // Ordered pairs of distinct rows: together in both (tp), in 1 only (fn),
-    // in 2 only (fp), in neither (tn)
-    const both = sumSquares(contingency);
-    const tp = both - n;
-    const fn = sumSquares(sizes1) - both;
-    const fp = sumSquares(sizes2) - both;
-    const tn = n * n - fp - fn - both;
-
-    if (fn === 0 && fp === 0) return 1;
-    return (2 * (tp * tn - fn * fp)) / ((tp + fn) * (fn + tn) + (tp + fp) * (fp + tn));
+    return adjustedRandIndex(labels1, labels2);
   }
 
   /**

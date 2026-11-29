@@ -8,7 +8,7 @@
  */
 
 import nn from '@tangent.to/nn';
-import { Regressor } from '../../core/estimators/estimator.js';
+import { Regressor, registerSerializable } from '../../core/estimators/estimator.js';
 import { prepareXY, prepareX } from '../../core/table.js';
 import { deferFit } from '../deferredFits.js';
 
@@ -185,5 +185,8 @@ export class MLPRegressor extends Regressor {
     return inst;
   }
 }
+
+
+registerSerializable({ MLPRegressor });
 
 export default MLPRegressor;

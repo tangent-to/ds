@@ -14,10 +14,10 @@
  *   p-values, R-sq.(adj), deviance explained, standard errors of predictions.
  */
 
-import { Classifier, Regressor } from '../../core/estimators/estimator.js';
-import { prepareX, prepareXY } from '../../core/table.js';
+import { Classifier, Regressor, registerSerializable } from '../../core/estimators/estimator.js';
+import { prepareX, prepareXY, sortedLabels } from '../../core/table.js';
 import { special } from '@tangent.to/proba';
-import { buildSmooth } from '../splines.js';
+import { buildSmooth, restoreSmoothDesign } from '../splines.js';
 import { fitGAMModel, fitMultinomialGAM, gamInference, multinomialInference, preparePenalties } from '../gam_utils.js';
 
 function toNumericMatrix(X) {
@@ -141,6 +141,11 @@ class GAMBase {
     this.rss = null;
     this.r2 = null;
     this.n = null;
+  }
+
+  /** After a JSON restore: the smooths' design functions, from their knots */
+  _afterRestore() {
+    if (this.smooths) this.smooths.forEach(restoreSmoothDesign);
   }
 
   _isLinear(j) {
@@ -472,12 +477,11 @@ export class GAMClassifier extends Classifier {
     const prepared = prepareDataset(X, y);
     this._extractLabelEncoder(prepared);
     // Classes in sorted order (code-point order for strings), as R's factor
-    // levels: the first is the reference class, the second the binomial "1"
+    // levels and scikit-learn's classes_: the first is the reference class,
+    // the second the binomial "1"
     const labels = this.labelEncoder_ ? this.labelEncoder_.inverseTransform(prepared.y) : prepared.y;
-    const unique = Array.from(new Set(labels));
-    const classes = unique.every((v) => typeof v === 'number')
-      ? unique.sort((a, b) => a - b)
-      : unique.sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0));
+    const classes = sortedLabels(labels);
+    this.classes_ = classes.slice();
     const g = this.gam;
     g.classes = classes;
     g.K = classes.length;
@@ -591,7 +595,7 @@ export class GAMClassifier extends Classifier {
     const g = this.gam;
     const inf = g.inference;
     const trainPredictions = this.predict(g.X_train);
-    const trainActual = this._decodeLabels(g.y_train);
+    const trainActual = this.labelEncoder_ ? this.labelEncoder_.inverseTransform(g.y_train) : g.y_train;
     const n = trainActual.length;
     let correct = 0;
     const counts = {};
@@ -633,6 +637,9 @@ export class GAMClassifier extends Classifier {
     };
   }
 }
+
+
+registerSerializable({ GAMBase, GAMClassifier, GAMRegressor });
 
 export default {
   GAMRegressor,

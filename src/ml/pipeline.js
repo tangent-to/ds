@@ -2,15 +2,18 @@
  * Pipeline utilities for chaining preprocessing and models
  */
 
-import { Estimator } from '../core/estimators/estimator.js';
+import { Estimator, registerSerializable } from '../core/estimators/estimator.js';
+import { serializableClass, serializableName } from '../core/estimators/state.js';
 import { prepareX, prepareXY } from '../core/table.js';
 import { GLM } from '../stats/estimators/GLM.js';
-import { MLPRegressor } from './estimators/MLPRegressor.js';
-import { StandardScaler } from './preprocessing.js';
+// Loaded for their steps' registration, so a saved pipeline of them restores
+import './estimators/MLPRegressor.js';
+import './preprocessing.js';
 import { kFold } from './validation.js';
 import { collectFits, runFits, wantsWorkers } from './deferredFits.js';
 
-const serializableSteps = new Map(Object.entries({ GLM, MLPRegressor, StandardScaler }));
+// The GLM (defined in stats) as a step, a search's best estimator or a branch
+registerSerializable({ GLM });
 
 function isTableDescriptor(input) {
   return (
@@ -162,7 +165,8 @@ export class Pipeline extends Estimator {
 
   /**
    * The fitted pipeline and its feature order as a plain object (`save()` gives
-   * it as a JSON string); StandardScaler, GLM and MLPRegressor steps only.
+   * it as a JSON string). Steps may be any of ds's estimators and transformers
+   * with `toJSON`, not objects of other classes.
    * @returns {Object}
    */
   toJSON() {
@@ -171,11 +175,11 @@ export class Pipeline extends Estimator {
       format: 'ds/pipeline/1',
       columns: this.columns?.slice() ?? null,
       steps: this.steps.map((step, i) => {
-        const Step = step?.constructor;
-        if (![...serializableSteps.values()].includes(Step)) {
-          throw new Error(`Pipeline cannot serialize step ${i} (${Step?.name})`);
+        const name = serializableName(step?.constructor);
+        if (!name || typeof step.toJSON !== 'function') {
+          throw new Error(`Pipeline cannot serialize step ${i} (${step?.constructor?.name})`);
         }
-        return step.toJSON();
+        return { ...step.toJSON(), __class__: name };
       }),
     };
   }
@@ -190,10 +194,12 @@ export class Pipeline extends Estimator {
       throw new Error('Invalid pipeline format');
     }
     const steps = json.steps.map((state, i) => {
-      const Step = serializableSteps.get(state?.__class__);
-      if (!Step) throw new Error(`Pipeline cannot restore step ${i} (${state?.__class__})`);
+      const Step = serializableClass(state?.__class__);
+      if (!Step || typeof Step.fromJSON !== 'function') {
+        throw new Error(`Pipeline cannot restore step ${i} (${state?.__class__})`);
+      }
       const step = Step.fromJSON(state);
-      if (Step !== StandardScaler && !step.isFitted()) {
+      if (typeof step.isFitted === 'function' && !step.isFitted()) {
         throw new Error(`Pipeline cannot restore unfitted step ${i}`);
       }
       return step;
@@ -207,7 +213,9 @@ export class Pipeline extends Estimator {
 /**
  * Grid search as an estimator: cross-validates `estimatorFn(params)` for each
  * combination of `paramGrid` on the same unshuffled k folds, then refits the
- * best (highest mean score) on all the data. After `fit`: `bestParams`,
+ * best (highest mean score) on all the data. A table's label column is
+ * decoded, so the candidates fit and are scored on the labels and `predict`
+ * returns labels. After `fit`: `bestParams`,
  * `bestScore`, `bestEstimator`, `cvResults` (`[{ params, meanScore, scores }]`),
  * `getResults()` (sorted), `predict()`. See also `ml.tuning.GridSearchCV`.
  *
@@ -237,6 +245,19 @@ export class GridSearchCV extends Estimator {
     this.bestScore = -Infinity;
     this.bestEstimator = null;
     this.cvResults = [];
+  }
+
+  /**
+   * For `fromJSON`: the search's functions are not saved, so a restored
+   * search predicts with its best estimator but cannot be fit again.
+   * @protected
+   */
+  static _fromParams(params) {
+    const restored = 'restored from JSON: give a new GridSearchCV the estimator and score functions';
+    const missing = () => {
+      throw new Error(`GridSearchCV ${restored}`);
+    };
+    return new this(missing, {}, missing, params.cv);
   }
 
   /**
@@ -288,7 +309,14 @@ export class GridSearchCV extends Estimator {
         encode: X.encode,
       });
       dataX = prepared.X;
-      dataY = prepared.y;
+      // A label column is coded by prepareXY; the candidates fit and are
+      // scored on the labels, so the best estimator predicts labels
+      dataY = prepared.encoders.y ? prepared.encoders.y.inverseTransform(prepared.y) : prepared.y;
+      this._columns = prepared.columnsX;
+      this._encodersX = Object.fromEntries(Object.entries(prepared.encoders).filter(([key]) => key !== 'y'));
+    } else {
+      this._columns = null;
+      this._encodersX = null;
     }
 
     if (!Array.isArray(dataX) || !Array.isArray(dataY)) {
@@ -359,12 +387,23 @@ export class GridSearchCV extends Estimator {
   }
 
   /**
-   * Predict with the refit best estimator.
+   * Predict with the refit best estimator: labels, also when `fit` read them
+   * from a table column. After a table fit, a table `{ data }` is read with
+   * the fit's columns.
    * @param {any} X
    * @returns {Array<any>}
    */
   predict(X) {
     this._ensureFitted('predict');
+    if (this._columns && isTableDescriptor(X)) {
+      X = prepareX({
+        columns: X.X || X.columns || this._columns,
+        data: X.data || X.rows,
+        naOmit: X.naOmit,
+        omit_missing: X.omit_missing,
+        encoders: this._encodersX,
+      }).X;
+    }
     return this.bestEstimator.predict(X);
   }
 
@@ -376,3 +415,5 @@ export class GridSearchCV extends Estimator {
     return [...this.cvResults].sort((a, b) => b.meanScore - a.meanScore);
   }
 }
+
+registerSerializable({ Pipeline, GridSearchCV });

@@ -10,7 +10,7 @@
  * supported by the core table utilities.
  */
 
-import { Estimator } from '../../core/estimators/estimator.js';
+import { Estimator, registerSerializable } from '../../core/estimators/estimator.js';
 import * as dbscanFn from '../dbscan.js';
 import { prepareX } from '../../core/table.js';
 
@@ -204,5 +204,8 @@ export class DBSCAN extends Estimator {
     return inst;
   }
 }
+
+
+registerSerializable({ DBSCAN });
 
 export default DBSCAN;

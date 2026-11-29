@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import * as Plot from '@observablehq/plot';
 import { describe, expect, it } from 'vitest';
 import * as plot from '../src/plot/index.js';
@@ -668,6 +669,32 @@ describe('ordiplot colorBy resolution', () => {
   });
 });
 
+describe('GLM diagnostic plots match R\'s plot.lm panels 1 to 3', () => {
+  // tests_compare-to-R/glm_diagnostics.R
+  const ref = JSON.parse(readFileSync(new URL('./fixtures/glm-diagnostics-r.json', import.meta.url), 'utf8'));
+  const close = (a, b, tol) => expect(Math.abs(a - b)).toBeLessThanOrEqual(tol * Math.max(1, Math.abs(b)));
+  for (const c of ref.cases) {
+    it(`${c.family}, n = ${c.n}`, () => {
+      const rows = c.y.map((y, i) => ({ y, x: c.x[i], z: c.z[i] }));
+      const params = c.family === 'gamma' ? { family: 'gamma', link: 'log' } : { family: c.family };
+      // R and ds both stop once the deviance stops changing in double
+      // precision; with Gamma's log link that leaves the coefficients ~1e-8 apart
+      const model = new GLM({ ...params, tol: 1e-30, maxIter: 100, warnOnNoConvergence: false }).fit('y ~ x + z', rows);
+      const tol = c.family === 'gamma' ? 1e-7 : 1e-9;
+      const res = plot.residualPlot(model).data.points;
+      res.forEach((p) => { close(p.predicted, c.predicted[p.index], tol); close(p.residual, c.residuals[p.index], tol); });
+      const qq = plot.qqPlot(model).data.points;
+      expect(qq).toHaveLength(c.n);
+      qq.forEach((p) => { close(p.sample, c.rstandard[p.index], tol); close(p.theoretical, c.theoretical[p.index], 1e-12); });
+      const sl = plot.scaleLocationPlot(model).data.points;
+      sl.forEach((p) => {
+        close(p.predicted, c.predicted[p.index], tol);
+        close(p.sqrtAbsStdResid, Math.sqrt(Math.abs(c.rstandard[p.index])), tol);
+      });
+    });
+  }
+});
+
 describe('GLM diagnostic plots', () => {
   const rows = Array.from({ length: 30 }, (_, i) => {
     const x = i / 3;
@@ -704,6 +731,36 @@ describe('GLM diagnostic plots', () => {
     expect(dashboard.map((d) => d.type)).toEqual(['residuals', 'qq', 'scaleLocation', 'residualsLeverage']);
     for (const spec of dashboard) {
       expect(spec.width).toBe(300);
+      expect(spec.show(renderer).marks.every((m) => m instanceof Plot.Mark)).toBe(true);
+    }
+  });
+
+  // R's plot.lm(which = 5): rstandard(type = 'pearson') against hatvalues(),
+  // Cook's distance contours sqrt(c p (1 - h) / h) at 0.5 and 1, the three
+  // largest cooks.distance() labelled (fixture: tests_compare-to-R/glm_loglik.R)
+  it('residualsLeveragePlot is R\'s plot.lm panel 5', () => {
+    const r = JSON.parse(readFileSync(new URL('./fixtures/glm-loglik-r.json', import.meta.url), 'utf8'));
+    const data = r.data.x.map((_, i) => Object.fromEntries(Object.keys(r.data).map((k) => [k, r.data[k][i]])));
+    const rel = (a, b) => Math.abs(a - b) / (1 + Math.abs(b));
+    for (const [name, ref] of Object.entries(r.influence)) {
+      const glm = new GLM({ family: ref.family, link: ref.link, tol: 1e-12 })
+        .fit({ formula: ref.formula, data, ...(ref.weights ? { weights: 'w' } : {}) });
+      const spec = plot.residualsLeveragePlot(glm);
+      expect(spec.axes.x.label).toBe('Leverage');
+      expect(spec.axes.y.label).toBe('Std. Pearson resid.');
+      expect(spec.data.points).toHaveLength(ref.hat.length);
+      for (const d of spec.data.points) {
+        expect(rel(d.leverage, ref.hat[d.index]), `${name} hat ${d.index}`).toBeLessThan(1e-9);
+        expect(rel(d.stdResidual, ref.rstandardPearson[d.index]), `${name} rstandard ${d.index}`).toBeLessThan(1e-9);
+        expect(rel(d.cooksDistance, ref.cooks[d.index]), `${name} cooks ${d.index}`).toBeLessThan(1e-9);
+      }
+      const top = ref.cooks.map((c, i) => [c, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, i]) => i);
+      expect(spec.data.largest.map((d) => d.index)).toEqual(top);
+      const p = glm.coefficients.length;
+      expect(new Set(spec.data.cook.map((d) => d.series))).toEqual(new Set(['0.5+', '0.5-', '1+', '1-']));
+      for (const d of spec.data.cook) {
+        expect(d.stdResidual).toBeCloseTo(Math.sign(d.stdResidual) * Math.sqrt(d.level * p * (1 - d.leverage) / d.leverage), 12);
+      }
       expect(spec.show(renderer).marks.every((m) => m instanceof Plot.Mark)).toBe(true);
     }
   });

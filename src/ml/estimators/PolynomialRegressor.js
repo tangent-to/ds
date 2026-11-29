@@ -2,7 +2,7 @@
  * PolynomialRegressor - scikit-like wrapper around ml/polynomial utilities
  */
 
-import { Regressor } from '../../core/estimators/estimator.js';
+import { Regressor, registerSerializable } from '../../core/estimators/estimator.js';
 import { prepareXY, prepareX } from '../../core/table.js';
 import * as poly from '../polynomial.js';
 
@@ -159,5 +159,8 @@ export class PolynomialRegressor extends Regressor {
     return inst;
   }
 }
+
+
+registerSerializable({ PolynomialRegressor });
 
 export default PolynomialRegressor;

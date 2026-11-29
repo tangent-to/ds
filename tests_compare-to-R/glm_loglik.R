@@ -90,9 +90,102 @@ for (name in names(cases)) {
   fits[[paste0(name, "_weighted")]] <- result(spec, TRUE)
 }
 
+# Null deviance and df.null as glm(): with an offset and an intercept, R
+# refits the intercept-only model with the offset; without an intercept the
+# null model is mu = linkinv(offset), on n df
+off <- log(d$w)
+null_cases <- list(
+  gaussian_offset = list(formula = gauss ~ x + z, family = gaussian(), ds = c("gaussian", "identity"), offset = TRUE),
+  binomial_offset = list(formula = binary ~ x, family = binomial(), ds = c("binomial", "logit"), offset = TRUE),
+  binomial_trials_offset = list(formula = prop ~ x, family = binomial(), ds = c("binomial", "logit"), offset = TRUE,
+                                weights = TRUE),
+  poisson_offset = list(formula = count ~ x, family = poisson(), ds = c("poisson", "log"), offset = TRUE),
+  gamma_log_offset = list(formula = gamma ~ x, family = Gamma(link = "log"), ds = c("gamma", "log"), offset = TRUE),
+  gaussian_no_intercept = list(formula = gauss ~ 0 + x + z, family = gaussian(), ds = c("gaussian", "identity")),
+  gaussian_no_intercept_weighted = list(formula = gauss ~ 0 + x + z, family = gaussian(), ds = c("gaussian", "identity"),
+                                        weights = TRUE),
+  binomial_no_intercept = list(formula = binary ~ 0 + x, family = binomial(), ds = c("binomial", "logit")),
+  poisson_no_intercept = list(formula = count ~ 0 + x, family = poisson(), ds = c("poisson", "log")),
+  poisson_no_intercept_offset = list(formula = count ~ 0 + x, family = poisson(), ds = c("poisson", "log"),
+                                     offset = TRUE)
+)
+null_fits <- lapply(null_cases, function(spec) {
+  args <- list(formula = spec$formula, data = d, family = spec$family, control = control)
+  if (isTRUE(spec$weights)) args$weights <- d$w
+  if (isTRUE(spec$offset)) args$offset <- off
+  model <- do.call(glm, args)
+  list(
+    formula = deparse(spec$formula), family = spec$ds[[1]], link = spec$ds[[2]],
+    weights = isTRUE(spec$weights), offset = isTRUE(spec$offset),
+    coefficients = unname(coef(model)), deviance = deviance(model), dfResidual = df.residual(model),
+    nullDeviance = model$null.deviance, dfNull = model$df.null
+  )
+})
+
+# Intervals for the mean at new rows. Gaussian identity: predict.lm()
+# (t on the residual df; "prediction" adds the residual variance, new rows at
+# weight 1). Other fits: predict.glm(se.fit = TRUE) on the link scale with
+# normal quantiles, mapped through the inverse link.
+newdata <- data.frame(x = c(0, 0.25, 0.5, 1, 1.5), z = c(-1, 0, 0.5, 2, -2))
+interval_lm <- function(weighted, level) {
+  model <- if (weighted) lm(gauss ~ x + z, data = d, weights = w) else lm(gauss ~ x + z, data = d)
+  ci <- predict(model, newdata, interval = "confidence", level = level)
+  pi <- predict(model, newdata, interval = "prediction", level = level, weights = 1)
+  list(formula = "gauss ~ x + z", family = "gaussian", link = "identity", weights = weighted, level = level,
+       fit = unname(ci[, "fit"]), lower = unname(ci[, "lwr"]), upper = unname(ci[, "upr"]),
+       predictionLower = unname(pi[, "lwr"]), predictionUpper = unname(pi[, "upr"]))
+}
+interval_glm <- function(name, level) {
+  spec <- cases[[name]]
+  model <- glm(spec$formula, data = d, family = spec$family, control = control)
+  p <- predict(model, newdata, type = "link", se.fit = TRUE)
+  q <- qnorm(1 - (1 - level) / 2)
+  linkinv <- family(model)$linkinv
+  list(formula = deparse(spec$formula), family = spec$ds[[1]], link = spec$ds[[2]], weights = FALSE,
+       level = level, fitLink = unname(p$fit), seFit = unname(p$se.fit),
+       fit = unname(linkinv(p$fit)), lower = unname(linkinv(p$fit - q * p$se.fit)),
+       upper = unname(linkinv(p$fit + q * p$se.fit)))
+}
+intervals <- list(
+  gaussian = interval_lm(FALSE, 0.95),
+  gaussian_90 = interval_lm(FALSE, 0.9),
+  gaussian_weighted = interval_lm(TRUE, 0.95),
+  gaussian_log = interval_glm("gaussian_log", 0.95),
+  binomial = interval_glm("binomial", 0.95),
+  poisson = interval_glm("poisson", 0.95),
+  gamma_log = interval_glm("gamma_log", 0.9)
+)
+
+# Influence of each row, as R's plot.lm(which = 5) reads it: hatvalues()
+# (from the IRLS working weights), rstandard() of the Pearson and deviance
+# residuals, and cooks.distance()
+influence_fit <- function(name, weighted) {
+  spec <- cases[[name]]
+  model <- if (weighted) {
+    glm(spec$formula, data = d, family = spec$family, weights = w, control = control)
+  } else {
+    glm(spec$formula, data = d, family = spec$family, control = control)
+  }
+  list(formula = deparse(spec$formula), family = spec$ds[[1]], link = spec$ds[[2]],
+       theta = if (is.null(spec$theta)) NULL else spec$theta, weights = weighted,
+       hat = unname(hatvalues(model)), rstandardPearson = unname(rstandard(model, type = "pearson")),
+       rstandardDeviance = unname(rstandard(model)), cooks = unname(cooks.distance(model)))
+}
+influence <- list(
+  gaussian = influence_fit("gaussian", FALSE),
+  gaussian_weighted = influence_fit("gaussian", TRUE),
+  binomial = influence_fit("binomial", FALSE),
+  binomial_trials_weighted = influence_fit("binomial_trials", TRUE),
+  poisson = influence_fit("poisson", FALSE),
+  gamma_log_weighted = influence_fit("gamma_log", TRUE)
+)
+
 out <- list(
   generator = sprintf("tests_compare-to-R/glm_loglik.R, %s", R.version.string),
   data = as.list(d),
-  fits = fits
+  fits = fits,
+  nullModel = list(offset = off, fits = null_fits),
+  intervals = list(newdata = as.list(newdata), fits = intervals),
+  influence = influence
 )
 writeLines(toJSON(out, digits = NA, auto_unbox = TRUE, null = "null"), out_path)

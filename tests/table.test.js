@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   filter,
   getColumns,
+  LabelEncoder,
   normalize,
   OneHotEncoder,
+  prepareXY,
+  sortedLabels,
   select,
   toColumns,
   toMatrix,
@@ -16,6 +19,28 @@ describe('table', () => {
     { x: 2, y: 4, group: 'B' },
     { x: 3, y: 6, group: 'A' },
   ];
+
+  describe('LabelEncoder (prepareXY\'s): classes in sorted order, as scikit-learn\'s classes_', () => {
+    it('sorts numbers by value, booleans false first, strings by code point; drops missing values', () => {
+      expect(sortedLabels([10, 2, 1, 2, NaN])).toEqual([1, 2, 10]);
+      expect(sortedLabels([true, false, null])).toEqual([false, true]);
+      // Code points: 'Z' (90) < 'a' (97) < 'é' (233) < '😀' (U+1F600) and 'ﬀ' (U+FB00) < '😀'
+      expect(sortedLabels(['é', 'a', '😀', 'ﬀ', 'Z', undefined])).toEqual(['Z', 'a', 'é', 'ﬀ', '😀']);
+    });
+
+    it('codes each label by its index in that order, whatever the order of the rows', () => {
+      const le = new LabelEncoder().fit(['Gentoo', 'Adelie', 'Chinstrap', 'Adelie']);
+      expect(le.classes_).toEqual(['Adelie', 'Chinstrap', 'Gentoo']);
+      expect(le.transform(['Gentoo', 'Adelie'])).toEqual([2, 0]);
+      const prepared = prepareXY({
+        X: ['x'], y: 'g', data: [{ x: 1, g: 'b' }, { x: 2, g: 'c' }, { x: 3, g: 'a' }],
+      });
+      expect(prepared.encoders.y.classes_).toEqual(['a', 'b', 'c']);
+      expect(prepared.y).toEqual([1, 2, 0]);
+      // A JSON round trip keeps the codes
+      expect(LabelEncoder.fromJSON(JSON.parse(JSON.stringify(le))).transform(['Gentoo'])).toEqual([2]);
+    });
+  });
 
   describe('normalize', () => {
     it('should pass through array of objects', () => {

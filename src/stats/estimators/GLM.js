@@ -10,7 +10,8 @@
 
 import { studentT } from '@tangent.to/proba';
 import { Estimator } from '../../core/estimators/estimator.js';
-import { normalize, prepareX, prepareXY } from '../../core/table.js';
+import { decodeState, encodeState } from '../../core/estimators/state.js';
+import { normalize, prepareX, prepareXY, sortedLabels } from '../../core/table.js';
 import { fitGLM, fitGLMM, predictGLM, predictGLMM } from '../glm.js';
 import { fitMultinomial, predictMultinomial } from '../multinomial.js';
 import { createFamily as _createFamily, getCanonicalLink } from '../families.js';
@@ -34,6 +35,15 @@ function randomEffectRows(m) {
 
 function formatNumber(v) {
   return Math.abs(v) >= 1e-3 || v === 0 ? v.toFixed(4) : v.toExponential(3);
+}
+
+/**
+ * Header of a summary's Wald interval column, naming its quantiles:
+ * `95% CI (t, 57 df)` or `95% CI (z)`
+ */
+function intervalHeader(alpha, df = null) {
+  const confidence = ((1 - alpha) * 100).toFixed(0);
+  return `${confidence}% CI (${df ? `t, ${df} df` : 'z'})`;
 }
 
 /** A p-value as R prints it: four significant digits, `<2e-16` below */
@@ -216,12 +226,15 @@ export class GLM extends Estimator {
    * - `fit({ X: ['x1', 'x2'], y: 'y', data, groups, weights, offset })`: column
    *   names; `groups` is a column of random intercepts; `y` an array of
    *   columns fits one model per column
-   * - `fit(X, y, weights, offset)`: numeric arrays
+   * - `fit(X, y, weights, offset)`: arrays, a numeric matrix and a response
+   *   of numbers or labels
    *
    * `weights` and `offset` are column names or arrays (binomial weights are
    * trials). Factor levels are kept for `predict`; a new level there is an
-   * error. A binomial response of strings is a factor whose first level is
-   * failure (0); booleans are false 0, true 1.
+   * error. However given, a binomial response of strings is a factor whose
+   * first level (sorted, as R's) is failure (0); booleans are false 0, true 1;
+   * with `multiclass` and three or more classes, the classes in sorted order,
+   * the first the multinomial reference.
    *
    * @overload
    * @param {string} formula - R formula, `'y ~ x1 + x2 + (1 | g)'`
@@ -238,7 +251,7 @@ export class GLM extends Estimator {
   /**
    * @overload
    * @param {number[][]} X - Predictors, one row per observation (no intercept column)
-   * @param {number[]} y - Response
+   * @param {number[]|string[]|boolean[]} y - Response: numbers, or labels (binomial)
    * @param {number[]} [weights]
    * @param {number[]} [offset]
    * @returns {this}
@@ -324,6 +337,37 @@ export class GLM extends Estimator {
       theta: this.params.theta,
       REML: this.params.REML,
     };
+
+    // Forget a previous multiclass or multi-output fit
+    this._models = null;
+    this._classes = null;
+    this._targetNames = null;
+    this._isMulticlass = false;
+    this._isMultiOutput = false;
+    this._isMultinomial = false;
+    // A response of labels is a factor, as in a formula or table fit: with
+    // `multiclass` and three or more classes (sorted, the first the
+    // multinomial reference), one multinomial or one-vs-rest fit; else
+    // binomial strings code the first level 0 and the others 1, booleans
+    // false 0 and true 1
+    if (Array.isArray(y)) {
+      const labels = y.some((v) => typeof v === 'string' || typeof v === 'boolean');
+      if (labels && y.some(isMissingValue)) {
+        throw new Error('GLM: y has missing values among its labels; drop those rows before fitting');
+      }
+      if (this.params.family === 'binomial' && this.params.multiclass && !this._isMixed) {
+        const classes = factorLevels(y);
+        if (classes.length > 2) {
+          return this.params.multiclass === 'multinomial'
+            ? this._fitMultinomialDesign({ X, y }, classes)
+            : this._fitOneVsRestDesign({ X, y }, classes, options);
+        }
+      }
+      if (labels && !y.every((v) => typeof v === 'boolean') && this.params.family !== 'binomial') {
+        throw new Error('GLM: y has text values; only the binomial family takes a factor response');
+      }
+      if (labels) y = this.params.family === 'binomial' ? this._codeResponse(y) : y.map((v) => (v ? 1 : 0));
+    }
 
     if (this._isMixed) {
       // Fit GLMM
@@ -460,7 +504,7 @@ export class GLM extends Estimator {
     this._classes = classes;
     this._targetNames = classes.slice(1);
     this._model = fitMultinomial(result.X, y, {
-      intercept: this._formulaIntercept,
+      intercept: this._formulaIntercept ?? this.params.intercept,
       maxIter: this.params.maxIter,
       tol: this.params.tol,
     });
@@ -538,7 +582,7 @@ export class GLM extends Estimator {
 
     // Extract y values to find classes
     const yValues = data.map((row) => row[yColumn]);
-    this._classes = [...new Set(yValues)].sort();
+    this._classes = sortedLabels(yValues);
 
     if (this._classes.length < 2) {
       throw new Error('Multiclass requires at least 2 classes');
@@ -616,7 +660,7 @@ export class GLM extends Estimator {
 
     // Extract y values to find classes
     const yValues = data.map((row) => row[yColumn]);
-    this._classes = [...new Set(yValues)].sort();
+    this._classes = sortedLabels(yValues);
 
     if (this._classes.length < 2) {
       throw new Error('Multinomial requires at least 2 classes');
@@ -932,6 +976,7 @@ export class GLM extends Estimator {
       delete this._model.residuals;
       delete this._model.pearsonResiduals;
       delete this._model.devianceResiduals;
+      delete this._model.hat;
     }
   }
 
@@ -1262,8 +1307,12 @@ export class GLM extends Estimator {
    * @param {Object} [options]
    * @param {'response'|'link'|'class'|'proba'} [options.type='response'] - Mean (probability for binomial), linear
    *   predictor, or for multiclass models the class label (their default) or `{ class: probability }` objects
-   * @param {boolean} [options.interval=false] - Fixed-effects single-response GLM: return `{ fit, lower, upper }`
-   *   Wald intervals for the mean
+   * @param {boolean|'confidence'|'prediction'} [options.interval=false] - Fixed-effects single-response GLM: return
+   *   `{ fit, lower, upper }`. `true` or `'confidence'`: Wald intervals for the mean; gaussian identity with an
+   *   estimated dispersion as R's `predict.lm(interval = 'confidence')` (t on the residual df), other fits with
+   *   normal quantiles on the link scale from R's `predict.glm(se.fit = TRUE)` standard errors, mapped through the
+   *   inverse link. `'prediction'`: gaussian identity only, as `predict.lm(interval = 'prediction')`, new rows at
+   *   weight 1
    * @param {number} [options.level=0.95] - Confidence level of `interval`
    * @param {boolean} [options.allowNewGroups=true] - Mixed models: zero random effect for an unknown group, else throw
    * @param {boolean} [options.random=true] - Mixed models: `false` predicts at the population level
@@ -1398,14 +1447,19 @@ export class GLM extends Estimator {
    * The fit as text, laid out as R's `summary()`: coefficients with standard
    * errors, test statistics, p-values and confidence intervals, deviance,
    * AIC, BIC; mixed models as lme4's (random-effect variances, REML
-   * criterion, logLik, no p-values).
+   * criterion, logLik): `lmer` fits with t values and no p-values, `glmer`
+   * fits with z values and Wald p-values (`Pr(>|z|)`).
    *
    * As R's `summary.glm`, the tests are t tests on the residual df where the
    * dispersion is estimated (gaussian, gamma, inverse gaussian, negative
    * binomial) and z tests where it is fixed (binomial, poisson, or the
-   * `dispersion` option set). The intervals use the same distribution, so
-   * they exclude zero exactly when p < alpha; `confint()` gives R's
-   * `confint.default` (normal quantiles) instead.
+   * `dispersion` option set). The interval column is Wald with the same
+   * distribution, so it excludes zero exactly when p < alpha, and its header
+   * names it: `95% CI (t, 57 df)` (for a gaussian identity fit, R's
+   * `confint()` of the same model fitted by `lm()`) or `95% CI (z)` (R's
+   * `confint.default()`). `confint()` always gives `confint.default()`, normal
+   * quantiles. Mixed models: `confint()`, `95% CI (z)`, as lme4's
+   * `confint(method = 'Wald')`.
    * @param {Object} [options]
    * @param {number} [options.alpha] - Significance level of the intervals; defaults to the `alpha` option
    * @returns {string}
@@ -1427,9 +1481,12 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Wald confidence intervals of the coefficients with normal quantiles, as
-   * R's `confint.default()` (not R's `confint()` of a glm, which profiles the
-   * likelihood). `summary()` uses t quantiles where the dispersion is estimated.
+   * Wald confidence intervals of the coefficients with normal quantiles,
+   * for every family: R's `confint.default()` (mixed models: lme4's
+   * `confint(method = 'Wald')`). Not R's `confint()` of a glm, which profiles
+   * the likelihood (MASS), nor of an lm, which uses t quantiles. Where the
+   * dispersion is estimated, `summary()`'s interval column uses t quantiles
+   * on the residual df instead, so the two differ there.
    * @param {number|null} [alpha] - Significance level; defaults to the `alpha` option (0.05)
    * @returns {Array<{lower: number, upper: number}>} One per coefficient
    */
@@ -1451,8 +1508,9 @@ export class GLM extends Estimator {
   /**
    * Two-sided p-values of the coefficients, as the last column of R's
    * `summary.glm`: t tests on the residual df where the dispersion is
-   * estimated, z tests where it is fixed. Mixed models: z, interpret with
-   * caution (lme4 gives none).
+   * estimated, z tests where it is fixed. Mixed models: Wald z tests, as
+   * lme4's `summary()` of a `glmer` fit; for `lmer` fits lme4 gives none, and
+   * these treat the t values as normal (interpret with caution).
    *
    * @returns {Array<number>} P-values for each coefficient
    */
@@ -1467,6 +1525,38 @@ export class GLM extends Estimator {
       const lower = -Math.abs(coef / ses[i]);
       return 2 * (df ? studentT.cdf(lower, { nu: df, mu: 0, sigma: 1 }) : normal.cdf(lower));
     });
+  }
+
+  /**
+   * Influence of each row of a fixed-effects single-response fit, as R's
+   * `influence()` of a glm and the panel 5 of `plot.lm`: `hat`, the leverages
+   * `W_i x_i' (X'WX)^-1 x_i` of the final IRLS weights (R's `hatvalues()`);
+   * `rstandard`, deviance residuals over `sqrt(phi (1 - h))` (R's
+   * `rstandard()`); `rstandardPearson`, the same from the Pearson residuals
+   * (`rstandard(type = 'pearson')`); `cooksDistance`,
+   * `(r_P / (1 - h))^2 h / (phi p)` (R's `cooks.distance()`), with `phi` the
+   * dispersion and `p` the number of coefficients. A ridge penalty is left
+   * out of `X'WX`. Needs `keepFittedValues` (the default).
+   * @returns {{hat: number[], rstandard: number[], rstandardPearson: number[], cooksDistance: number[]}}
+   *   One value per row of the fit
+   */
+  influence() {
+    this._ensureFitted('influence');
+    if (this._isMixed || this._isMulticlass || this._isMultiOutput) {
+      throw new Error('influence() is for fixed-effects single-response GLMs');
+    }
+    const m = this._model;
+    if (!m.hat || !m.pearsonResiduals || !m.devianceResiduals) {
+      throw new Error('influence() needs the residuals and hat values: fit with keepFittedValues: true');
+    }
+    const phi = m.dispersion;
+    const scale = (r, i) => r / Math.sqrt(phi * (1 - m.hat[i]));
+    return {
+      hat: [...m.hat],
+      rstandard: m.devianceResiduals.map(scale),
+      rstandardPearson: m.pearsonResiduals.map(scale),
+      cooksDistance: m.pearsonResiduals.map((r, i) => (r / (1 - m.hat[i])) ** 2 * m.hat[i] / (phi * m.p)),
+    };
   }
 
   /**
@@ -1485,7 +1575,8 @@ export class GLM extends Estimator {
 
   /**
    * Rows of the summary's coefficient table: estimate, standard error, t or
-   * z value, p-value and interval from the same distribution
+   * z value, p-value and interval from the same distribution; `interval` is
+   * the header of the interval column, which names that distribution
    * @private
    */
   _coefficientTable(alpha) {
@@ -1499,6 +1590,7 @@ export class GLM extends Estimator {
     const coefficients = this._isMixed ? m.fixedEffects : m.coefficients;
     return {
       statistic: df ? 't' : 'z',
+      interval: intervalHeader(alpha, df),
       rows: coefficients.map((estimate, i) => {
         const se = m.standardErrors[i];
         return {
@@ -1548,14 +1640,13 @@ export class GLM extends Estimator {
     const m = this._model;
     const family = m.family;
     const link = m.link;
-    const confidence = ((1 - alpha) * 100).toFixed(0);
 
     let output = `\nGeneralized Linear Model\n`;
     output += `Family: ${family}, Link: ${link}\n\n`;
 
     output += `Coefficients:\n`;
 
-    const { statistic, rows } = this._coefficientTable(alpha);
+    const { statistic, interval, rows } = this._coefficientTable(alpha);
 
     // Calculate dynamic column widths based on actual data
     const longestLabel = rows.length ? Math.max(...rows.map((row) => row.label.length)) : 0;
@@ -1581,7 +1672,7 @@ export class GLM extends Estimator {
 
     // Header
     const headerPadding = ''.padEnd(labelPadding);
-    output += `${headerPadding}${'Estimate'.padStart(estWidth)}  ${'Std.Error'.padStart(seWidth)}  ${zName.padStart(zWidth)}  ${pName.padStart(pWidth)}    ${confidence}% CI\n`;
+    output += `${headerPadding}${'Estimate'.padStart(estWidth)}  ${'Std.Error'.padStart(seWidth)}  ${zName.padStart(zWidth)}  ${pName.padStart(pWidth)}    ${interval}\n`;
 
     // Data rows
     for (const row of formattedRows) {
@@ -1679,7 +1770,6 @@ export class GLM extends Estimator {
   _summaryTrueMultinomial(alpha = 0.05) {
     const m = this._model;
     const K = m.K;
-    const confidence = ((1 - alpha) * 100).toFixed(0);
     const z = this._getZCritical(alpha);
 
     let output = `\nMultinomial Logistic Regression\n`;
@@ -1727,7 +1817,7 @@ export class GLM extends Estimator {
       output += `${'='.repeat(70)}\n`;
 
       const headerPadding = ''.padEnd(labelPadding);
-      output += `${headerPadding}${'Estimate'.padStart(estWidth)}  ${'Std.Error'.padStart(seWidth)}  ${'z value'.padStart(zWidth)}    ${confidence}% CI\n`;
+      output += `${headerPadding}${'Estimate'.padStart(estWidth)}  ${'Std.Error'.padStart(seWidth)}  ${'z value'.padStart(zWidth)}    ${intervalHeader(alpha)}\n`;
 
       for (let j = 0; j < m.p; j++) {
         const rowIdx = k * m.p + j;
@@ -1789,11 +1879,10 @@ export class GLM extends Estimator {
     html += '<th style="text-align: left; padding: 5px;"></th>';
     html += '<th style="text-align: right; padding: 5px;">Estimate</th>';
     html += '<th style="text-align: right; padding: 5px;">Std.Error</th>';
-    const { statistic, rows } = this._coefficientTable(this.params.alpha);
-    const confidence = ((1 - this.params.alpha) * 100).toFixed(0);
+    const { statistic, interval, rows } = this._coefficientTable(this.params.alpha);
     html += `<th style="text-align: right; padding: 5px;">${statistic} value</th>`;
     html += `<th style="text-align: right; padding: 5px;">Pr(&gt;|${statistic}|)</th>`;
-    html += `<th style="text-align: left; padding: 5px;">${confidence}% CI</th>`;
+    html += `<th style="text-align: left; padding: 5px;">${interval}</th>`;
     html += '</tr>';
 
     for (const row of rows) {
@@ -1828,13 +1917,18 @@ export class GLM extends Estimator {
   }
 
   /**
-   * Format GLMM summary (lme4-style, no p-values)
+   * Format GLMM summary as lme4's: lmer with t values and no p-values, glmer
+   * with z values and Wald p-values
    */
   _summaryGLMM(alpha = 0.05) {
     const m = this._model;
     const family = m.family;
     const link = m.link;
-    const confidence = ((1 - alpha) * 100).toFixed(0);
+    // lme4 labels the Wald statistic of an lmer fit "t value" and gives no
+    // p-value (no agreed df); glmer's is "z value" with Pr(>|z|)
+    const lmer = family === 'gaussian';
+    const statistic = lmer ? 't' : 'z';
+    const p = lmer ? null : this.pvalues();
 
     let output = `\nGeneralized Linear Mixed Model\n`;
     output += family === 'gaussian'
@@ -1859,18 +1953,23 @@ export class GLM extends Estimator {
         est: m.fixedEffects[i].toFixed(6),
         se: m.standardErrors[i].toFixed(6),
         z: (m.fixedEffects[i] / m.standardErrors[i]).toFixed(3),
+        p: p ? formatP(p[i]) : null,
         ci: `[${cis[i].lower.toFixed(3)}, ${cis[i].upper.toFixed(3)}]`
       });
     }
+    const pName = `Pr(>|${statistic}|)`;
 
     // Calculate column widths
     const estWidth = Math.max(8, ...formattedRows.map(r => r.est.length));
     const seWidth = Math.max(9, ...formattedRows.map(r => r.se.length));
     const zWidth = Math.max(7, ...formattedRows.map(r => r.z.length));
+    const pWidth = p ? Math.max(pName.length, ...formattedRows.map(r => r.p.length)) : 0;
 
-    // Header
+    // Header; the interval is confint()'s, Wald with normal quantiles
     const headerPadding = ''.padEnd(labelPadding);
-    output += `${headerPadding}${'Estimate'.padStart(estWidth)}  ${'Std.Error'.padStart(seWidth)}  ${'z value'.padStart(zWidth)}    ${confidence}% CI\n`;
+    output += `${headerPadding}${'Estimate'.padStart(estWidth)}  ${'Std.Error'.padStart(seWidth)}  ${
+      `${statistic} value`.padStart(zWidth)
+    }${p ? `  ${pName.padStart(pWidth)}` : ''}    ${intervalHeader(alpha)}\n`;
 
     // Data rows
     for (const row of formattedRows) {
@@ -1879,7 +1978,7 @@ export class GLM extends Estimator {
       const se = row.se.padStart(seWidth);
       const z = row.z.padStart(zWidth);
 
-      output += `${label} ${est}  ${se}  ${z}  ${row.ci}\n`;
+      output += `${label} ${est}  ${se}  ${z}${p ? `  ${row.p.padStart(pWidth)}` : ''}  ${row.ci}\n`;
     }
 
     output += `\nRandom Effects:\n`;
@@ -1946,8 +2045,13 @@ export class GLM extends Estimator {
     html += '<th style="text-align: left; padding: 5px;"></th>';
     html += '<th style="text-align: right; padding: 5px;">Estimate</th>';
     html += '<th style="text-align: right; padding: 5px;">Std.Error</th>';
-    html += '<th style="text-align: right; padding: 5px;">z value</th>';
-    html += '<th style="text-align: left; padding: 5px;">95% CI</th>';
+    // As lme4: lmer "t value" without p-values, glmer "z value" and Pr(>|z|)
+    const statistic = family === 'gaussian' ? 't' : 'z';
+    const p = family === 'gaussian' ? null : this.pvalues();
+    const cis = this.confint(this.params.alpha);
+    html += `<th style="text-align: right; padding: 5px;">${statistic} value</th>`;
+    if (p) html += `<th style="text-align: right; padding: 5px;">Pr(&gt;|${statistic}|)</th>`;
+    html += `<th style="text-align: left; padding: 5px;">${intervalHeader(this.params.alpha)}</th>`;
     html += '</tr>';
 
     const labels = this._getCoefLabels();
@@ -1956,15 +2060,14 @@ export class GLM extends Estimator {
       const est = m.fixedEffects[i].toFixed(6);
       const se = m.standardErrors[i].toFixed(6);
       const z = (m.fixedEffects[i] / m.standardErrors[i]).toFixed(3);
-      const ci = `[${m.confidenceIntervals[i].lower.toFixed(3)}, ${
-        m.confidenceIntervals[i].upper.toFixed(3)
-      }]`;
+      const ci = `[${cis[i].lower.toFixed(3)}, ${cis[i].upper.toFixed(3)}]`;
 
       html += '<tr>';
       html += `<td style="text-align: left; padding: 5px;">${label}</td>`;
       html += `<td style="text-align: right; padding: 5px;">${est}</td>`;
       html += `<td style="text-align: right; padding: 5px;">${se}</td>`;
       html += `<td style="text-align: right; padding: 5px;">${z}</td>`;
+      if (p) html += `<td style="text-align: right; padding: 5px;">${formatP(p[i]).replace('<', '&lt;')}</td>`;
       html += `<td style="text-align: left; padding: 5px;">${ci}</td>`;
       html += '</tr>';
     }
@@ -2120,7 +2223,8 @@ export class GLM extends Estimator {
       __class__: 'GLM',
       params: this.params,
       fitted: this.fitted,
-      model: this._model,
+      // NaN and ±Infinity (a perfect fit's logLik) survive JSON
+      model: encodeState(this._model, 'model'),
       models: this._models
         ? Object.fromEntries(
           Object.entries(this._models).map(([cls, model]) => [cls, model.toJSON()]),
@@ -2150,7 +2254,7 @@ export class GLM extends Estimator {
   static fromJSON(obj) {
     const instance = new GLM(obj.params);
     instance.fitted = obj.fitted;
-    instance._model = obj.model;
+    instance._model = decodeState(obj.model);
     instance._classes = obj.classes;
     instance._targetNames = obj.targetNames;
     instance._isMulticlass = obj.isMulticlass;

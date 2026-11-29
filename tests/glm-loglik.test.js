@@ -1,7 +1,10 @@
 // GLM log-likelihood, AIC and BIC against R's logLik(), AIC() and BIC() of
 // glm(), for each family with and without prior weights, and the coefficient
-// inference against R's summary.glm() and statsmodels. The fixtures come from
-// tests_compare-to-R/glm_loglik.R and tests_compare-to-python/glm_summary.py.
+// inference against R's summary.glm() and statsmodels; the null deviance with
+// an offset or without an intercept, intervals of predict() and the influence
+// measures (hat values, standardized residuals, Cook's distance) against R and
+// statsmodels. The fixtures come from tests_compare-to-R/glm_loglik.R and
+// tests_compare-to-python/glm_summary.py.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -92,6 +95,9 @@ describe('GLM coefficient inference matches R\'s summary.glm', () => {
       });
 
       const { header, rows } = coefficientRows(glm.summary());
+      // The interval column names its quantiles
+      expect(header).toContain(t ? `95% CI (t, ${s.dfResidual} df)` : '95% CI (z)');
+      expect(glm._repr_html_()).toContain(t ? `95% CI (t, ${s.dfResidual} df)` : '95% CI (z)');
       expect(header).toContain(t ? 't value' : 'z value');
       expect(header).toContain(t ? 'Pr(>|t|)' : 'Pr(>|z|)');
       expect(header).not.toContain(t ? 'z value' : 't value');
@@ -148,5 +154,139 @@ describe.skipIf(process.env.TANGENT_REGRESSION_REFERENCES !== '1')('GLM log-like
     for (const [name, ref] of Object.entries(r.fits)) {
       expect(rel(fit(ref)._model.logLikelihood, py[name]), name).toBeLessThan(1e-12);
     }
+  });
+});
+
+const fitWith = (ref, extra = {}) =>
+  new GLM({
+    family: ref.family,
+    link: ref.link,
+    ...(ref.theta ? { theta: ref.theta } : {}),
+    tol: 1e-12,
+    warnOnNoConvergence: false,
+  }).fit({ formula: ref.formula, data: rows, ...(ref.weights ? { weights: 'w' } : {}), ...extra });
+
+// R's glm(): with an offset and an intercept the null model is refitted with
+// the offset; without an intercept it is mu = linkinv(offset), on n df
+describe('GLM null deviance and df.null match R\'s glm', () => {
+  for (const [name, ref] of Object.entries(r.nullModel.fits)) {
+    it(name, () => {
+      const m = fitWith(ref, ref.offset ? { offset: r.nullModel.offset } : {})._model;
+      expect(rel(m.deviance, ref.deviance), 'deviance').toBeLessThan(1e-10);
+      expect(rel(m.nullDeviance, ref.nullDeviance), 'null deviance').toBeLessThan(1e-10);
+      expect(m.dfNull, 'df.null').toBe(ref.dfNull);
+      expect(m.dfResidual, 'df.residual').toBe(ref.dfResidual);
+      // The deviance explained, from R's deviance and null.deviance
+      expect(rel(m.pseudoR2, 1 - ref.deviance / ref.nullDeviance), 'pseudo R2').toBeLessThan(1e-9);
+      const summary = new GLM({ family: ref.family, link: ref.link }).fit({
+        formula: ref.formula, data: rows, ...(ref.weights ? { weights: 'w' } : {}),
+        ...(ref.offset ? { offset: r.nullModel.offset } : {}),
+      }).summary();
+      expect(summary).toContain(`Null Deviance: ${ref.nullDeviance.toFixed(4)} on ${ref.dfNull} degrees of freedom`);
+    });
+  }
+
+  it('agrees with statsmodels where it refits the null model with the offset', () => {
+    const cases = Object.entries(sm.nullModel);
+    expect(cases.length).toBe(5);
+    for (const [name, ref] of cases) {
+      const m = fitWith(r.nullModel.fits[name], { offset: r.nullModel.offset })._model;
+      expect(rel(m.nullDeviance, ref.nullDeviance), name).toBeLessThan(1e-10);
+    }
+  });
+});
+
+// Gaussian identity: predict.lm (t on the residual df); other fits: Wald
+// intervals on the link scale with normal quantiles from predict.glm's se.fit
+describe('GLM predict() intervals match R', () => {
+  const nd = r.intervals.newdata;
+  const newRows = nd.x.map((x, i) => ({ x, z: nd.z[i] }));
+  for (const [name, ref] of Object.entries(r.intervals.fits)) {
+    it(name, () => {
+      const glm = fitWith(ref);
+      const ci = glm.predict({ data: newRows }, { interval: true, level: ref.level });
+      expect(glm.predict({ data: newRows }, { interval: 'confidence', level: ref.level })).toEqual(ci);
+      ci.forEach(({ fit, lower, upper }, i) => {
+        expect(rel(fit, ref.fit[i]), `fit ${i}`).toBeLessThan(1e-9);
+        expect(rel(lower, ref.lower[i]), `lower ${i}`).toBeLessThan(1e-9);
+        expect(rel(upper, ref.upper[i]), `upper ${i}`).toBeLessThan(1e-9);
+      });
+      if (ref.predictionLower) {
+        glm.predict({ data: newRows }, { interval: 'prediction', level: ref.level }).forEach(({ lower, upper }, i) => {
+          expect(rel(lower, ref.predictionLower[i]), `prediction lower ${i}`).toBeLessThan(1e-12);
+          expect(rel(upper, ref.predictionUpper[i]), `prediction upper ${i}`).toBeLessThan(1e-12);
+        });
+      } else {
+        expect(() => glm.predict({ data: newRows }, { interval: 'prediction' })).toThrow(/gaussian identity/);
+        // On the link scale: fit +- qnorm(1 - (1 - level) / 2) se.fit (R's qnorm)
+        const q = { 0.95: 1.959963984540054, 0.9: 1.6448536269514722 }[ref.level];
+        glm.predict({ data: newRows }, { interval: true, type: 'link', level: ref.level }).forEach((p, i) => {
+          expect(rel(p.fit, ref.fitLink[i]), `link fit ${i}`).toBeLessThan(1e-9);
+          expect(rel(p.upper - p.fit, q * ref.seFit[i]), `link half-width ${i}`).toBeLessThan(1e-8);
+        });
+      }
+    });
+  }
+
+  it('agrees with statsmodels (OLS/WLS get_prediction; GLM standard errors with normal quantiles)', () => {
+    // 1e-8: SciPy's t quantile in that environment is off by ~1e-9
+    for (const [name, ref] of Object.entries(sm.intervals)) {
+      const spec = r.intervals.fits[name];
+      const glm = fitWith(spec);
+      glm.predict({ data: newRows }, { interval: true, level: spec.level }).forEach(({ lower, upper }, i) => {
+        expect(rel(lower, ref.lower[i]), `${name} lower ${i}`).toBeLessThan(1e-7);
+        expect(rel(upper, ref.upper[i]), `${name} upper ${i}`).toBeLessThan(1e-7);
+      });
+      if (ref.predictionLower) {
+        glm.predict({ data: newRows }, { interval: 'prediction', level: spec.level }).forEach(({ lower, upper }, i) => {
+          expect(rel(lower, ref.predictionLower[i]), `${name} prediction lower ${i}`).toBeLessThan(1e-8);
+          expect(rel(upper, ref.predictionUpper[i]), `${name} prediction upper ${i}`).toBeLessThan(1e-8);
+        });
+      }
+    }
+  });
+
+  it('refuses an unknown interval', () => {
+    const glm = fitWith(r.intervals.fits.gaussian);
+    expect(() => glm.predict({ data: newRows }, { interval: 'tolerance' })).toThrow(/interval must be/);
+  });
+});
+
+// R's hatvalues(), rstandard() (deviance and Pearson) and cooks.distance()
+// of a glm, and statsmodels' get_influence(observed = False)
+describe('GLM influence() matches R and statsmodels', () => {
+  for (const [name, ref] of Object.entries(r.influence)) {
+    it(name, () => {
+      const infl = fitWith(ref).influence();
+      const py = sm.influence[name];
+      const check = (actual, expected, tol, label) =>
+        actual.forEach((v, i) => expect(rel(v, expected[i]), `${label} ${i}`).toBeLessThan(tol));
+      check(infl.hat, ref.hat, 1e-9, 'hat');
+      check(infl.rstandard, ref.rstandardDeviance, 1e-9, 'rstandard');
+      check(infl.rstandardPearson, ref.rstandardPearson, 1e-9, 'rstandard pearson');
+      check(infl.cooksDistance, ref.cooks, 1e-9, 'cooks');
+      check(infl.hat, py.hat, 1e-9, 'statsmodels hat');
+      check(infl.rstandardPearson, py.rstandardPearson, 1e-8, 'statsmodels resid_studentized');
+      check(infl.cooksDistance, py.cooks, 1e-8, 'statsmodels cooks_distance');
+    });
+  }
+
+  it('is refused for mixed models and without the stored residuals', () => {
+    const mixed = new GLM().fit({ formula: 'gauss ~ x + (1 | g)', data: rows.map((row, i) => ({ ...row, g: `g${i % 4}` })) });
+    expect(() => mixed.influence()).toThrow(/fixed-effects/);
+    const lean = new GLM({ keepFittedValues: false }).fit({ formula: 'gauss ~ x', data: rows });
+    expect(() => lean.influence()).toThrow(/keepFittedValues/);
+  });
+});
+
+describe('GLM JSON round trip keeps non-finite statistics', () => {
+  it('a perfect gaussian fit reloads with logLik Infinity, as R gives', () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({ x: i, y: 1 + 2 * i }));
+    const glm = new GLM({ family: 'gaussian' }).fit('y ~ x', rows);
+    expect(glm.logLik).toBe(Infinity);
+    const again = GLM.fromJSON(JSON.parse(JSON.stringify(glm)));
+    expect(again.logLik).toBe(Infinity);
+    expect(again.aic).toBe(-Infinity);
+    expect(again.predict({ data: [{ x: 20 }] })).toEqual(glm.predict({ data: [{ x: 20 }] }));
   });
 });

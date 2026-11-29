@@ -10,6 +10,7 @@
 import { inverse, Matrix, SingularValueDecomposition, solve } from '../core/linalg.js';
 import { createFamily } from './families.js';
 import { normal } from './distribution.js';
+import { studentT } from '@tangent.to/proba';
 import { mean as _mean, sum } from '../core/math.js';
 
 // ============================================================================
@@ -52,13 +53,116 @@ export function fitGLM(X, y, options = {}) {
   const w = weights || Array(n).fill(1);
   const off = offset || Array(n).fill(0);
 
-  // Initialize mu and eta
-  let { mu, eta } = familyObj.initialize(y, w);
+  const { coefficients, mu, eta, deviance, converged, iterations } = irls(
+    Xmat, y, w, off, familyObj, { maxIter, tol, regularization, intercept },
+  );
 
-  // Add offset to eta
+  // Compute fitted values and residuals
+  const fitted = mu.map((m, _i) => m);
+  const residuals = y.map((yi, i) => yi - fitted[i]);
+  const pearsonResiduals = computePearsonResiduals(y, mu, w, familyObj);
+  const devianceResiduals = computeDevianceResiduals(y, mu, w, familyObj);
+
+  // Rows with zero weight do not count, as R's glm (n.ok = nobs - sum(w == 0))
+  const nobs = w.filter((wi) => wi !== 0).length;
+  const dfResidual = nobs - ncoef;
+
+  // Compute dispersion parameter
+  let phi;
+  if (typeof dispersion === 'number') {
+    phi = dispersion;
+  } else if (dispersion === 'fixed') {
+    phi = 1.0; // Fixed at 1 for Binomial and Poisson
+  } else {
+    // Estimate dispersion from Pearson chi-square
+    const pearsonChiSq = sum(pearsonResiduals.map((r) => r * r));
+    phi = pearsonChiSq / dfResidual;
+    if (familyObj.family === 'binomial' || familyObj.family === 'poisson') {
+      phi = 1.0;
+    }
+  }
+
+  // Compute standard errors, and the hat values of the IRLS weights
+  const { standardErrors, covarianceMatrix, hat } = computeStandardErrors(
+    Xmat,
+    mu,
+    eta,
+    w,
+    phi,
+    familyObj,
+  );
+
+  // Compute confidence intervals (95%)
+  const confidenceIntervals = coefficients.map((coef, i) => {
+    const se = standardErrors[i];
+    return {
+      lower: coef - 1.96 * se,
+      upper: coef + 1.96 * se,
+    };
+  });
+
+  // Log-likelihood, AIC and BIC as R's logLik.glm: the families with a free
+  // dispersion count it as a parameter, and BIC uses the number of rows with
+  // nonzero weight.
+  const logLik = familyObj.logLikelihood(y, mu, w);
+  const dfLogLik = ncoef + (DISPERSION_FAMILIES.has(familyObj.family) ? 1 : 0);
+  const aic = -2 * logLik + 2 * dfLogLik;
+  const bic = -2 * logLik + Math.log(nobs) * dfLogLik;
+
+  // Null deviance as R's glm: the intercept-only model (refitted with the
+  // offset when there is one), or without an intercept mu = linkinv(offset)
+  const nullDeviance = computeNullDeviance(y, w, off, familyObj, intercept, { maxIter, tol });
+
+  // Pseudo R², the deviance explained: 1 - deviance / null deviance
+  const pseudoR2 = 1 - deviance / nullDeviance;
+
+  return {
+    coefficients,
+    fitted,
+    residuals,
+    pearsonResiduals,
+    devianceResiduals,
+    mu,
+    eta,
+    standardErrors,
+    confidenceIntervals,
+    covarianceMatrix,
+    hat,
+    deviance,
+    nullDeviance,
+    pseudoR2,
+    dispersion: phi,
+    // estimated from the Pearson residuals (R's summary.glm), not fixed or given
+    dispersionEstimated: typeof dispersion !== 'number' && dispersion !== 'fixed' &&
+      familyObj.family !== 'binomial' && familyObj.family !== 'poisson',
+    logLikelihood: logLik,
+    aic,
+    bic,
+    iterations,
+    converged,
+    n,
+    p: ncoef,
+    df: dfLogLik,
+    dfResidual,
+    // R's df.null: rows with nonzero weight, less one for the intercept
+    dfNull: nobs - (intercept ? 1 : 0),
+    family: familyObj.family,
+    link: familyObj.link.name,
+    intercept,
+  };
+}
+
+/**
+ * Iteratively reweighted least squares from the family's starting values;
+ * stops when the deviance changes by less than `tol`.
+ * @returns {{coefficients: number[], mu: number[], eta: number[], deviance: number,
+ *   converged: boolean, iterations: number}}
+ */
+function irls(Xmat, y, w, off, familyObj, { maxIter, tol, regularization = null, intercept = false }) {
+  // Initialize mu and eta, the offset in eta
+  let { mu, eta } = familyObj.initialize(y, w);
   eta = eta.map((e, i) => e + off[i]);
 
-  // IRLS iteration
   let coefficients = null;
   let converged = false;
   let iteration = 0;
@@ -87,94 +191,7 @@ export function fitGLM(X, y, options = {}) {
     }
   }
 
-  // Compute fitted values and residuals
-  const fitted = mu.map((m, _i) => m);
-  const residuals = y.map((yi, i) => yi - fitted[i]);
-  const pearsonResiduals = computePearsonResiduals(y, mu, w, familyObj);
-  const devianceResiduals = computeDevianceResiduals(y, mu, w, familyObj);
-
-  // Rows with zero weight do not count, as R's glm (n.ok = nobs - sum(w == 0))
-  const nobs = w.filter((wi) => wi !== 0).length;
-  const dfResidual = nobs - ncoef;
-
-  // Compute dispersion parameter
-  let phi;
-  if (typeof dispersion === 'number') {
-    phi = dispersion;
-  } else if (dispersion === 'fixed') {
-    phi = 1.0; // Fixed at 1 for Binomial and Poisson
-  } else {
-    // Estimate dispersion from Pearson chi-square
-    const pearsonChiSq = sum(pearsonResiduals.map((r) => r * r));
-    phi = pearsonChiSq / dfResidual;
-    if (familyObj.family === 'binomial' || familyObj.family === 'poisson') {
-      phi = 1.0;
-    }
-  }
-
-  // Compute standard errors
-  const { standardErrors, covarianceMatrix } = computeStandardErrors(
-    Xmat,
-    mu,
-    eta,
-    w,
-    phi,
-    familyObj,
-  );
-
-  // Compute confidence intervals (95%)
-  const confidenceIntervals = coefficients.map((coef, i) => {
-    const se = standardErrors[i];
-    return {
-      lower: coef - 1.96 * se,
-      upper: coef + 1.96 * se,
-    };
-  });
-
-  // Log-likelihood, AIC and BIC as R's logLik.glm: the families with a free
-  // dispersion count it as a parameter, and BIC uses the number of rows with
-  // nonzero weight.
-  const logLik = familyObj.logLikelihood(y, mu, w);
-  const dfLogLik = ncoef + (DISPERSION_FAMILIES.has(familyObj.family) ? 1 : 0);
-  const aic = -2 * logLik + 2 * dfLogLik;
-  const bic = -2 * logLik + Math.log(nobs) * dfLogLik;
-
-  // Null deviance (intercept-only model)
-  const nullDeviance = computeNullDeviance(y, w, familyObj);
-
-  // Pseudo R²
-  const pseudoR2 = 1 - deviance / nullDeviance;
-
-  return {
-    coefficients,
-    fitted,
-    residuals,
-    pearsonResiduals,
-    devianceResiduals,
-    mu,
-    eta,
-    standardErrors,
-    confidenceIntervals,
-    covarianceMatrix,
-    deviance,
-    nullDeviance,
-    pseudoR2,
-    dispersion: phi,
-    logLikelihood: logLik,
-    aic,
-    bic,
-    iterations: converged ? iteration + 1 : iteration,
-    converged,
-    n,
-    p: ncoef,
-    df: dfLogLik,
-    dfResidual,
-    // the null deviance is that of the weighted mean (an intercept-only fit)
-    dfNull: nobs - 1,
-    family: familyObj.family,
-    link: familyObj.link.name,
-    intercept,
-  };
+  return { coefficients, mu, eta, deviance, converged, iterations: converged ? iteration + 1 : iteration };
 }
 
 /**
@@ -272,7 +289,9 @@ function weightedLeastSquares(X, y, weights, regularization = null, hasIntercept
 }
 
 /**
- * Compute standard errors for coefficients
+ * Standard errors and covariance of the coefficients, phi (X'WX)^-1, and the
+ * hat values W_i x_i' (X'WX)^-1 x_i of the working weights W (R's
+ * hatvalues() of a glm)
  */
 function computeStandardErrors(X, mu, eta, weights, phi, family) {
   const n = X.length;
@@ -298,7 +317,7 @@ function computeStandardErrors(X, mu, eta, weights, phi, family) {
   // Covariance matrix: Cov = φ * (X'WX)^(-1)
   let covMatrix;
   try {
-    covMatrix = inverse(XtWX).mul(phi);
+    covMatrix = inverse(XtWX);
   } catch (_e) {
     // If singular, use SVD-based pseudoinverse
     const svd = new SingularValueDecomposition(XtWX);
@@ -314,8 +333,21 @@ function computeStandardErrors(X, mu, eta, weights, phi, family) {
     }
 
     const VMatrix = new Matrix(V);
-    covMatrix = VMatrix.mmul(Sinv).mmul(VMatrix.transpose()).mul(phi);
+    covMatrix = VMatrix.mmul(Sinv).mmul(VMatrix.transpose());
   }
+
+  // Hat values from the unscaled covariance, before it is scaled in place
+  const unscaled = covMatrix.to2DArray();
+  const hat = X.map((row, i) => {
+    let q = 0;
+    for (let a = 0; a < p; a++) {
+      let s = 0;
+      for (let b = 0; b < p; b++) s += unscaled[a][b] * row[b];
+      q += row[a] * s;
+    }
+    return W[i] * q;
+  });
+  covMatrix.mul(phi);
 
   // Standard errors are square roots of diagonal
   const standardErrors = new Array(p);
@@ -326,6 +358,7 @@ function computeStandardErrors(X, mu, eta, weights, phi, family) {
   return {
     standardErrors,
     covarianceMatrix: covMatrix.to2DArray(),
+    hat,
   };
 }
 
@@ -359,16 +392,20 @@ function computeDevianceResiduals(y, mu, weights, family) {
 const DISPERSION_FAMILIES = new Set(['gaussian', 'gamma', 'inverse_gaussian']);
 
 /**
- * Compute null deviance (intercept-only model)
+ * Null deviance as R's glm(): with an intercept, the deviance of the
+ * intercept-only model (the weighted mean of y, or with an offset the
+ * intercept-only fit with that offset); without an intercept, of
+ * mu = linkinv(offset)
  */
-function computeNullDeviance(y, weights, family) {
+function computeNullDeviance(y, weights, offset, family, intercept, { maxIter, tol }) {
   const n = y.length;
-  const sumW = sum(weights);
-  const sumWY = sum(y.map((yi, i) => weights[i] * yi));
-  const muNull = sumWY / sumW;
-  const mu = Array(n).fill(muNull);
-
-  return family.deviance(y, mu, weights);
+  if (!intercept) return family.deviance(y, family.link.linkinv(offset), weights);
+  if (offset.some((o) => o !== 0)) {
+    const ones = Array.from({ length: n }, () => [1]);
+    return irls(ones, y, weights, offset, family, { maxIter, tol }).deviance;
+  }
+  const muNull = sum(y.map((yi, i) => weights[i] * yi)) / sum(weights);
+  return family.deviance(y, Array(n).fill(muNull), weights);
 }
 
 // ============================================================================
@@ -382,12 +419,21 @@ export { fitMixed as fitGLMM, predictMixed as predictGLMM } from './mixed.js';
 // ============================================================================
 
 /**
- * Predict from GLM
+ * Predict from GLM.
+ *
+ * Intervals: for a gaussian identity model with an estimated dispersion,
+ * R's `predict.lm(interval = 'confidence' | 'prediction')`, t quantiles on
+ * the residual df (prediction intervals add the residual variance, new rows
+ * at weight 1). Otherwise, Wald intervals on the link scale with normal
+ * quantiles from R's `predict.glm(se.fit = TRUE)` standard errors, mapped
+ * through the inverse link for `type: 'response'`; prediction intervals are
+ * refused there.
  * @param {Object} model - Fitted GLM model (with coefficients, family, link, intercept)
  * @param {Array<Array<number>>} X - Design matrix (n × p)
  * @param {Object} options - Prediction options
  * @param {'link'|'response'} [options.type='response'] - Prediction scale
- * @param {boolean} [options.interval=false] - Return pointwise Wald confidence intervals for the fitted mean
+ * @param {boolean|'confidence'|'prediction'} [options.interval=false] - `true` or `'confidence'`: intervals for
+ *   the mean; `'prediction'` (gaussian identity only): for a new observation
  * @param {number} [options.level=0.95] - Confidence level, strictly between zero and one
  * @param {Array<number>} [options.offset] - Optional offset added to the linear predictor
  * @returns {number[]|Array<{fit: number, lower: number, upper: number}>} One prediction or interval per row
@@ -409,29 +455,39 @@ export function predictGLM(model, X, options = {}) {
 
   const { link } = createFamily({ family: model.family, link: model.link });
 
-  if (type === 'link') {
-    return interval ? computeIntervals(eta, Xmat, model.covarianceMatrix, level) : eta;
+  if (interval !== false && interval !== true && interval !== 'confidence' && interval !== 'prediction') {
+    throw new Error(`GLM interval must be true, 'confidence' or 'prediction', got ${JSON.stringify(interval)}`);
   }
-  if (type === 'response' && interval) {
-    return computeIntervals(eta, Xmat, model.covarianceMatrix, level, link);
-  }
-  return link.linkinv(eta);
+  if (!interval) return type === 'link' ? eta : link.linkinv(eta);
+  return computeIntervals(eta, Xmat, model, level, interval === 'prediction', type === 'link' ? null : link);
 }
 
 /**
- * Form Wald intervals on the linear predictor and optionally map them to the response scale.
+ * Form Wald intervals on the linear predictor and optionally map them to the
+ * response scale: t on the residual df for a gaussian identity model with an
+ * estimated dispersion (R's predict.lm), normal quantiles otherwise.
  */
-function computeIntervals(eta, X, covariance, level, link = null) {
+function computeIntervals(eta, X, model, level, prediction, link = null) {
   if (!Number.isFinite(level) || level <= 0 || level >= 1) {
     throw new Error('GLM confidence level must be strictly between 0 and 1');
   }
-  const z = -normal.quantile((1 - level) / 2);
-  const covMatrix = new Matrix(covariance);
+  const linear = model.family === 'gaussian' && model.link === 'identity';
+  if (prediction && !linear) {
+    throw new Error(
+      "GLM prediction intervals are for gaussian identity models (R's predict.lm); use interval: 'confidence'",
+    );
+  }
+  const t = linear && model.dispersionEstimated && model.dfResidual > 0;
+  const q = t
+    ? studentT.quantile(1 - (1 - level) / 2, { nu: model.dfResidual, mu: 0, sigma: 1 })
+    : -normal.quantile((1 - level) / 2);
+  const residualVariance = prediction ? model.dispersion : 0;
+  const covMatrix = new Matrix(model.covarianceMatrix);
 
   return eta.map((fit, i) => {
     const xi = Matrix.rowVector(X[i]);
-    const variance = xi.mmul(covMatrix).mmul(xi.transpose()).get(0, 0);
-    const margin = z * Math.sqrt(Math.max(0, variance));
+    const variance = xi.mmul(covMatrix).mmul(xi.transpose()).get(0, 0) + residualVariance;
+    const margin = q * Math.sqrt(Math.max(0, variance));
     const lower = fit - margin;
     const upper = fit + margin;
     if (!link) return { fit, lower, upper };

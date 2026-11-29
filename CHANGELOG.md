@@ -41,9 +41,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `'ps'`, `'bs'` is mgcv's B-spline (it was the same basis as `'cr'`).
 - GAM: `lambda` is mgcv's `sp`; `lambdaMin`, `lambdaMax` and `nSteps` (the
   old grid search) are gone; `linear` enters features as parametric terms.
+- **Behaviour change: classes in sorted order everywhere**, as scikit-learn's `classes_` and ds's formula factor levels (numbers by value, strings in code-point order): a table's label column was coded in first-appearance order, so `classes_`, `predictProba` keys, `LDA` classes and a column-name binomial GLM's success level (now R's) change; `KNNClassifier` and `GAMClassifier` now set `classes_` on arrays too; `metrics.confusionMatrix`, `plotConfusionMatrix` and `preprocessing.LabelEncoder` sort numbers by value (they sorted them as text).
+- **Behaviour change: `KNNClassifier`/`KNNRegressor` with `weights: 'distance'`** count only the neighbours at distance zero when there are any (weight 1 each), as scikit-learn (they weighed them 1e9); a tied `KNNClassifier` vote goes to the first class in sorted order (was the nearer neighbour's).
+- **Behaviour change: `RandomForestClassifier.predict` is the most probable class of `predictProba`** (the first in `classes_` on a tie), as scikit-learn, so the two always agree; it was the trees' majority vote, and predictions can change. `DecisionTreeClassifier` leaf ties also go to the first class.
 
 ### Fixed
 
+- GLM multiclass fits order numeric classes by value (2, 3, 10), as R's `factor`; they sorted them as text.
+- GLM `toJSON` keeps NaN and ±Infinity in the fit (a perfect fit's `logLik` is Infinity, as R's); they reloaded as null.
+- Random forest out-of-bag score: the argmax of the trees' averaged leaf shares, as scikit-learn's `oob_score_` (was a majority vote); for regression, R² over the rows that have out-of-bag trees.
+- A GLM fit on arrays with a response of labels, `fit(X, ['Adelie', 'Gentoo', …])` (binomial, `multiclass: 'multinomial'` or `'ovr'`), returned NaN: labels are a factor as in formula and table fits (R's `glm`, `nnet::multinom`).
+- `GridSearchCV`, `tuning.GridSearchCV` and `tuning.RandomSearchCV` on a table with a label column fit and scored the candidates on codes, so the best model predicted 0/1/2: they now get the labels and predict labels.
+- **JSON round trips restore every estimator**: `DecisionTree*`, `RandomForest*` (whose `predict` gave `null`s), `GradientBoosting*`, `KNN*` and `GAM*` saved no fitted state; `Pipeline` takes any of ds's estimators as steps, and `BranchPipeline` and `GridSearchCV` save their branches and best estimator. A parameter that is a function (a custom metric) is an error rather than silently lost.
+- `metrics.adjustedRandIndex` returned NaN on degenerate partitions (one cluster each, all singletons, fewer than two rows): it is scikit-learn's `adjusted_rand_score`, 1 there, from exact pair counts; `1` and `'1'` are different labels.
+- `silhouetteSamples` and `kmeans.silhouetteScore` gave a row alone in its cluster silhouette 1: it is 0, as scikit-learn and Rousseeuw; `silhouetteScore` takes any labels (it needed 0 … k-1).
 - **GLM formula fits drop incomplete rows**, like R's `na.omit`: a row missing
   a value in any variable of the formula (or a weights/offset column) is left
   out of the fit, `n`, residuals and summary. Before, missing values were
@@ -143,6 +154,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The GLM diagnostic plots (`residualPlot`, `qqPlot`, ...) return
   specifications with `.show(Plot)`, as the other plot functions; `qqPlot`'s
   normal quantiles are exact in float64.
+- Mixed-model `summary()` labels as lme4's: `lmer` fits "t value" (was "z value"), no p-values; `glmer` fits "z value" and a `Pr(>|z|)` column.
+- GLM `predict(…, { interval })` of a gaussian identity fit uses t on the residual df, as R's `predict.lm` (was normal); `interval: 'prediction'` added for those fits; other families keep normal quantiles on the link scale (R's `predict.glm` standard errors).
+- **GLM null deviance, `dfNull` and pseudo-R² as R's `glm`**: with an offset the null model is refitted with it, and without an intercept it is `linkinv(offset)` on n df (both used the weighted mean of y).
+- `CompositionalOutlierDetector` p-values are the chi-squared upper tail, not `1 - cdf`: exact below 1e-16 instead of 0, as R's `pchisq(lower.tail = FALSE)`.
+- `residualsLeveragePlot` is R's `plot.lm` panel 5 (standardized Pearson residuals against leverage, Cook's distance contours at 0.5 and 1); it plotted residuals against the row index. New `glm.influence()`: hat values, `rstandard`, Cook's distance, as R's.
+- `residualPlot`, `qqPlot` and `scaleLocationPlot` are R's `plot.lm` panels 1 to 3 for a `glm`: deviance residuals and `rstandard` against the linear predictor, Q-Q at R's `ppoints`; they divided raw residuals by the dispersion's square root, ignoring leverage. Their points are now `predicted` (was `fitted`).
+- GLM `confint()` documents that it is R's `confint.default()` (normal quantiles), and the summary's interval column names its quantiles (`95% CI (t, 57 df)` or `95% CI (z)`).
 
 ### Documentation
 

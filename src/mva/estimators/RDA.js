@@ -1,4 +1,4 @@
-import { Transformer } from '../../core/estimators/estimator.js';
+import { Transformer, registerSerializable } from '../../core/estimators/estimator.js';
 import { normalize } from '../../core/table.js';
 import * as rda from '../rda.js';
 import { normalizeScaling, toLoadingObjects, toScoreObjects } from '../scaling.js';
@@ -308,5 +308,8 @@ export class RDA extends Transformer {
     return inst;
   }
 }
+
+
+registerSerializable({ RDA });
 
 export default RDA;

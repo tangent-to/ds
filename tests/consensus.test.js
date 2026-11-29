@@ -1,8 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ConsensusCluster } from '../src/clustering/ConsensusCluster.js';
 import { HCA } from '../src/ml/estimators/HCA.js';
 import { KMeans } from '../src/ml/estimators/KMeans.js';
+import { adjustedRandIndex } from '../src/ml/metrics.js';
 
 // SciPy connected components and sklearn adjusted_rand_score:
 // tests_compare-to-python/consensus_reference.py
@@ -43,6 +48,41 @@ describe('ConsensusCluster against SciPy and scikit-learn', () => {
     for (const { a, b, ari } of ref.pairs) {
       expect(Math.abs(cc._adjustedRandIndex(a, b) - ari)).toBeLessThanOrEqual(TOL);
       expect(Math.abs(cc._adjustedRandIndex(b, a) - ari)).toBeLessThanOrEqual(TOL);
+    }
+  });
+});
+
+// sklearn's adjusted_rand_score on edge cases (tests_compare-to-python/clustering_metrics.py)
+const metricsRef = JSON.parse(readFileSync(new URL('./fixtures/clustering-metrics-sklearn.json', import.meta.url), 'utf8'));
+
+describe('ml.metrics.adjustedRandIndex is sklearn\'s adjusted_rand_score', () => {
+  it.each(metricsRef.ari.map((c) => [c.name, c]))('%s', (_name, { a, b, ari }) => {
+    // The pair counts are exact integers, so the score is sklearn's to the bit
+    expect(adjustedRandIndex(a, b)).toBe(ari);
+    expect(adjustedRandIndex(b, a)).toBe(ari);
+  });
+
+  it('on the consensus pairs, degenerate partitions included', () => {
+    for (const { a, b, ari } of ref.pairs) {
+      expect(Math.abs(adjustedRandIndex(a, b) - ari)).toBeLessThanOrEqual(TOL);
+    }
+  });
+
+  it('keeps labels of different types apart (1 is not "1")', () => {
+    expect(adjustedRandIndex([1, 1, '1', '1'], [0, 0, 1, 1])).toBe(1);
+  });
+
+  it.skipIf(process.env.TANGENT_REGRESSION_REFERENCES !== '1')('the Python script still reproduces the fixture', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clustering-metrics-'));
+    try {
+      const out = join(dir, 'clustering-metrics-sklearn.json');
+      const script = fileURLToPath(new URL('../tests_compare-to-python/clustering_metrics.py', import.meta.url));
+      execFileSync('python3', [script, out], { encoding: 'utf8', timeout: 60_000 });
+      const { meta: _m1, ...fresh } = JSON.parse(readFileSync(out, 'utf8'));
+      const { meta: _m2, ...committed } = metricsRef;
+      expect(fresh).toEqual(committed);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

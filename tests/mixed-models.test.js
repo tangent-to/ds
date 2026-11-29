@@ -104,6 +104,46 @@ describe('mixed models match lme4 at its optimum', () => {
   }
 });
 
+// lme4's summary(): lmer prints "t value" and no p-values, glmer "z value"
+// and Pr(>|z|), Wald p-values (here at the converged standard errors)
+const fixedEffectRows = (text) => {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => line.includes('Estimate'));
+  return { header: lines[start], rows: lines.slice(start + 1, lines.findIndex((l, i) => i > start && !l.trim())) };
+};
+
+describe('mixed-model summaries label their statistics as lme4', () => {
+  for (const [name, spec] of Object.entries(r.fits)) {
+    it(name, () => {
+      const model = fit(spec);
+      const R = spec.tight;
+      const statistic = R.statistic.split(' ')[0];
+      const { header, rows } = fixedEffectRows(model.summary());
+      expect(header).toContain(R.statistic);
+      expect(header).not.toContain(statistic === 't' ? 'z value' : 't value');
+      expect(header).toContain('95% CI (z)');
+      const html = model._repr_html_();
+      expect(html).toContain(`${statistic} value`);
+      if (R.p === null) {
+        expect(header).not.toMatch(/Pr\(>/);
+        expect(html).not.toContain('Pr(&gt;');
+        return;
+      }
+      expect(header).toContain('Pr(>|z|)');
+      expect(html).toContain('Pr(&gt;|z|)');
+      // Relative to 2 z |dz|, z times the 1e-4 agreement of the standard errors
+      const p = model.pvalues();
+      list(R.p).forEach((ref, i) => {
+        const z = Math.abs(R.fixef[i] / list(R.se)[i]);
+        expect(Math.abs(p[i] - ref) / ref, `p ${i}`).toBeLessThanOrEqual(Math.max(1e-6, 2 * z * z * TOL.glmm.se));
+        const printed = rows[i].trim().split(/\s+/).at(-3);
+        expect(printed === '<2e-16' ? 0 : Number(printed), `printed p ${i}`)
+          .toBeCloseTo(p[i] < 2e-16 ? 0 : Number(p[i].toPrecision(4)), 12);
+      });
+    });
+  }
+});
+
 describe('mixed models against lme4 with its default controls', () => {
   // The default gaussian fits stop within ~4e-5 of the optimum (sleepstudy,
   // ML); the default glmer fits within ~1e-3, from PIRLS's tolerance of 1e-7.

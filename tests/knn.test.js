@@ -58,6 +58,30 @@ describe('KNN estimators', () => {
       expect(model.score(rows.map((r) => r.species), c.predicted)).toBe(c.accuracy);
     });
 
+    it('the cases include tied votes (lowest class wins) and, with distance weights, neighbours at distance zero', () => {
+      expect(ref.knn.reduce((n, c) => n + c.tiedVotes, 0)).toBeGreaterThan(0);
+      expect(ref.knn.find((c) => c.options.weights === 'distance').zeroDistance).toBeGreaterThan(0);
+    });
+
+    it('fit on arrays: the same classes_ (sorted), predictions and probabilities', () => {
+      const toX = (rows) => rows.map((r) => ref.features.map((f) => r[f]));
+      for (const c of ref.knn) {
+        const model = new KNNClassifier(c.options).fit(toX(ref.train), ref.train.map((r) => r.species));
+        expect(model.classes_).toEqual(c.classes);
+        const rows = toX(c.rows.map((i) => ref.test[i]));
+        expect(model.predict(rows)).toEqual(c.predicted);
+        expect(model.predictProba(rows).map((p) => Object.keys(p))).toEqual(rows.map(() => c.classes));
+        expect(model.predictProba(rows).map((p) => c.classes.map((k) => p[k]))).toEqual(c.proba);
+      }
+    });
+
+    it('a tied vote goes to the first class in sorted order, whatever the neighbours\' order', () => {
+      // Two neighbours each side; the nearer is 'b' (sklearn: 'a', the lower class)
+      const model = new KNNClassifier({ k: 2 }).fit([[0], [3]], ['b', 'a']);
+      expect(model.predict([[1]])).toEqual(['a']);
+      expect(new KNNClassifier({ k: 4 }).fit([[0], [1], [5], [6]], [2, 2, 1, 1]).predict([[0]])).toEqual([1]);
+    });
+
     it('is fitted after fit, so score() and isFitted() work', () => {
       const model = new KNNClassifier({ k: 5 });
       expect(model.isFitted()).toBe(false);
@@ -98,6 +122,20 @@ describe('KNN estimators', () => {
       const predicted = reg.predict([[0], [1], [2], [3]]);
       expect(predicted).toEqual([1, 1, 3, 5]);
       expect(reg.score([0, 2, 4, 6], predicted)).toBeCloseTo(1 - 4 / 20, 14);
+    });
+
+    it('with distance weights, averages only the neighbours at distance zero when there are any, as scikit-learn', () => {
+      // KNeighborsRegressor(weights='distance') on penguin bill length to depth
+      // (tests_compare-to-python/classifiers_reference.py)
+      const c = ref.knnRegression;
+      expect(c.zeroDistance).toBeGreaterThan(0);
+      const reg = new KNNRegressor(c.options).fit(ref.train.map((r) => [r[c.feature]]), ref.train.map((r) => r[c.target]));
+      const predicted = reg.predict(c.rows.map((i) => [ref.test[i][c.feature]]));
+      predicted.forEach((p, i) => {
+        expect(Math.abs(p - c.predicted[i]), `row ${c.rows[i]}`).toBeLessThanOrEqual(1e-15 * Math.abs(c.predicted[i]));
+      });
+      // By hand: two rows at distance zero (targets 1 and 3), a third at distance 1
+      expect(new KNNRegressor({ k: 3, weights: 'distance' }).fit([[0], [0], [1]], [1, 3, 10]).predict([[0]])).toEqual([2]);
     });
 
     it('should predict average of neighbors', () => {

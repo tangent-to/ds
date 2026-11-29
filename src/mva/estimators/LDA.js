@@ -17,7 +17,7 @@
  * exposes .predict(), .transform(), .summary(), .toJSON()/fromJSON().
  */
 
-import { Classifier } from '../../core/estimators/estimator.js';
+import { Classifier, registerSerializable } from '../../core/estimators/estimator.js';
 import { LabelEncoder } from '../../core/table.js';
 import * as ldaFn from '../lda.js';
 import { normalizeScaling, toLoadingObjects, toScoreObjects } from '../scaling.js';
@@ -217,5 +217,8 @@ export class LDA extends Classifier {
     return inst;
   }
 }
+
+
+registerSerializable({ LDA });
 
 export default LDA;

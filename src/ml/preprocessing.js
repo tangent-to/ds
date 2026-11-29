@@ -3,6 +3,7 @@
  */
 
 import * as table from '../core/table.js';
+import { registerSerializable } from '../core/estimators/estimator.js';
 import { mean, stddev } from '../core/math.js';
 
 function prepareTableMatrix(
@@ -343,10 +344,10 @@ export class MinMaxScaler {
 /**
  * Encode target labels with value between 0 and n_classes-1
  *
- * Note: distinct from the internal core/table.js LabelEncoder used by
- * prepareX/prepareXY (which keeps first-seen class order and is persisted
- * with fitted models). This one sorts classes and supports table
- * descriptors; the two are intentionally separate.
+ * Classes are sorted as scikit-learn's `classes_`: numbers by value, strings
+ * in code-point order (missing values, if any, last). Distinct from the
+ * internal core/table.js LabelEncoder used by prepareX/prepareXY (persisted
+ * with fitted models, same order); this one supports table descriptors.
  */
 export class LabelEncoder {
   constructor() {
@@ -384,7 +385,8 @@ export class LabelEncoder {
    */
   fit(y) {
     const { values, column } = this._extractLabelVector(y, { fallbackColumn: this._tableColumn });
-    this.classes = [...new Set(values)].sort();
+    const missing = [...new Set(values.filter((v) => v === null || v === undefined || Number.isNaN(v)))];
+    this.classes = [...table.sortedLabels(values), ...missing];
     this.classMap = new Map(this.classes.map((c, i) => [c, i]));
     this._tableColumn = column || null;
     return this;
@@ -1173,3 +1175,5 @@ export function transformWithPipeline({ data, pipeline, verbose = false }) {
 export const preprocessCategorical = preprocess;
 
 export { trainTestSplit } from './validation.js';
+
+registerSerializable({ StandardScaler });

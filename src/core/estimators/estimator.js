@@ -10,8 +10,20 @@
  * Subclasses should implement `fit(...)` and `predict(...)` / `transform(...)`
  */
 
-import { prepareX, prepareXY } from "../table.js";
+import { LabelEncoder, OneHotEncoder, prepareX, prepareXY, sortedLabels } from "../table.js";
+import { decodeState, encodeState, registerSerializable, restoreFields, serializableName } from "./state.js";
 import { mean } from "../math.js";
+
+/**
+ * Whether a classifier fit without a label encoder codes its classes by their
+ * index in `classes_` (labels other than numbers: strings, booleans), rather
+ * than keeping the labels
+ * @param {Array} classes
+ * @returns {boolean}
+ */
+function codedClasses(classes) {
+  return !classes.every((c) => typeof c === "number");
+}
 
 /**
  * Minimal base Estimator
@@ -296,30 +308,64 @@ export class Estimator {
   }
 
   /**
-   * Serialize minimal model metadata.
-   * Subclasses may override to include learned parameters.
+   * The estimator, fitted or not, as a plain object for `JSON.stringify`;
+   * the class's `fromJSON` restores it, predicting as before. Every field is
+   * saved (nested estimators, trees and encoders included), as are numbers
+   * JSON cannot hold (NaN, ±Infinity). A parameter that is a function (a
+   * custom metric or criterion) cannot be saved and throws; `random`, used
+   * only when fitting, is left out. Subclasses with their own format override
+   * this and `fromJSON`.
+   * @returns {Object}
    */
   toJSON() {
+    const params = this.getParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (typeof value === "function" && key !== "random") {
+        throw new Error(
+          `${this.constructor.name}.toJSON: the parameter '${key}' is a function, which JSON cannot hold`,
+        );
+      }
+    }
+    // Fields only fitting uses (a class lists them in `_transientFields`) are not saved
+    const fields = { ...this };
+    for (const key of this.constructor._transientFields ?? []) delete fields[key];
     return {
-      params: this.getParams(),
+      __class__: serializableName(this.constructor) ?? this.constructor.name,
+      params: encodeState(params, "params"),
       fitted: !!this.fitted,
-      state: this._state || {},
-      warnings: this._warnings || []
+      fields: encodeState(fields, this.constructor.name),
     };
   }
 
   /**
-   * Basic deserialization. Subclasses should override if they need
-   * to restore learned arrays / matrices.
+   * An estimator from `toJSON()`'s object: built with its parameters, then
+   * given the saved fields. (An object from an older version, with `state`
+   * instead of `fields`, restores the parameters and that state only.)
    * @param {Object} obj
    * @returns {Estimator}
    */
   static fromJSON(obj = {}) {
-    const inst = new this(obj.params || {});
+    const inst = this._fromParams(decodeState(obj.params || {}));
+    if (obj.fields) {
+      restoreFields(inst, obj.fields);
+      if (typeof inst._afterRestore === "function") inst._afterRestore();
+      return inst;
+    }
     if (obj.state) inst._state = obj.state;
     inst.fitted = !!obj.fitted;
     inst._warnings = obj.warnings || [];
     return inst;
+  }
+
+  /**
+   * A new instance from saved parameters, for `fromJSON`; classes whose
+   * constructor takes other arguments override it.
+   * @param {Object} params
+   * @returns {Estimator}
+   * @protected
+   */
+  static _fromParams(params) {
+    return new this(params);
   }
 
   /**
@@ -579,22 +625,15 @@ export class Classifier extends Estimator {
         return { numericY, classes: this.labelEncoder_.classes_.slice() };
       }
     } else {
-      // No encoder - handle string or numeric labels
-      const uniqueLabels = Array.from(new Set(preparedY));
-
-      if (typeof uniqueLabels[0] === "string") {
-        // Create our own mapping for string labels
-        const classes = uniqueLabels.sort();
-        const classMap = {};
-        classes.forEach((label, idx) => (classMap[label] = idx));
-        const numericY = preparedY.map((label) => classMap[label]);
-        return { numericY, classes };
-      } else {
-        // Already numeric
-        const numericY = preparedY;
-        const classes = uniqueLabels.sort((a, b) => a - b);
+      // No encoder: string labels are coded by their index in sorted order
+      // (as scikit-learn's classes_), numeric labels kept
+      const classes = sortedLabels(preparedY);
+      if (codedClasses(classes)) {
+        const classMap = new Map(classes.map((label, idx) => [label, idx]));
+        const numericY = preparedY.map((label) => classMap.get(label));
         return { numericY, classes };
       }
+      return { numericY: preparedY, classes };
     }
   }
 
@@ -608,7 +647,7 @@ export class Classifier extends Estimator {
     if (this.labelEncoder_) {
       return this.classes_.map((label) => this.labelEncoder_.classes_.indexOf(label));
     }
-    if (typeof this.classes_[0] === "string") {
+    if (codedClasses(this.classes_)) {
       return this.classes_.map((_label, i) => i);
     }
     return this.classes_.slice();
@@ -624,7 +663,7 @@ export class Classifier extends Estimator {
       return this.labelEncoder_.inverseTransform(predictions);
     }
     // If we have classes_ but no encoder, manually decode
-    if (this.classes_ && typeof this.classes_[0] === "string") {
+    if (this.classes_ && codedClasses(this.classes_)) {
       return predictions.map((pred) => this.classes_[pred]);
     }
     return predictions;
@@ -703,3 +742,7 @@ export class Transformer extends Estimator {
     return this.transform(...args);
   }
 }
+
+registerSerializable({ LabelEncoder, OneHotEncoder });
+
+export { registerSerializable };

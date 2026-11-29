@@ -19,7 +19,7 @@
  * such as summary(), toJSON(), and fromJSON().
  */
 
-import { Transformer } from '../../core/estimators/estimator.js';
+import { Transformer, registerSerializable } from '../../core/estimators/estimator.js';
 import { prepareX } from '../../core/table.js';
 import * as pcaFn from '../pca.js';
 import { normalizeScaling, toScoreObjects, toLoadingObjects } from '../scaling.js';
@@ -225,5 +225,8 @@ export class PCA extends Transformer {
     return inst;
   }
 }
+
+
+registerSerializable({ PCA });
 
 export default PCA;

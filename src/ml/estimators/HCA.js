@@ -1,4 +1,4 @@
-import { Estimator } from '../../core/estimators/estimator.js';
+import { Estimator, registerSerializable } from '../../core/estimators/estimator.js';
 import { prepareX } from '../../core/table.js';
 import * as hca from '../hca.js';
 
@@ -158,5 +158,8 @@ export class HCA extends Estimator {
     return inst;
   }
 }
+
+
+registerSerializable({ HCA });
 
 export default HCA;

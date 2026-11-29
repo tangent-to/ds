@@ -2,7 +2,7 @@
  * Gaussian process regressor (scikit-learn style).
  */
 
-import { Regressor } from '../../core/estimators/estimator.js';
+import { Regressor, registerSerializable } from '../../core/estimators/estimator.js';
 import { cholesky, choleskySolve, toMatrix } from '../../core/linalg.js';
 import { prepareXY } from '../../core/table.js';
 import { lbfgs, makeBoundsTransform } from '../../core/optimize.js';
@@ -1107,3 +1107,5 @@ export class GaussianProcessRegressor extends Regressor {
     return gp;
   }
 }
+
+registerSerializable({ GaussianProcessRegressor });

@@ -7,9 +7,12 @@ species, split into train (rows i % 4 != 0) and test (i % 4 == 0):
 - KNeighborsClassifier predictions, predict_proba and accuracy_score for a
   few k and weights. It searches a KD-tree, which computes each distance as
   sqrt(sum((x - y)^2)), as ds does (brute force expands the square and is off
-  in the last digits). Test rows whose neighbours or vote are tied are left
-  out: ds and sklearn break those ties by different rules (ds: the nearer
-  neighbour, sklearn: the lower index or class).
+  in the last digits). Tied votes (the lowest class wins) and neighbours at
+  distance zero (with weights='distance', they alone count) are included;
+  test rows whose k-th and (k+1)-th neighbours are equally far are left out,
+  as which of them is among the k nearest depends on the search.
+- GridSearchCV over KNeighborsClassifier's n_neighbors: fold scores, best
+  k and the refit model's predictions.
 - VotingClassifier(voting='hard') on fixed branch predictions, with and
   without weights, ties included (sklearn takes the first class in sorted
   order).
@@ -26,7 +29,8 @@ import sklearn
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.ensemble import VotingClassifier
 from sklearn.metrics import accuracy_score
-from sklearn.neighbors import KNeighborsClassifier
+from sklearn.model_selection import GridSearchCV, KFold
+from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, "..", "tests", "fixtures")
@@ -49,31 +53,32 @@ X_test = np.array([[r[c] for c in FEATURES] for r in test], dtype=np.float64)
 y_test = np.array([r["species"] for r in test])
 
 
-def untied(k, weights):
-    """Test rows whose k neighbours and winning class are the same under any tie rule."""
+def untied(k):
+    """Test rows whose k nearest neighbours are the same under any tie rule."""
     keep = []
     for i, x in enumerate(X_test):
         d = np.sqrt(((X_train - x) ** 2).sum(axis=1))
         order = np.sort(d)
         if order[k - 1] == order[k]:
-            continue  # which rows are the k nearest depends on the tie rule
-        if weights == "distance" and order[0] == 0:
-            continue  # sklearn counts only the zero-distance rows
-        nearest = np.argsort(d, kind="stable")[:k]
-        w = np.ones(k) if weights == "uniform" else 1 / d[nearest]
-        votes = {}
-        for label, wi in zip(y_train[nearest], w):
-            votes[label] = votes.get(label, 0) + wi
-        top = sorted(votes.values(), reverse=True)
-        if len(top) > 1 and top[0] == top[1]:
-            continue  # the vote is tied
+            continue  # which rows are the k nearest depends on the search
         keep.append(i)
     return keep
 
 
+def tied_votes(k, rows):
+    """How many of the rows have a tied uniform vote among their k neighbours."""
+    tied = 0
+    for i in rows:
+        d = np.sqrt(((X_train - X_test[i]) ** 2).sum(axis=1))
+        _, counts = np.unique(y_train[np.argsort(d, kind="stable")[:k]], return_counts=True)
+        top = np.sort(counts)[::-1]
+        tied += len(top) > 1 and top[0] == top[1]
+    return int(tied)
+
+
 knn_cases = []
-for k, weights in [(5, "uniform"), (8, "uniform"), (7, "distance")]:
-    keep = untied(k, weights)
+for k, weights in [(5, "uniform"), (8, "uniform"), (7, "distance"), (4, "uniform"), (2, "uniform")]:
+    keep = untied(k)
     model = KNeighborsClassifier(n_neighbors=k, weights=weights, algorithm="kd_tree").fit(X_train, y_train)
     predicted = model.predict(X_test[keep])
     knn_cases.append({
@@ -83,7 +88,42 @@ for k, weights in [(5, "uniform"), (8, "uniform"), (7, "distance")]:
         "predicted": predicted.tolist(),
         "proba": model.predict_proba(X_test[keep]).tolist(),
         "accuracy": accuracy_score(y_test[keep], predicted),
+        "tiedVotes": tied_votes(k, keep),
+        "zeroDistance": int(sum(np.min(np.sqrt(((X_train - X_test[i]) ** 2).sum(axis=1))) == 0 for i in keep)),
     })
+
+# KNeighborsRegressor with weights='distance' on one feature (bill length, to
+# bill depth): many test rows have a training row at distance zero, whose
+# targets alone are averaged
+x_train = X_train[:, :1]
+x_test = X_test[:, :1]
+d_train = np.array([r["bill_depth_mm"] for r in train])
+k_reg = 3
+keep_reg = [i for i, x in enumerate(x_test) if np.sort(np.abs(x_train[:, 0] - x[0]))[k_reg - 1]
+            != np.sort(np.abs(x_train[:, 0] - x[0]))[k_reg]]
+regressor = KNeighborsRegressor(n_neighbors=k_reg, weights="distance", algorithm="kd_tree").fit(x_train, d_train)
+knn_regression = {
+    "options": {"k": k_reg, "weights": "distance"},
+    "feature": "bill_length_mm",
+    "target": "bill_depth_mm",
+    "rows": keep_reg,
+    "predicted": regressor.predict(x_test[keep_reg]).tolist(),
+    "zeroDistance": int(sum(np.min(np.abs(x_train[:, 0] - x_test[i, 0])) == 0 for i in keep_reg)),
+}
+
+# GridSearchCV over KNeighborsClassifier's n_neighbors on the string species,
+# unshuffled 5-fold, accuracy, refit on all the training rows
+search = GridSearchCV(
+    KNeighborsClassifier(algorithm="kd_tree"), {"n_neighbors": [1, 3, 5, 9, 15, 25]},
+    scoring="accuracy", cv=KFold(5), refit=True,
+).fit(X_train, y_train)
+grid_search = {
+    "grid": {"k": [1, 3, 5, 9, 15, 25]},
+    "folds": 5,
+    "bestK": int(search.best_params_["n_neighbors"]),
+    "meanScores": search.cv_results_["mean_test_score"].tolist(),
+    "predicted": search.predict(X_test).tolist(),
+}
 
 
 class Fixed(ClassifierMixin, BaseEstimator):
@@ -132,6 +172,8 @@ fixture = {
     "train": train,
     "test": test,
     "knn": knn_cases,
+    "knnRegression": knn_regression,
+    "gridSearch": grid_search,
     "vote": vote_cases,
 }
 json.dumps(fixture, allow_nan=False)  # refuse NaN or inf that slipped through

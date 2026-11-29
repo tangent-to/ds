@@ -4,7 +4,7 @@
  * Provides a scikit-learn style interface around the functional CCA utilities.
  */
 
-import { Transformer } from '../../core/estimators/estimator.js';
+import { Transformer, registerSerializable } from '../../core/estimators/estimator.js';
 import * as ccaFn from '../cca.js';
 
 /**
@@ -139,5 +139,8 @@ export class CCA extends Transformer {
     return inst;
   }
 }
+
+
+registerSerializable({ CCA });
 
 export default CCA;

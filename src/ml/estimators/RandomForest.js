@@ -3,7 +3,7 @@
  */
 
 import { createRng } from '@tangent.to/proba';
-import { Classifier, Regressor, Estimator } from "../../core/estimators/estimator.js";
+import { Classifier, Regressor, Estimator, registerSerializable } from "../../core/estimators/estimator.js";
 import { prepareXY, prepareX } from "../../core/table.js";
 import {
   DecisionTreeClassifier,
@@ -288,10 +288,12 @@ class RandomForestBase extends Estimator {
         featureImportances[f] += treeImportances[f];
       }
 
-      // Compute OOB predictions if enabled
+      // Compute OOB predictions if enabled: a classification tree's leaf
+      // class shares (averaged as scikit-learn's oob_decision_function_), a
+      // regression tree's prediction
       if (this.oobScore && oobIndices.length > 0) {
         const oobX = oobIndices.map((idx) => X[idx]);
-        const oobPreds = tree.predict(oobX);
+        const oobPreds = this.task === "classification" ? tree.predictProba(oobX) : tree.predict(oobX);
         oobIndices.forEach((idx, j) => {
           oobPredictions[idx].push(oobPreds[j]);
         });
@@ -324,59 +326,38 @@ class RandomForestBase extends Estimator {
     let mse = 0;
 
     if (this.task === "classification") {
+      // Classes in sorted order, so a tie goes to the first, as scikit-learn's argmax
+      const classes = [...this.classes].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      const decision = oobPredictions.map((probas) => {
+        if (probas.length === 0) return null;
+        return classes.map((c) => probas.reduce((t, p) => t + (p[c] || 0), 0) / probas.length);
+      });
       for (let i = 0; i < n; i++) {
-        if (oobPredictions[i].length === 0) continue;
+        if (!decision[i]) continue;
         validCount++;
-
-        // Majority vote
-        const counts = new Map();
-        oobPredictions[i].forEach((pred) => {
-          counts.set(pred, (counts.get(pred) || 0) + 1);
-        });
-        let bestLabel = null;
-        let bestCount = -Infinity;
-        for (const [label, count] of counts.entries()) {
-          if (count > bestCount) {
-            bestCount = count;
-            bestLabel = label;
-          }
-        }
-
-        if (bestLabel === yTrue[i]) {
-          correct++;
-        }
+        let best = 0;
+        for (let k = 1; k < classes.length; k++) if (decision[i][k] > decision[i][best]) best = k;
+        if (classes[best] === yTrue[i]) correct++;
       }
-
       this._oobScore = validCount > 0 ? correct / validCount : null;
+      this._oobDecisionFunction = decision;
+      return;
     } else {
-      // Regression: compute MSE
-      for (let i = 0; i < n; i++) {
-        if (oobPredictions[i].length === 0) continue;
-        validCount++;
-
-        const meanPred =
-          oobPredictions[i].reduce((a, b) => a + b, 0) /
-          oobPredictions[i].length;
-        const error = meanPred - yTrue[i];
-        mse += error * error;
-      }
-
-      // For regression, OOB score is R^2 score
+      // Regression: R² of the mean OOB prediction, over the rows that have one
+      const rows = [];
+      for (let i = 0; i < n; i++) if (oobPredictions[i].length > 0) rows.push(i);
+      validCount = rows.length;
+      const meanPred = (i) => oobPredictions[i].reduce((a, b) => a + b, 0) / oobPredictions[i].length;
+      for (const i of rows) mse += (meanPred(i) - yTrue[i]) ** 2;
       if (validCount > 0) {
-        const yMean = yTrue.reduce((a, b) => a + b, 0) / yTrue.length;
-        let totalSS = 0;
-        for (let i = 0; i < n; i++) {
-          if (oobPredictions[i].length === 0) continue;
-          const error = yTrue[i] - yMean;
-          totalSS += error * error;
-        }
+        const yMean = rows.reduce((t, i) => t + yTrue[i], 0) / validCount;
+        const totalSS = rows.reduce((t, i) => t + (yTrue[i] - yMean) ** 2, 0);
         this._oobScore = totalSS > 0 ? 1 - mse / totalSS : null;
       } else {
         this._oobScore = null;
       }
+      this._oobDecisionFunction = oobPredictions.map((p, i) => (p.length ? meanPred(i) : null));
     }
-
-    this._oobDecisionFunction = oobPredictions;
   }
 
   _predictRaw(X) {
@@ -495,7 +476,9 @@ class RandomForestBase extends Estimator {
 }
 
 /**
- * Random forest classifier: bootstrapped CART trees (Gini), majority vote.
+ * Random forest classifier: bootstrapped CART trees (Gini); `predictProba`
+ * averages the trees' leaf class shares and `predict` takes its most
+ * probable class (the first of `classes_` on a tie), as scikit-learn's.
  *
  * Fit on arrays, `fit(X, y, sampleWeight)`, or on a table (an array of row
  * objects, or an Arquero table), `fit({ X: ['x1', 'x2'], y: 'label', data })`;
@@ -576,14 +559,20 @@ export class RandomForestClassifier extends Classifier {
   }
 
   /**
-   * Predict class labels for samples in X.
+   * Predict class labels for samples in X: the class of highest
+   * `predictProba` (the first in `classes_` order on a tie), as
+   * scikit-learn's RandomForestClassifier, so the two always agree.
    * @param {Array<Array<number>>|Object} X - Feature matrix, or `{ data }`
    * @returns {Array<number>|Array<string>} Predicted class labels
    */
   predict(X) {
-    const predictions = this.forest._predictRaw(X);
-    // Use centralized label decoder
-    return this._decodeLabels(predictions);
+    return this._meanProba(X).map((p) => {
+      let best = 0;
+      for (let k = 1; k < p.length; k++) {
+        if (p[k] > p[best]) best = k;
+      }
+      return this.classes_[best];
+    });
   }
 
   /**
@@ -592,14 +581,28 @@ export class RandomForestClassifier extends Classifier {
    * @returns {Array<Object<string, number>>} One object per row, keyed by class label in `classes_` order
    */
   predictProba(X) {
+    return this._meanProba(X).map((p) => {
+      const dist = {};
+      this.classes_.forEach((label, k) => {
+        dist[label] = p[k];
+      });
+      return dist;
+    });
+  }
+
+  /**
+   * Each row's mean of the trees' leaf class shares, one per class of
+   * `classes_`, summed tree by tree as scikit-learn.
+   * @private
+   */
+  _meanProba(X) {
     this._ensureFitted('predictProba');
     const data = preparePredict(X, this.forest.columns);
-    const proba = [];
     // The trees are fit on the class codes, and key their leaf shares by them
     const codes = this._classCodes();
     const total = this.forest.trees.length;
 
-    for (const row of data) {
+    return data.map((row) => {
       const sums = codes.map(() => 0);
       this.forest.trees.forEach((tree) => {
         const leafProba = tree.predictProba([row])[0];
@@ -607,13 +610,8 @@ export class RandomForestClassifier extends Classifier {
           sums[k] += leafProba[code] || 0;
         });
       });
-      const dist = {};
-      this.classes_.forEach((label, k) => {
-        dist[label] = sums[k] / total;
-      });
-      proba.push(dist);
-    }
-    return proba;
+      return sums.map((v) => v / total);
+    });
   }
 
   /**
@@ -720,6 +718,9 @@ export class RandomForestRegressor extends Regressor {
     return this.forest.decisionPath(X);
   }
 }
+
+
+registerSerializable({ RandomForestBase, RandomForestClassifier, RandomForestRegressor });
 
 export default {
   RandomForestClassifier,
