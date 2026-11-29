@@ -295,3 +295,25 @@ describe('PCA - Principal Component Analysis (class API)', () => {
     });
   });
 });
+
+describe('PCA input forms', () => {
+  const rows = Array.from({ length: 14 }, (_, i) => ({
+    a: (i % 7) + Math.sin(i), b: ((i * 3) % 5) + Math.cos(i), c: Math.cos(2 * i), d: Math.sin(3 * i) + i / 7, g: 'xyz'[i % 3],
+  }));
+  const matrix = rows.map((r) => [r.a, r.b, r.c]);
+
+  it('fit({ data, X }) uses the X columns, as transform does', () => {
+    const viaX = new PCA().fit({ data: rows, X: ['a', 'b', 'c'] });
+    const viaColumns = new PCA().fit({ data: rows, columns: ['a', 'b', 'c'] });
+    expect(viaX.model.eigenvalues).toEqual(viaColumns.model.eigenvalues);
+    expect(viaX.transform({ data: rows })).toEqual(viaColumns.transform({ data: rows }));
+  });
+
+  it('the functional transform takes the forms the functional fit takes', () => {
+    const model = pcaFns.fit({ data: rows, columns: ['a', 'b', 'c'] });
+    const expected = pcaFns.transform(model, matrix);
+    expect(pcaFns.transform(model, { data: rows, columns: ['a', 'b', 'c'] })).toEqual(expected);
+    expect(pcaFns.transform(model, { data: rows })).toEqual(expected); // the fitted columns
+    expect(pcaFns.transform(model, rows)).toEqual(expected);
+  });
+});

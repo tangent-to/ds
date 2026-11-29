@@ -20,7 +20,38 @@ import {
   Matern,
   SumKernel,
   WhiteKernel,
+  DotProduct,
 } from '../kernels/index.js';
+
+/**
+ * Rebuild a kernel from its `{ type, params }` (the class name and
+ * `getParams()`), sums recursively; bounds and blocks included.
+ * @param {{type: string, params: Object}} json
+ * @returns {Kernel}
+ */
+function kernelFromJSON({ type, params = {} }) {
+  switch (type) {
+    case 'RBF':
+      return new RBF(params);
+    case 'Matern':
+      // JSON writes Infinity as null
+      return new Matern({ ...params, nu: params.nu === null ? Infinity : params.nu });
+    case 'Periodic':
+      return new Periodic(params.lengthScale, params.period, params.variance);
+    case 'RationalQuadratic':
+      return new RationalQuadratic(params);
+    case 'ConstantKernel':
+      return new ConstantKernel(params);
+    case 'DotProduct':
+      return new DotProduct(params);
+    case 'WhiteKernel':
+      return new WhiteKernel(params);
+    case 'SumKernel':
+      return new SumKernel({ kernels: params.kernels.map(kernelFromJSON) });
+    default:
+      throw new Error(`Unknown kernel type: ${type} (fromJSON rebuilds the kernels of ds only)`);
+  }
+}
 
 /**
  * Seeded random number generator (Mulberry32)
@@ -1033,34 +1064,34 @@ export class GaussianProcessRegressor extends Regressor {
       XTrain: this._XTrain ? this._XTrain.to2DArray() : null,
       yTrain: this._yTrain,
       L: this._L ? this._L.to2DArray() : null,
-      alphaVector: this._alphaVector
+      alphaVector: this._alphaVector,
+      optimize: this.optimize,
+      nRestarts: this.nRestarts,
+      randomState: this._seed,
+      logMarginalLikelihood: this.logMarginalLikelihood_
     };
   }
 
   /**
-   * Rebuild a regressor from `toJSON()` output (RBF, Periodic and RationalQuadratic kernels only).
+   * Rebuild a regressor from `toJSON()` output, with any of ds's kernels
+   * (sums included); a custom `Kernel` subclass cannot be rebuilt.
    * @param {Object} json
    * @returns {GaussianProcessRegressor}
    */
   static fromJSON(json) {
-    let kernel;
-    switch (json.kernel.type) {
-      case 'RBF':
-        kernel = new RBF(json.kernel.params.lengthScale, json.kernel.params.variance);
-        break;
-      case 'Periodic':
-        kernel = new Periodic(json.kernel.params.lengthScale, json.kernel.params.period, json.kernel.params.variance);
-        break;
-      case 'RationalQuadratic':
-        kernel = new RationalQuadratic(json.kernel.params.lengthScale, json.kernel.params.alpha, json.kernel.params.variance);
-        break;
-      default:
-        throw new Error(`Unknown kernel type: ${json.kernel.type}`);
-    }
+    const kernel = kernelFromJSON(json.kernel);
 
-    const gp = new GaussianProcessRegressor({ kernel, alpha: json.alpha, normalizeY: json.normalizeY });
+    const gp = new GaussianProcessRegressor({
+      kernel,
+      alpha: json.alpha,
+      normalizeY: json.normalizeY,
+      optimize: json.optimize,
+      nRestarts: json.nRestarts,
+      randomState: json.randomState,
+    });
     gp._yMean = json.yMean ?? 0;
     gp._yStd = json.yStd ?? 1;
+    gp.logMarginalLikelihood_ = json.logMarginalLikelihood ?? null;
 
     if (json.fitted) {
       gp._XTrain = toMatrix(json.XTrain);

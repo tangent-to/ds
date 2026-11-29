@@ -107,7 +107,7 @@ export class PCA extends Transformer {
     this.params = {
       center: effectiveParams.center,
       scale: effectiveParams.scale,
-      columns: effectiveParams.columns ?? null,
+      columns: effectiveParams.columns ?? (Array.isArray(effectiveParams.X) ? effectiveParams.X : null),
       omit_missing: effectiveParams.omit_missing,
       scaling: normalizeScaling(effectiveParams.scaling ?? this.model.scaling),
     };

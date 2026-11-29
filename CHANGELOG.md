@@ -76,6 +76,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`GAMClassifier` fits mgcv's binomial and `multinom`**: more than two
   classes were separate one-vs-rest fits read as a softmax, and `smoothMethod`
   only set `lambda` to 0.1. Classes are sorted; the first is the reference.
+- `RandomForestClassifier.predictProba` returned zeros: it now gives the mean
+  of the trees' leaf distributions, keyed by class label in `classes_` order.
+- A classifier's `score({ X, y, data })` returned 0 with string labels (it
+  compared label codes with predicted labels); it is the accuracy, checked
+  against scikit-learn's `accuracy_score`.
+- `KNNClassifier` and `KNNRegressor` were never marked fitted: `score()`
+  threw and `isFitted()` was false. Predictions and `predictProba` checked
+  against scikit-learn's `KNeighborsClassifier`.
+- `BranchPipeline`'s `'vote'` and `'weighted_vote'` turned string labels into
+  `NaN`, and gave one row for table input; they keep the labels and break
+  ties as scikit-learn's `VotingClassifier` (first label in sort order).
+- `DBSCAN.predict` and `summary()` used the constructor's `eps` and
+  `minSamples` when `fit` was given others; `KMeans.summary().k` likewise.
+- `DecisionTreeClassifier.predictProba` keyed rows by label code and left out
+  classes absent from the leaf; it is keyed by class label, every class in.
+- `RandomForestClassifier`'s `classWeight` was ignored for string labels.
+- GLM `multiclass: 'ovr'` was ignored with a formula (a 3-class response was
+  fitted as one binary model); formula fits now fit one `glm(binomial)` per
+  class as column-name fits do. Checked against R and statsmodels' `Logit`.
+- **Behaviour change: GLM `summary()` and `pvalues()` use t tests on the
+  residual df where the dispersion is estimated** (gaussian, Gamma, inverse
+  Gaussian, negative binomial), as R's `summary.glm`; z otherwise. The summary
+  adds a `Pr(>|t|)`/`Pr(>|z|)` column, its intervals use the same distribution,
+  and p-values are exact (the normal approximation gave 0 below about 1e-8);
+  `confint()` stays R's `confint.default`. Zero-weight rows no longer count in
+  the residual df and dispersion. Checked against R and statsmodels.
+- GLM `logLik`, `aic` and `bic` accessors (R's `logLik()`, `AIC()`, `BIC()`);
+  they were only on `glm._model`.
+- One-vs-rest and multinomial GLM `predict` on a table gives a null class and
+  NaN probabilities for a row missing a predictor; one-vs-rest gave equal
+  probabilities and the first class, multinomial dropped the row.
+- `coefficientComparisonPlot` had no data (it read `coefficientNames`, which a
+  GLM never has); `compareModels(…, { criterion: 'both' })` gave
+  `best.value: undefined`; mixed models crashed `compareModels`, and
+  multinomial fits had no `df` in it or in `likelihoodRatioTest`.
+- `TukeyHSD.fit({ data, groups, value })` labelled the groups `'Group 0'`, …
+  instead of their levels; `TwoSampleTTest` table fits now give `groupNames`.
+- p-values of `likelihoodRatioTest` and the t, chi-squared, ANOVA, Kruskal-Wallis,
+  Mann-Whitney and Pearson tests are upper tails, not `1 - cdf`: exact below
+  1e-16 instead of 0, as R.
+- **Behaviour change: `recipe().split()` no longer leaks test rows into the
+  fitted steps.** `prep()` splits first, fits every step (scaling, imputation,
+  PCA, ...) on the training rows and applies it to the test rows, as R's
+  recipes; results with `split` change. Row filters and resampling (`clean`,
+  `removeOutliers`, `upsample`, `downsample`) apply to the training rows only:
+  `bake()` and the test rows skip them (recipes' `skip = TRUE`). Checked
+  against scikit-learn fitted on the training rows.
+- Recipe steps: the imputation steps returned no rows; `selectByCorrelation`
+  dropped the wrong column when names held an underscore; the `lda` step added
+  no LD columns (and `nComponents` changed its scaling); the `rda` step threw;
+  `upsample`/`downsample` with a seed drew other rows on a second `prep()`.
+- `ConsensusCluster.getEstimatorAgreement()`'s `ari` was the plain Rand
+  index: it is the adjusted Rand index, as scikit-learn's
+  `adjusted_rand_score`. `fit` takes an Arquero table or row objects (it
+  threw), and `fromJSON` works (it always threw).
+- `LDA` and `lda.transform` take `{ X, data }` (they threw), columns
+  defaulting to the fitted ones, as `predict`; `LDA.fromJSON` keeps the label
+  encoder, so `predict` returns labels, not codes.
+- `PCA.fit({ data, X })` used every numeric column; `pca.transform` and
+  `rda.transform` take the tables `fit` takes; `CCA.transform` takes
+  `{ data, X, Y }`, and `transformY` reads `Y` (it read `X`).
+- `GaussianProcessRegressor.fromJSON` rebuilds every kernel (Matern,
+  ConstantKernel, DotProduct, WhiteKernel, sums; RBF with its blocks and
+  bounds) and the optimizer settings: same predictions, mean and std.
+- The GLM diagnostic plots (`residualPlot`, `qqPlot`, ...) return
+  specifications with `.show(Plot)`, as the other plot functions; `qqPlot`'s
+  normal quantiles are exact in float64.
 
 ### Documentation
 

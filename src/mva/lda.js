@@ -20,6 +20,22 @@ function toNumericMatrix(X) {
 }
 
 /**
+ * New data as a matrix: a matrix as is, or a table `{ X, data }` (also
+ * `{ columns, data }`; columns default to the fitted ones). Rows are kept,
+ * missing values included, unless `naOmit` (alias `omit_missing`) is true.
+ */
+function newDataMatrix(model, X) {
+  if (X && typeof X === 'object' && !Array.isArray(X) && ('data' in X || 'X' in X || 'columns' in X)) {
+    return prepareX({
+      columns: X.X || X.columns || model.featureNames,
+      data: X.data,
+      naOmit: X.naOmit !== undefined ? X.naOmit : (X.omit_missing !== undefined ? X.omit_missing : false),
+    }).X;
+  }
+  return X;
+}
+
+/**
  * Fit LDA model
  * @param {Array<Array<number>>|Object} X - Design matrix (n × p), or a declarative config object with X/y/data
  * @param {Array<number|string>} y - Class label vector
@@ -384,7 +400,8 @@ export function fit(X, y, options = {}) {
 /**
  * Project new data onto the fitted discriminant axes
  * @param {Object} model - Fitted LDA model
- * @param {Array<Array<number>>} X - New data matrix (n × p)
+ * @param {Array<Array<number>>|Object} X - New data matrix (n × p), or a table `{ X: columns, data }` (columns
+ *   default to the fitted ones)
  * @returns {Array<Object>} Discriminant score objects, one per row
  */
 export function transform(model, X) {
@@ -401,7 +418,7 @@ export function transform(model, X) {
     sds = null,
   } = model;
 
-  const data = toNumericMatrix(X);
+  const data = toNumericMatrix(newDataMatrix(model, X));
   let centered = data.map((row) => row.map((val, j) => val - overallMean[j]));
   // Standardize with the training-set sds when the model was fit with scale:true
   if (scale && sds) {
@@ -433,25 +450,14 @@ export function transform(model, X) {
 /**
  * Predict class labels for new data using nearest class-mean in discriminant space
  * @param {Object} model - Fitted LDA model
- * @param {Array<Array<number>>|Object} X - New data matrix (n × p), or a declarative config object with data/X
+ * @param {Array<Array<number>>|Object} X - New data matrix (n × p), or a table `{ X: columns, data }` (columns
+ *   default to the fitted ones)
  * @returns {Array<number|string>} Predicted class label for each row
  */
 export function predict(model, X) {
-  const { classes, classMeanScores, _featureNames } = model;
+  const { classes, classMeanScores } = model;
 
-  // Handle declarative table-style input
-  let dataToTransform = X;
-  if (X && typeof X === 'object' && !Array.isArray(X) && ('data' in X || 'X' in X)) {
-    // Extract X from table using prepareX (already imported at top of file)
-    const prepared = prepareX({
-      columns: X.X || X.columns,
-      data: X.data,
-      naOmit: X.naOmit !== undefined ? X.naOmit : (X.omit_missing !== undefined ? X.omit_missing : false),
-    });
-    dataToTransform = prepared.X;
-  }
-
-  const transformed = transform(model, dataToTransform);
+  const transformed = transform(model, X);
   const scoreVectors = transformed.map((score) =>
     Array.from({ length: Object.keys(score).length }, (_, idx) => score[`ld${idx + 1}`])
   );

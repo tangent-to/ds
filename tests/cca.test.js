@@ -93,3 +93,19 @@ describe('CCA - estimator class', () => {
     expect(xScores[0].cca1).toBeCloseTo(estimator.model.xScores[0].cca1, 6);
   });
 });
+
+describe('CCA input forms', () => {
+  const rows = Array.from({ length: 14 }, (_, i) => ({
+    a: (i % 7) + Math.sin(i), b: ((i * 3) % 5) + Math.cos(i), c: Math.cos(2 * i), d: Math.sin(3 * i) + i / 7, g: 'xyz'[i % 3],
+  }));
+
+  it('transform takes the { data, X, Y } table fit takes, and transformY its Y columns', () => {
+    const model = new CCA().fit({ data: rows, X: ['a', 'b'], Y: ['c', 'd'] });
+    const expected = model.transform(rows.map((r) => [r.a, r.b]), rows.map((r) => [r.c, r.d]));
+    expect(model.transform({ data: rows, X: ['a', 'b'], Y: ['c', 'd'] })).toEqual(expected);
+    expect(model.transformY({ data: rows, Y: ['c', 'd'] })).toEqual(expected.yScores);
+    // Y columns given in another order are read by name
+    const swapped = rows.map((r) => ({ ...r, c: r.d, d: r.c }));
+    expect(model.transformY({ data: swapped, Y: ['d', 'c'] })).toEqual(expected.yScores);
+  });
+});

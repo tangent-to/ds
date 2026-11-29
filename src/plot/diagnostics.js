@@ -1,12 +1,37 @@
-// Diagnostic plots for a fitted GLM, as descriptions of Observable Plot marks
-// ({ mark: 'dot', data, x, y, ... }).
+// Diagnostic plots for a fitted GLM, as plot specifications like the other
+// plot functions': `.show(Plot)` renders them with Observable Plot.
+
+import { special } from '@tangent.to/proba';
+import { attachShow } from './show.js';
 
 /**
- * Residuals against fitted values of a fitted `stats.GLM`, as an Observable Plot
- * description (mark descriptors to turn into Plot marks).
+ * A plot specification: `{ type, width, height, title, subtitle, data, axes, marks }`
+ * with a `show(Plot)` method; `options` (width, height, title, ...) override.
+ */
+function diagnosticSpec(type, { data, x, y, title, subtitle, marks }, options) {
+  const { width = 640, height = 400, ...rest } = options;
+  return attachShow({
+    type,
+    width,
+    height,
+    title,
+    subtitle,
+    data,
+    axes: {
+      x: { label: x, grid: true },
+      y: { label: y, grid: true },
+    },
+    marks,
+    ...rest,
+  });
+}
+
+/**
+ * Residuals against fitted values of a fitted `stats.GLM`, as a plot
+ * specification; `.show(Plot)` renders it with Observable Plot.
  * @param {Object} model - Fitted `stats.GLM`
- * @param {Object} [options] - Plot options merged into the specification (width, height, ...)
- * @returns {Object} `{ marks: [{ mark: 'dot', data, x, y, ... }], x, y, title, ... }`: mark descriptors, not Plot marks; no `show`
+ * @param {Object} [options] - Merged into the specification: `width` (640), `height` (400), `title`, ...
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function residualPlot(model, options = {}) {
   if (!model.fitted) {
@@ -20,27 +45,26 @@ export function residualPlot(model, options = {}) {
     index: i
   }));
 
-  return {
-    marks: [
-      {mark: "dot", data, x: "fitted", y: "residual", fill: "steelblue", fillOpacity: 0.6},
-      {mark: "ruleY", y: [0], stroke: "red", strokeDasharray: "4,4"},
-      {mark: "linearRegressionY", data, x: "fitted", y: "residual", stroke: "orange"}
-    ],
-    x: {label: "Fitted values"},
-    y: {label: "Residuals"},
-    grid: true,
+  return diagnosticSpec('residuals', {
+    data: { points: data },
+    x: "Fitted values",
+    y: "Residuals",
     title: "Residuals vs Fitted",
     subtitle: "Should show random scatter around zero",
-    ...options
-  };
+    marks: [
+      {type: "dot", data: "points", x: "fitted", y: "residual", fill: "steelblue", fillOpacity: 0.6},
+      {type: "ruleY", y: [0], stroke: "red", strokeDasharray: "4,4"},
+      {type: "linearRegressionY", data: "points", x: "fitted", y: "residual", stroke: "orange"}
+    ]
+  }, options);
 }
 
 /**
  * Scale-location plot (sqrt of |standardized residuals| against fitted) of a
- * fitted `stats.GLM`, as mark descriptors like `residualPlot`'s.
+ * fitted `stats.GLM`, as a plot specification like `residualPlot`'s.
  * @param {Object} model - Fitted `stats.GLM`
- * @param {Object} [options] - Plot options merged into the specification
- * @returns {Object} Plot description, as `residualPlot`'s
+ * @param {Object} [options] - Merged into the specification, as `residualPlot`'s
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function scaleLocationPlot(model, options = {}) {
   if (!model.fitted) {
@@ -61,25 +85,24 @@ export function scaleLocationPlot(model, options = {}) {
     index: i
   }));
 
-  return {
-    marks: [
-      {mark: "dot", data, x: "fitted", y: "sqrtAbsStdResid", fill: "steelblue", fillOpacity: 0.6},
-      {mark: "linearRegressionY", data, x: "fitted", y: "sqrtAbsStdResid", stroke: "red"}
-    ],
-    x: {label: "Fitted values"},
-    y: {label: "√|Standardized residuals|"},
-    grid: true,
+  return diagnosticSpec('scaleLocation', {
+    data: { points: data },
+    x: "Fitted values",
+    y: "√|Standardized residuals|",
     title: "Scale-Location",
     subtitle: "Check homoscedasticity - line should be roughly horizontal",
-    ...options
-  };
+    marks: [
+      {type: "dot", data: "points", x: "fitted", y: "sqrtAbsStdResid", fill: "steelblue", fillOpacity: 0.6},
+      {type: "linearRegressionY", data: "points", x: "fitted", y: "sqrtAbsStdResid", stroke: "red"}
+    ]
+  }, options);
 }
 
 /**
- * Normal Q-Q plot of a fitted `stats.GLM`'s residuals, as mark descriptors like `residualPlot`'s.
+ * Normal Q-Q plot of a fitted `stats.GLM`'s residuals, as a plot specification like `residualPlot`'s.
  * @param {Object} model - Fitted `stats.GLM`
- * @param {Object} [options] - Plot options merged into the specification
- * @returns {Object} Plot description, as `residualPlot`'s
+ * @param {Object} [options] - Merged into the specification, as `residualPlot`'s
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function qqPlot(model, options = {}) {
   if (!model.fitted) {
@@ -98,7 +121,7 @@ export function qqPlot(model, options = {}) {
   const n = stdResiduals.length;
   const theoretical = stdResiduals.map((_, i) => {
     const p = (i + 0.5) / n;
-    return qnorm(p);
+    return special.normalQuantile(p);
   });
 
   const data = theoretical.map((t, i) => ({
@@ -111,33 +134,27 @@ export function qqPlot(model, options = {}) {
   const minVal = Math.min(...theoretical, ...stdResiduals);
   const maxVal = Math.max(...theoretical, ...stdResiduals);
 
-  return {
-    marks: [
-      {mark: "dot", data, x: "theoretical", y: "sample", fill: "steelblue", fillOpacity: 0.6},
-      {
-        mark: "line",
-        data: [{x: minVal, y: minVal}, {x: maxVal, y: maxVal}],
-        x: "x",
-        y: "y",
-        stroke: "red",
-        strokeDasharray: "4,4"
-      }
-    ],
-    x: {label: "Theoretical quantiles"},
-    y: {label: "Sample quantiles"},
-    grid: true,
+  return diagnosticSpec('qq', {
+    data: { points: data, reference: [{x: minVal, y: minVal}, {x: maxVal, y: maxVal}] },
+    x: "Theoretical quantiles",
+    y: "Sample quantiles",
     title: "Normal Q-Q",
     subtitle: "Points should follow the diagonal line if residuals are normal",
-    ...options
-  };
+    marks: [
+      {type: "dot", data: "points", x: "theoretical", y: "sample", fill: "steelblue", fillOpacity: 0.6},
+      {type: "line", data: "reference", x: "x", y: "y", stroke: "red", strokeDasharray: "4,4"}
+    ]
+  }, options);
 }
 
 /**
- * Residuals against leverage, with Cook's distance, of a fitted `stats.GLM`,
- * as mark descriptors like `residualPlot`'s.
+ * Residuals of a fitted `stats.GLM` against the observation index, the five
+ * largest in absolute value labelled, as a plot specification like
+ * `residualPlot`'s. Despite the name and title, neither leverage nor Cook's
+ * distance is computed.
  * @param {Object} model - Fitted `stats.GLM`
- * @param {Object} [options] - Plot options merged into the specification
- * @returns {Object} Plot description, as `residualPlot`'s
+ * @param {Object} [options] - Merged into the specification, as `residualPlot`'s
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function residualsLeveragePlot(model, options = {}) {
   if (!model.fitted) {
@@ -159,27 +176,26 @@ export function residualsLeveragePlot(model, options = {}) {
   const sorted = [...data].sort((a, b) => b.absResidual - a.absResidual);
   const top5 = sorted.slice(0, 5);
 
-  return {
+  return diagnosticSpec('residualsLeverage', {
+    data: { points: data, largest: top5 },
+    x: "Observation index",
+    y: "Residuals",
+    title: "Residuals vs Leverage",
+    subtitle: "Labeled points are potential outliers",
     marks: [
-      {mark: "dot", data, x: "index", y: "residual", fill: "steelblue", fillOpacity: 0.6},
-      {mark: "ruleY", y: [0], stroke: "red", strokeDasharray: "4,4"},
+      {type: "dot", data: "points", x: "index", y: "residual", fill: "steelblue", fillOpacity: 0.6},
+      {type: "ruleY", y: [0], stroke: "red", strokeDasharray: "4,4"},
       {
-        mark: "text",
-        data: top5,
+        type: "text",
+        data: "largest",
         x: "index",
         y: "residual",
         text: d => d.index.toString(),
         dy: -10,
         fill: "red"
       }
-    ],
-    x: {label: "Observation index"},
-    y: {label: "Residuals"},
-    grid: true,
-    title: "Residuals vs Leverage",
-    subtitle: "Labeled points are potential outliers",
-    ...options
-  };
+    ]
+  }, options);
 }
 
 /**
@@ -187,32 +203,36 @@ export function residualsLeveragePlot(model, options = {}) {
  * scale-location and residuals-leverage descriptions, in that order.
  * @param {Object} model - Fitted `stats.GLM`
  * @param {{width?: number, height?: number}} [options]
- * @returns {Array<Object>} Four plot descriptions, as `residualPlot`'s
+ * @returns {Array<Object>} Four plot specifications, each with a `show(Plot)` method
  */
 export function diagnosticDashboard(model, options = {}) {
+  const size = {};
+  if (options.width !== undefined) size.width = options.width;
+  if (options.height !== undefined) size.height = options.height;
   return [
-    residualPlot(model, { width: options.width, height: options.height }),
-    qqPlot(model, { width: options.width, height: options.height }),
-    scaleLocationPlot(model, { width: options.width, height: options.height }),
-    residualsLeveragePlot(model, { width: options.width, height: options.height })
+    residualPlot(model, size),
+    qqPlot(model, size),
+    scaleLocationPlot(model, size),
+    residualsLeveragePlot(model, size)
   ];
 }
 
 /**
  * Predicted response across one predictor, the others at their means, over
- * the observed data, as mark descriptors like `residualPlot`'s.
+ * the observed data, as a plot specification like `residualPlot`'s.
  * @param {Object} model - Fitted `stats.GLM` (numeric predictors)
  * @param {string} variable - Predictor name
  * @param {Array<Object>} data - Rows the model was fitted on
- * @param {Object} [options] - Plot options merged into the specification
- * @returns {Object} Plot description, as `residualPlot`'s
+ * @param {Object} [options] - Merged into the specification, as `residualPlot`'s; `grid` (50) is the number of
+ *   predictor values predicted
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function effectPlot(model, variable, data, options = {}) {
   if (!model.fitted) {
     throw new Error('Model must be fitted before creating effect plots');
   }
 
-  const { grid = 50, _confidence = 0.95 } = options;
+  const { grid = 50, _confidence = 0.95, ...plotOptions } = options;
 
   // Find the column index for this variable
   const colIdx = model._columnsX ? model._columnsX.indexOf(variable) : -1;
@@ -252,28 +272,27 @@ export function effectPlot(model, variable, data, options = {}) {
     observed: d[model._columnY]
   }));
 
-  return {
-    marks: [
-      {mark: "dot", data: dataPoints, x: variable, y: "observed", fill: "steelblue", fillOpacity: 0.3},
-      {mark: "line", data: predictions, x: variable, y: "prediction", stroke: "red", strokeWidth: 2}
-    ],
-    x: {label: variable},
-    y: {label: model._columnY || "Response"},
-    grid: true,
+  return diagnosticSpec('effect', {
+    data: { observed: dataPoints, predictions },
+    x: variable,
+    y: model._columnY || "Response",
     title: `Effect of ${variable}`,
     subtitle: "Marginal effect holding other variables constant",
-    ...options
-  };
+    marks: [
+      {type: "dot", data: "observed", x: variable, y: "observed", fill: "steelblue", fillOpacity: 0.3},
+      {type: "line", data: "predictions", x: variable, y: "prediction", stroke: "red", strokeWidth: 2}
+    ]
+  }, plotOptions);
 }
 
 /**
  * Partial residual (component + residual) plot of one predictor of a fitted
- * `stats.GLM`, as mark descriptors like `residualPlot`'s.
+ * `stats.GLM`, as a plot specification like `residualPlot`'s.
  * @param {Object} model - Fitted `stats.GLM`
  * @param {string} variable - Predictor name
  * @param {number[][]} X - Predictor matrix the model was fitted on, columns in the model's order
- * @param {Object} [options] - Plot options merged into the specification
- * @returns {Object} Plot description, as `residualPlot`'s
+ * @param {Object} [options] - Merged into the specification, as `residualPlot`'s
+ * @returns {Object} Plot specification with a `show(Plot)` method
  */
 export function partialResidualPlot(model, variable, X, options = {}) {
   if (!model.fitted) {
@@ -297,59 +316,15 @@ export function partialResidualPlot(model, variable, X, options = {}) {
     index: i
   }));
 
-  return {
-    marks: [
-      {mark: "dot", data, x: "x", y: "partialResidual", fill: "steelblue", fillOpacity: 0.6},
-      {mark: "linearRegressionY", data, x: "x", y: "partialResidual", stroke: "red"}
-    ],
-    x: {label: variable},
-    y: {label: "Partial residual"},
-    grid: true,
+  return diagnosticSpec('partialResidual', {
+    data: { points: data },
+    x: variable,
+    y: "Partial residual",
     title: `Partial Residual Plot: ${variable}`,
     subtitle: "Check linearity assumption for this predictor",
-    ...options
-  };
-}
-
-// ============================================================================
-// Helper Functions
-// ============================================================================
-
-/**
- * Inverse normal CDF (quantile function)
- * Approximation using Beasley-Springer-Moro algorithm
- */
-function qnorm(p) {
-  if (p <= 0) return -Infinity;
-  if (p >= 1) return Infinity;
-
-  const a0 = 2.50662823884;
-  const a1 = -18.61500062529;
-  const a2 = 41.39119773534;
-  const a3 = -25.44106049637;
-  const b1 = -8.47351093090;
-  const b2 = 23.08336743743;
-  const b3 = -21.06224101826;
-  const b4 = 3.13082909833;
-  const c0 = -2.78718931138;
-  const c1 = -2.29796479134;
-  const c2 = 4.85014127135;
-  const c3 = 2.32121276858;
-  const d1 = 3.54388924762;
-  const d2 = 1.63706781897;
-
-  const q = p - 0.5;
-
-  if (Math.abs(q) <= 0.42) {
-    const r = q * q;
-    return q * (a0 + r * (a1 + r * (a2 + r * a3))) /
-           (1 + r * (b1 + r * (b2 + r * (b3 + r * b4))));
-  } else {
-    let r = p;
-    if (q > 0) r = 1 - p;
-    r = Math.sqrt(-Math.log(r));
-    const val = (c0 + r * (c1 + r * (c2 + r * c3))) /
-                (1 + r * (d1 + r * d2));
-    return q < 0 ? -val : val;
-  }
+    marks: [
+      {type: "dot", data: "points", x: "x", y: "partialResidual", fill: "steelblue", fillOpacity: 0.6},
+      {type: "linearRegressionY", data: "points", x: "x", y: "partialResidual", stroke: "red"}
+    ]
+  }, options);
 }

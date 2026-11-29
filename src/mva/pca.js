@@ -74,13 +74,13 @@ export function fit(
   // Normalize naOmit parameter (naOmit is primary, omit_missing is alias)
   let shouldOmitMissing = omit_missing !== undefined ? omit_missing : naOmit;
 
-  // Support declarative style: fit({ data, columns, scale, center, naOmit })
+  // Support declarative style: fit({ data, columns, scale, center, naOmit }) (`X` is an alias of `columns`)
   if (
-    X && typeof X === 'object' && !Array.isArray(X) && (X.data || X.columns)
+    X && typeof X === 'object' && !Array.isArray(X) && (X.data || X.columns || X.X)
   ) {
     const opts = X;
     data_in = opts.data !== undefined ? opts.data : data_in;
-    columns = opts.columns !== undefined ? opts.columns : columns;
+    columns = opts.columns ?? opts.X ?? columns;
     scale = opts.scale !== undefined ? opts.scale : scale;
     center = opts.center !== undefined ? opts.center : center;
     // Handle both naOmit (primary) and omit_missing (alias)
@@ -249,7 +249,9 @@ export function fit(
 /**
  * Transform new data using fitted PCA model
  * @param {Object} model - Fitted PCA model
- * @param {Array<Array<number>>} X - New data
+ * @param {Array<Array<number>>|Array<Object>|Object} X - New data: a matrix, row objects, or a table
+ *   `{ data, columns }` (`X` an alias of `columns`; columns default to the fitted ones; rows missing a value
+ *   dropped unless `naOmit: false`)
  * @returns {Array<Object>} Transformed scores
  */
 export function transform(model, X) {
@@ -264,6 +266,17 @@ export function transform(model, X) {
     center,
     eigenvalues,
   } = model;
+
+  // Tables (the forms fit takes) as a matrix of the fitted columns
+  const isRows = Array.isArray(X) && X.length > 0 && typeof X[0] === 'object' && !Array.isArray(X[0]);
+  if (isRows || (X && typeof X === 'object' && !Array.isArray(X) && (X.data || X.columns || X.X))) {
+    const opts = isRows ? { data: X } : X;
+    X = prepareX({
+      columns: opts.columns ?? opts.X ?? model.featureNames,
+      data: opts.data,
+      naOmit: opts.naOmit ?? opts.omit_missing ?? true,
+    }).X;
+  }
 
   let data = X.map((row) => Array.isArray(row) ? [...row] : [row]);
   const p = data[0].length;

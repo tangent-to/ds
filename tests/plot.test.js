@@ -1,3 +1,4 @@
+import * as Plot from '@observablehq/plot';
 import { describe, expect, it } from 'vitest';
 import * as plot from '../src/plot/index.js';
 import * as mva from '../src/mva/index.js';
@@ -664,5 +665,51 @@ describe('ordiplot colorBy resolution', () => {
     const model = mva.pca.fit({ data, columns: ['a', 'b'] });
     const config = plot.ordiplot(model, { colorBy: 'sp', labels: 'sp' });
     expect(config.data.scores.map((s) => s.label)).toEqual(['x', 'x', 'y', 'z', 'z']);
+  });
+});
+
+describe('GLM diagnostic plots', () => {
+  const rows = Array.from({ length: 30 }, (_, i) => {
+    const x = i / 3;
+    const z = Math.cos(i);
+    return { x, z, y: 1 + 2 * x - z + Math.sin(3 * i) };
+  });
+  const model = new GLM({ family: 'gaussian' }).fit({ X: ['x', 'z'], y: 'y', data: rows });
+  const X = rows.map((d) => [d.x, d.z]);
+  // The Observable Plot module, with plot() returning the spec instead of an SVG
+  const renderer = { ...Plot, plot: (spec) => spec };
+  const specs = {
+    residualPlot: () => plot.residualPlot(model),
+    qqPlot: () => plot.qqPlot(model),
+    scaleLocationPlot: () => plot.scaleLocationPlot(model),
+    residualsLeveragePlot: () => plot.residualsLeveragePlot(model),
+    effectPlot: () => plot.effectPlot(model, 'x', rows),
+    partialResidualPlot: () => plot.partialResidualPlot(model, 'x', X),
+  };
+
+  for (const [name, make] of Object.entries(specs)) {
+    it(`${name} returns a specification that show(Plot) renders`, () => {
+      const spec = make();
+      for (const key of ['type', 'width', 'height', 'data', 'marks']) expect(spec, `${name}.${key}`).toHaveProperty(key);
+      expect(typeof spec.show).toBe('function');
+      const rendered = spec.show(renderer, { width: 500 });
+      expect(rendered.width).toBe(500);
+      expect(rendered.marks).toHaveLength(spec.marks.length);
+      for (const mark of rendered.marks) expect(mark).toBeInstanceOf(Plot.Mark);
+    });
+  }
+
+  it('diagnosticDashboard returns four renderable specifications', () => {
+    const dashboard = plot.diagnosticDashboard(model, { width: 300, height: 200 });
+    expect(dashboard.map((d) => d.type)).toEqual(['residuals', 'qq', 'scaleLocation', 'residualsLeverage']);
+    for (const spec of dashboard) {
+      expect(spec.width).toBe(300);
+      expect(spec.show(renderer).marks.every((m) => m instanceof Plot.Mark)).toBe(true);
+    }
+  });
+
+  it('options set the plot size, and effectPlot its grid', () => {
+    expect(plot.residualPlot(model, { width: 320, height: 240 })).toMatchObject({ width: 320, height: 240 });
+    expect(plot.effectPlot(model, 'x', rows, { grid: 7 }).data.predictions).toHaveLength(7);
   });
 });

@@ -16,6 +16,51 @@ import {
   toScoreObjects,
 } from './scaling.js';
 
+/** True for a table `{ data, response, predictors }` (aliases `responses`, `Y`, `X`). */
+function isTableSpec(Y) {
+  return Y && typeof Y === 'object' && !Array.isArray(Y) &&
+    (Y.data || Y.response || Y.responses || Y.predictors || Y.Y);
+}
+
+/**
+ * Response and predictor matrices of a table, rows missing a value in either
+ * dropped when `naOmit`.
+ */
+function tableMatrices(opts, naOmit) {
+  const data = opts.data;
+  const responseCols = opts.response || opts.responses || opts.Y;
+  const predictorCols = opts.predictors || opts.X;
+  if (!data || !responseCols || !predictorCols) {
+    throw new Error('RDA.fit requires data, response columns, and predictor columns.');
+  }
+  const responseList = Array.isArray(responseCols) ? responseCols : [responseCols];
+  const predictorList = Array.isArray(predictorCols) ? predictorCols : [predictorCols];
+
+  const responsePrepInitial = prepareX({
+    columns: responseList,
+    data,
+    naOmit: naOmit,
+  });
+  const predictorPrep = prepareX({
+    columns: predictorList,
+    data: responsePrepInitial.rows,
+    naOmit: naOmit,
+  });
+  const responsePrepAligned = prepareX({
+    columns: responseList,
+    data: predictorPrep.rows,
+    naOmit: false,
+  });
+
+  return {
+    Y: responsePrepAligned.X,
+    X: predictorPrep.X,
+    prepared: predictorPrep,
+    responseNames: responsePrepAligned.columns.map((name) => String(name)),
+    predictorNames: predictorPrep.columns.map((name) => String(name)),
+  };
+}
+
 /**
  * Fit RDA model.
  *
@@ -44,19 +89,8 @@ export function fit(Y, X, options = {}) {
     ? options.predictorNames.map((name) => String(name))
     : null;
 
-  if (
-    Y &&
-    typeof Y === 'object' &&
-    !Array.isArray(Y) &&
-    (Y.data || Y.response || Y.responses || Y.predictors || Y.Y)
-  ) {
+  if (isTableSpec(Y)) {
     const opts = Y;
-    const data = opts.data;
-    const responseCols = opts.response || opts.responses || opts.Y;
-    const predictorCols = opts.predictors || opts.X;
-    if (!data || !responseCols || !predictorCols) {
-      throw new Error('RDA.fit requires data, response columns, and predictor columns.');
-    }
     // Handle both naOmit (primary) and omit_missing (alias)
     naOmit = opts.omit_missing !== undefined
       ? opts.omit_missing
@@ -65,30 +99,12 @@ export function fit(Y, X, options = {}) {
     scaling = opts.scaling !== undefined ? opts.scaling : scaling;
     constrained = opts.constrained !== undefined ? opts.constrained : constrained;
 
-    const responseList = Array.isArray(responseCols) ? responseCols : [responseCols];
-    const predictorList = Array.isArray(predictorCols) ? predictorCols : [predictorCols];
-
-    const responsePrepInitial = prepareX({
-      columns: responseList,
-      data,
-      naOmit: naOmit,
-    });
-    const predictorPrep = prepareX({
-      columns: predictorList,
-      data: responsePrepInitial.rows,
-      naOmit: naOmit,
-    });
-    const responsePrepAligned = prepareX({
-      columns: responseList,
-      data: predictorPrep.rows,
-      naOmit: false,
-    });
-
-    responseMatrix = responsePrepAligned.X;
-    predictorMatrix = predictorPrep.X;
-    sourcePrepared = predictorPrep;
-    responseNames = responsePrepAligned.columns.map((name) => String(name));
-    predictorNames = predictorPrep.columns.map((name) => String(name));
+    const table = tableMatrices(opts, naOmit);
+    responseMatrix = table.Y;
+    predictorMatrix = table.X;
+    sourcePrepared = table.prepared;
+    responseNames = table.responseNames;
+    predictorNames = table.predictorNames;
   }
 
   if (!responseMatrix || !predictorMatrix) {
@@ -442,11 +458,17 @@ export function permutationTest(model, options = {}) {
 /**
  * Transform new data using fitted RDA model
  * @param {Object} model - Fitted RDA model
- * @param {Array<Array<number>>} Y - New response data
- * @param {Array<Array<number>>} X - New explanatory data
+ * @param {Array<Array<number>>|Object} Y - New response data, or a table `{ data, response, predictors }` as
+ *   `fit` takes (rows missing a value dropped unless `naOmit: false`)
+ * @param {Array<Array<number>>} [X] - New explanatory data, with a response matrix
  * @returns {Array<Object>} Canonical scores
  */
 export function transform(model, Y, X) {
+  if (isTableSpec(Y)) {
+    const naOmit = Y.naOmit ?? Y.omit_missing ?? true;
+    ({ Y, X } = tableMatrices(Y, naOmit));
+  }
+
   const {
     coefficients,
     YMeans,

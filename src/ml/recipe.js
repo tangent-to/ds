@@ -10,7 +10,7 @@
  * - prep() executes all steps and returns inspectable results
  * - bake() applies fitted transformers to new data
  * - All intermediate outputs available for inspection
- * - Prevents data leakage (test data never used for fitting)
+ * - Prevents data leakage: with split(), steps are fitted on the training rows only
  *
  * @example
  * // Define a preprocessing recipe
@@ -40,6 +40,7 @@
  */
 
 import * as table from '../core/table.js';
+import { LabelEncoder } from '../core/table.js';
 import { trainTestSplit as splitData } from './validation.js';
 import { MinMaxScaler, StandardScaler } from './preprocessing.js';
 import { SimpleImputer, KNNImputer, IterativeImputer } from './impute.js';
@@ -48,6 +49,15 @@ import * as pca from '../mva/pca.js';
 import * as lda from '../mva/lda.js';
 import * as rda from '../mva/rda.js';
 import { mean as _mean, std as _std } from '../core/math.js';
+
+/** Steps fitted by `prep()` that keep a transformer for `bake()`. */
+function usesTransformer(step) {
+  return step.type === 'encode' ||
+    step.type === 'scale' ||
+    step.type === 'dimreduction' ||
+    step.type === 'impute' ||
+    (step.type === 'transform' && step.transformer !== undefined);
+}
 
 /**
  * Create a preprocessing recipe: `new Recipe(spec)`.
@@ -67,8 +77,12 @@ export function recipe({ data, X, y }) {
  * reduce, resample, select, split), run with `prep()` and applied to new data
  * with `bake()`; every step's output stays inspectable.
  *
- * `prep()` runs the steps on all the data, then splits: fitted steps (scaling,
- * imputation, PCA, ...) see the test rows too.
+ * As R's recipes: with `split()`, `prep()` splits the rows first, fits the
+ * steps (scaling, imputation, PCA, ...) on the training rows only, then
+ * applies them to the test rows as `bake()` does. Row filters (`clean`,
+ * `removeOutliers`) and resampling (`upsample`, `downsample`) apply to the
+ * training rows only: `bake()` and the test rows skip them (recipes'
+ * `skip = TRUE`).
  *
  * @example
  * const r = ml.recipe({ data: rows, X: ['age', 'price', 'category'], y: 'target' })
@@ -125,7 +139,8 @@ export class Recipe {
   }
 
   /**
-   * Drop rows whose value in a column is missing or not among the valid ones.
+   * Drop rows whose value in a column is missing or not among the valid ones
+   * (training rows only: `bake()` and the test rows skip this step).
    * @param {Object<string, any[]>} validCategories - `{ column: [valid values] }`
    * @returns {Recipe} this
    */
@@ -367,16 +382,17 @@ export class Recipe {
       fn: (data, transformer) => {
         if (!transformer) {
           // Fit LDA on training data (supports table API)
-          const model = lda.fit({ data, X: columns, y: this.y, scale, scaling: nComponents });
+          const model = lda.fit({ data, X: columns, y: this.y, scale });
 
           // Extract numeric matrix for transform (LDA transform expects array format)
           const rows = table.normalize(data);
           const X = rows.map((row) => columns.map((col) => row[col]));
           const scoreObjects = lda.transform(model, X);
 
-          // Create new data with LD scores
+          // Create new data with LD scores (at most classes - 1 axes)
+          const nAxes = model.eigenvalues.length;
           const ldColumns = Array.from(
-            { length: nComponents || model.scaling.length },
+            { length: nComponents ? Math.min(nComponents, nAxes) : nAxes },
             (_, i) => `LD${i + 1}`,
           );
 
@@ -422,11 +438,12 @@ export class Recipe {
       },
     });
 
-    // Update feature list
+    // Update feature list; prep() sets the fitted count
     const ldColumns = Array.from(
       { length: nComponents || Math.min(columns.length, 10) }, // Default max
       (_, i) => `LD${i + 1}`,
     );
+    this.steps[this.steps.length - 1].addedColumns = ldColumns;
     this.X = this.X.filter((col) => !columns.includes(col)).concat(ldColumns);
 
     return this;
@@ -455,22 +472,29 @@ export class Recipe {
           // Fit RDA on training data
           const model = rda.fit({ data, response, predictors, scale });
 
-          // Transform data
-          const scores = rda.transform(model, { data, response, predictors });
+          // Transform data (matrices of all the rows, so scores stay aligned with them)
+          const rows = table.normalize(data);
+          const scores = rda.transform(
+            model,
+            rows.map((row) => response.map((col) => row[col])),
+            rows.map((row) => predictors.map((col) => row[col])),
+          );
 
-          // Create new data with RDA scores
+          // Create new data with RDA scores, on the constrained axes (at most
+          // as many as responses and predictors; the others are numerically 0)
+          const nAxes = Math.min(model.components.length, response.length, predictors.length);
           const rdaColumns = Array.from(
-            { length: nComponents || model.constrainedAxes },
+            { length: nComponents ? Math.min(nComponents, nAxes) : nAxes },
             (_, i) => `RDA${i + 1}`,
           );
 
-          const transformedData = data.map((row, i) => {
+          const transformedData = rows.map((row, i) => {
             const newRow = { ...row };
             // Remove response columns
             response.forEach((col) => delete newRow[col]);
             // Add RDA scores
             rdaColumns.forEach((rdaCol, j) => {
-              newRow[rdaCol] = scores.siteScores[i][j];
+              newRow[rdaCol] = scores[i][`rda${j + 1}`];
             });
             return newRow;
           });
@@ -481,15 +505,20 @@ export class Recipe {
           };
         } else {
           // Transform using fitted RDA
-          const scores = rda.transform(transformer.model, { data, response, predictors });
+          const rows = table.normalize(data);
+          const scores = rda.transform(
+            transformer.model,
+            rows.map((row) => response.map((col) => row[col])),
+            rows.map((row) => predictors.map((col) => row[col])),
+          );
 
-          const transformedData = data.map((row, i) => {
+          const transformedData = rows.map((row, i) => {
             const newRow = { ...row };
             // Remove response columns
             response.forEach((col) => delete newRow[col]);
             // Add RDA scores
             transformer.rdaColumns.forEach((rdaCol, j) => {
-              newRow[rdaCol] = scores.siteScores[i][j];
+              newRow[rdaCol] = scores[i][`rda${j + 1}`];
             });
             return newRow;
           });
@@ -502,11 +531,12 @@ export class Recipe {
       },
     });
 
-    // Update feature list
+    // Update feature list; prep() sets the fitted count
     const rdaColumns = Array.from(
       { length: nComponents || Math.min(response.length, predictors.length) },
       (_, i) => `RDA${i + 1}`,
     );
+    this.steps[this.steps.length - 1].addedColumns = rdaColumns;
     this.X = this.X.filter((col) => !response.includes(col)).concat(rdaColumns);
 
     return this;
@@ -529,13 +559,13 @@ export class Recipe {
           const imputer = new SimpleImputer({ strategy: 'mean' });
           imputer.fit({ data, columns });
           return {
-            data: imputer.transform({ data, columns }).data,
+            data: imputer.transform({ data, columns }),
             transformer: imputer,
           };
         } else {
           // Transform using fitted imputer
           return {
-            data: transformer.transform({ data, columns }).data,
+            data: transformer.transform({ data, columns }),
             transformer,
           };
         }
@@ -561,13 +591,13 @@ export class Recipe {
           const imputer = new SimpleImputer({ strategy: 'median' });
           imputer.fit({ data, columns });
           return {
-            data: imputer.transform({ data, columns }).data,
+            data: imputer.transform({ data, columns }),
             transformer: imputer,
           };
         } else {
           // Transform using fitted imputer
           return {
-            data: transformer.transform({ data, columns }).data,
+            data: transformer.transform({ data, columns }),
             transformer,
           };
         }
@@ -593,13 +623,13 @@ export class Recipe {
           const imputer = new SimpleImputer({ strategy: 'most_frequent' });
           imputer.fit({ data, columns });
           return {
-            data: imputer.transform({ data, columns }).data,
+            data: imputer.transform({ data, columns }),
             transformer: imputer,
           };
         } else {
           // Transform using fitted imputer
           return {
-            data: transformer.transform({ data, columns }).data,
+            data: transformer.transform({ data, columns }),
             transformer,
           };
         }
@@ -628,13 +658,13 @@ export class Recipe {
           const imputer = new KNNImputer({ k });
           imputer.fit({ data, columns });
           return {
-            data: imputer.transform({ data, columns }).data,
+            data: imputer.transform({ data, columns }),
             transformer: imputer,
           };
         } else {
           // Transform using fitted imputer
           return {
-            data: transformer.transform({ data, columns }).data,
+            data: transformer.transform({ data, columns }),
             transformer,
           };
         }
@@ -665,13 +695,13 @@ export class Recipe {
           const imputer = new IterativeImputer({ maxIter, tol });
           imputer.fit({ data, columns });
           return {
-            data: imputer.transform({ data, columns }).data,
+            data: imputer.transform({ data, columns }),
             transformer: imputer,
           };
         } else {
           // Transform using fitted imputer
           return {
-            data: transformer.transform({ data, columns }).data,
+            data: transformer.transform({ data, columns }),
             transformer,
           };
         }
@@ -681,7 +711,8 @@ export class Recipe {
   }
 
   /**
-   * Drop the rows detected as outliers on these columns.
+   * Drop the rows detected as outliers on these columns (training rows only:
+   * `bake()` and the test rows skip this step).
    * @param {Array<string>} columns
    * @param {Object} [options]
    * @param {'isolation_forest'|'lof'|'mahalanobis'} [options.method='isolation_forest']
@@ -1021,7 +1052,8 @@ export class Recipe {
   }
 
   /**
-   * Oversample minority classes of `y` by duplicating rows.
+   * Oversample minority classes of `y` by duplicating rows (training rows only:
+   * `bake()` and the test rows skip this step).
    * @param {Object} [options]
    * @param {number} [options.targetRatio=1] - Minority size as a share of the majority's
    * @param {number|null} [options.seed=null]
@@ -1034,13 +1066,15 @@ export class Recipe {
 
     this.steps.push({
       name: 'upsample',
-      type: 'transform',
+      type: 'resample',
       targetRatio,
       seed,
       fn: (data) => {
         const rows = table.normalize(data);
+        // A counter local to this run: the same seed gives the same rows on every prep()
+        let s = seed;
         const rng = seed !== null ? () => {
-          const x = Math.sin(seed++) * 10000;
+          const x = Math.sin(s++) * 10000;
           return x - Math.floor(x);
         } : Math.random;
 
@@ -1080,7 +1114,8 @@ export class Recipe {
   }
 
   /**
-   * Undersample the majority classes of `y`.
+   * Undersample the majority classes of `y` (training rows only: `bake()` and
+   * the test rows skip this step).
    * @param {Object} [options]
    * @param {'balance'|'ratio'} [options.strategy='balance']
    * @param {number} [options.targetRatio=1] - Majority size relative to the minority (`'ratio'`)
@@ -1094,14 +1129,16 @@ export class Recipe {
 
     this.steps.push({
       name: 'downsample',
-      type: 'transform',
+      type: 'resample',
       strategy,
       targetRatio,
       seed,
       fn: (data) => {
         const rows = table.normalize(data);
+        // A counter local to this run: the same seed gives the same rows on every prep()
+        let s = seed;
         const rng = seed !== null ? () => {
-          const x = Math.sin(seed++) * 10000;
+          const x = Math.sin(s++) * 10000;
           return x - Math.floor(x);
         } : Math.random;
 
@@ -1258,15 +1295,20 @@ export class Recipe {
             return values.some((v) => typeof v === 'number');
           });
 
-          // Calculate correlation matrix
+          // Calculate correlation matrix. `correlations` is keyed `col1_col2`
+          // for inspection; `pairs` keeps the names apart, since they may
+          // themselves contain underscores.
           const correlations = {};
+          const pairs = [];
           for (let i = 0; i < numericCols.length; i++) {
             for (let j = i + 1; j < numericCols.length; j++) {
               const col1 = numericCols[i];
               const col2 = numericCols[j];
 
-              const values1 = rows.map((row) => Number(row[col1])).filter((v) => !isNaN(v));
-              const values2 = rows.map((row) => Number(row[col2])).filter((v) => !isNaN(v));
+              // Rows complete on both columns, so the two vectors stay aligned
+              const complete = rows.filter((row) => !isNaN(Number(row[col1])) && !isNaN(Number(row[col2])));
+              const values1 = complete.map((row) => Number(row[col1]));
+              const values2 = complete.map((row) => Number(row[col2]));
 
               if (values1.length === 0 || values2.length === 0) continue;
 
@@ -1287,16 +1329,16 @@ export class Recipe {
               }
               covariance /= Math.min(values1.length, values2.length);
 
-              const correlation = covariance / (std1 * std2);
-              correlations[`${col1}_${col2}`] = Math.abs(correlation);
+              const correlation = Math.abs(covariance / (std1 * std2));
+              correlations[`${col1}_${col2}`] = correlation;
+              pairs.push([col1, col2, correlation]);
             }
           }
 
           // Remove columns with high correlation
           const columnsToRemove = new Set();
-          for (const [pair, corr] of Object.entries(correlations)) {
+          for (const [_col1, col2, corr] of pairs) {
             if (corr > threshold) {
-              const [_col1, col2] = pair.split('_');
               // Remove col2 (arbitrary choice)
               columnsToRemove.add(col2);
             }
@@ -1346,7 +1388,8 @@ export class Recipe {
   }
 
   /**
-   * Split into train and test sets at `prep()`, after the other steps.
+   * Split into train and test sets at `prep()`, before the other steps: they
+   * are fitted on the training rows and applied to the test rows.
    * @param {Object} [options]
    * @param {number} [options.ratio=0.7] - Training share
    * @param {boolean} [options.shuffle=true]
@@ -1359,26 +1402,32 @@ export class Recipe {
   }
 
   /**
-   * Run the steps on the recipe's data, fitting the transformers, then split.
+   * Split the recipe's data (if `split()` was called), fit the steps on the
+   * training rows, then apply them to the test rows as `bake()` does (row
+   * filters and resampling skipped). `steps` holds each step's output on the
+   * training rows; `split.train.indices` and `split.test.indices` are the
+   * rows of the recipe's data in each set.
    * @returns {{train: {data: Array<Object>, X: string[], y: string}, test: {data: Array<Object>, X: string[], y: string}|null,
    *   transformers: Object, steps: Array<{name: string, output: Array<Object>}>, split: Object|null}}
    */
   prep() {
-    let currentData = this.initialData;
+    const rows = table.normalize(this.initialData);
+    let currentData = rows;
+    let testRows = null;
+    let splitIndices = null;
+    if (this.splitConfig) {
+      // Split the raw rows by position, before any step is fitted
+      splitIndices = splitData(rows.map((_, i) => i), null, this.splitConfig);
+      currentData = splitIndices.trainIndices.map((i) => rows[i]);
+      testRows = splitIndices.testIndices.map((i) => rows[i]);
+    }
+
     const transformers = {};
     const stepOutputs = [];
 
-    // Apply preprocessing steps
+    // Fit the steps on the training rows
     for (const step of this.steps) {
-      // Check if this step type creates transformers
-      const createsTransformer =
-        step.type === 'encode' ||
-        step.type === 'scale' ||
-        step.type === 'dimreduction' ||
-        step.type === 'impute' ||
-        (step.type === 'transform' && step.transformer !== undefined);
-
-      if (createsTransformer) {
+      if (usesTransformer(step)) {
         // These steps create transformers
         const result = step.fn(currentData, null);
         currentData = result.data;
@@ -1409,8 +1458,16 @@ export class Recipe {
         if ((step.name === 'selectByVariance' || step.name === 'selectByCorrelation') && result.transformer) {
           this.X = result.transformer.columnsToKeep;
         }
+
+        // The axes an lda or rda step fitted, in place of those it declared
+        if (step.addedColumns) {
+          const fitted = result.transformer.ldColumns || result.transformer.rdaColumns;
+          const declared = new Set(step.addedColumns);
+          this.X = this.X.filter((col) => !declared.has(col)).concat(fitted);
+          step.addedColumns = fitted;
+        }
       } else {
-        // Simple transformation without transformer
+        // Simple transformation without transformer (filters and resampling included)
         currentData = step.fn(currentData);
         stepOutputs.push({
           name: step.name,
@@ -1419,24 +1476,22 @@ export class Recipe {
       }
     }
 
-    // Split if configured
-    let trainData, testData, splitResult;
-    if (this.splitConfig) {
-      splitResult = splitData(
-        { data: currentData, X: this.X, y: this.y },
-        this.splitConfig,
-      );
-      trainData = splitResult.train.data;
-      testData = splitResult.test.data;
-    } else {
-      // No split - everything is "training"
-      trainData = currentData;
-      testData = null;
-    }
-
     this._prepared = true;
     this._transformers = transformers;
     this._stepOutputs = stepOutputs;
+
+    let splitResult = null;
+    let trainData = currentData;
+    let testData = null;
+    if (this.splitConfig) {
+      // Table views of each set (rows missing X or y dropped), the test set
+      // with the encoders of the training set
+      const trainView = this._splitView(currentData, splitIndices.trainIndices, null);
+      const testView = this._splitView(this._bakeRows(testRows).data, splitIndices.testIndices, trainView.metadata.encoders);
+      splitResult = { train: trainView, test: testView };
+      trainData = trainView.data;
+      testData = testView.data;
+    }
     this._splitResult = splitResult;
 
     return {
@@ -1467,7 +1522,67 @@ export class Recipe {
   }
 
   /**
-   * Apply the steps to new data with the transformers fitted by `prep()`.
+   * Numeric view of one set, as `ml.validation.trainTestSplit`'s.
+   * @private
+   */
+  _splitView(rows, indices, encoders) {
+    let enc = encoders;
+    if (enc?.y instanceof LabelEncoder) {
+      // A class absent from the training rows gets a new code instead of throwing
+      enc = { ...enc, y: LabelEncoder.fromJSON({ ...enc.y.toJSON(), handleUnknown: 'extend' }) };
+    }
+    const prepared = this.y
+      ? table.prepareXY({ X: this.X, y: this.y, data: rows, encoders: enc })
+      : table.prepareX({ columns: this.X, data: rows, encoders: enc });
+    const columns = this.y ? prepared.columnsX : prepared.columns;
+    return {
+      X: prepared.X,
+      y: this.y ? prepared.y : null,
+      data: prepared.rows,
+      columns,
+      indices,
+      metadata: {
+        columns,
+        encoders: prepared.encoders,
+        filteredRows: prepared.rows,
+        totalRows: prepared.rows.length,
+      },
+    };
+  }
+
+  /**
+   * Apply the fitted steps to rows, skipping row filters and resampling.
+   * @private
+   */
+  _bakeRows(data) {
+    let currentData = table.normalize(data);
+    const stepOutputs = [];
+
+    for (const step of this.steps) {
+      // Row filters and resampling are for the training rows only (recipes' skip = TRUE)
+      if (step.type === 'filter' || step.type === 'resample') continue;
+
+      if (usesTransformer(step)) {
+        // Use fitted transformer
+        const result = step.fn(currentData, step.transformer);
+        currentData = result.data;
+      } else {
+        // Simple transformation without transformer
+        currentData = step.fn(currentData);
+      }
+      stepOutputs.push({
+        name: step.name,
+        output: currentData,
+      });
+    }
+
+    return { data: currentData, steps: stepOutputs };
+  }
+
+  /**
+   * Apply the steps to new data with the transformers fitted by `prep()`;
+   * row filters and resampling are skipped (recipes' `skip = TRUE`), so every
+   * new row comes back.
    * @param {Array<Object>} data
    * @returns {{data: Array<Object>, X: string[], y: string, steps: Array<{name: string, output: Array<Object>}>}}
    */
@@ -1476,42 +1591,13 @@ export class Recipe {
       throw new Error('Recipe not prepared. Call prep() first.');
     }
 
-    let currentData = data;
-    const stepOutputs = [];
-
-    // Apply preprocessing steps using fitted transformers
-    for (const step of this.steps) {
-      // Check if this step type uses transformers
-      const usesTransformer =
-        step.type === 'encode' ||
-        step.type === 'scale' ||
-        step.type === 'dimreduction' ||
-        step.type === 'impute' ||
-        (step.type === 'transform' && step.transformer !== undefined);
-
-      if (usesTransformer) {
-        // Use fitted transformer
-        const result = step.fn(currentData, step.transformer);
-        currentData = result.data;
-        stepOutputs.push({
-          name: step.name,
-          output: currentData,
-        });
-      } else {
-        // Simple transformation without transformer
-        currentData = step.fn(currentData);
-        stepOutputs.push({
-          name: step.name,
-          output: currentData,
-        });
-      }
-    }
+    const { data: baked, steps } = this._bakeRows(data);
 
     return {
-      data: currentData,
+      data: baked,
       X: this.X,
       y: this.y,
-      steps: stepOutputs,
+      steps,
     };
   }
 

@@ -18,6 +18,7 @@
  */
 
 import { Classifier } from '../../core/estimators/estimator.js';
+import { LabelEncoder } from '../../core/table.js';
 import * as ldaFn from '../lda.js';
 import { normalizeScaling, toLoadingObjects, toScoreObjects } from '../scaling.js';
 
@@ -101,7 +102,8 @@ export class LDA extends Classifier {
   /**
    * Project new data on the discriminant axes.
    *
-   * @param {number[][]} X - Data matrix (n samples × p features), columns in the fitted order
+   * @param {number[][]|Object} X - Data matrix (n samples × p features), columns in the fitted order, or a table
+   *   `{ X: columns, data }` (columns default to the fitted ones)
    * @returns {Array<Object>} Discriminant score objects, one per row, keyed by axis (e.g. `ld1`, `ld2`, ...)
    */
   transform(X) {
@@ -115,7 +117,8 @@ export class LDA extends Classifier {
   /**
    * Predict class labels for X.
    *
-   * Accepts a numeric array or a declarative object `{ X: cols, data: tableLike }`.
+   * Accepts a numeric array or a declarative object `{ X: cols, data: tableLike }` (columns default to the
+   * fitted ones).
    * Returns decoded labels if a label encoder is present, otherwise numeric predictions.
    * @param {number[][]|Object} X - Data matrix (n samples × p features), or `{ X: columns, data }`
    * @returns {Array<number>|Array<string>} Predicted class label for each row
@@ -201,6 +204,15 @@ export class LDA extends Classifier {
     if (obj.model) {
       inst.model = obj.model;
       inst.fitted = true;
+      // The label encoder comes back as its JSON: rebuild it, so predict decodes the labels
+      const encoder = obj.model.labelEncoder;
+      if (encoder && !(encoder instanceof LabelEncoder) && Array.isArray(encoder.classes)) {
+        inst.model = { ...obj.model, labelEncoder: LabelEncoder.fromJSON(encoder) };
+      }
+      if (inst.model.labelEncoder instanceof LabelEncoder) {
+        inst.labelEncoder_ = inst.model.labelEncoder;
+        inst.classes_ = inst.labelEncoder_.classes_.slice();
+      }
     }
     return inst;
   }

@@ -18,6 +18,8 @@ import {
   RationalQuadratic,
   ConstantKernel,
   SumKernel,
+  DotProduct,
+  WhiteKernel,
   Kernel
 } from '../src/ml/index.js';
 
@@ -406,5 +408,57 @@ describe('GaussianProcessRegressor', () => {
         expect(y_pred[i]).toBeCloseTo(y_train[i], 2);
       }
     });
+  });
+});
+
+describe('GaussianProcessRegressor toJSON/fromJSON', () => {
+  const X2 = [[0, 0.5], [0.4, 1.1], [1.1, 0.2], [1.7, 1.9], [2.3, 0.7], [3.1, 1.4], [3.6, 0.1]];
+  const y2 = [0.1, 0.7, 0.9, 0.2, -0.5, -0.8, -0.3];
+  const XNew = [[0.2, 0.3], [1.5, 1.0], [2.9, 0.4], [4.2, 2.0]];
+  const kernels = {
+    'RBF with blocks and bounds': () => new RBF({ lengthScale: [0.8], blocks: [0, 0], variance: 1.3,
+      lengthScaleBounds: [0.1, 10], varianceBounds: [0.05, 20] }),
+    'RBF, ARD': () => new RBF([0.9, 1.4], 0.7),
+    'Matern 0.5': () => new Matern(1.1, 0.5),
+    'Matern 1.5 with blocks and bounds': () => new Matern({ lengthScale: [1.2], blocks: [0, 0], nu: 1.5,
+      variance: 0.8, lengthScaleBounds: [0.2, 5], varianceBounds: [0.1, 4] }),
+    'Matern 2.5, ARD': () => new Matern([0.7, 1.9], 2.5, 1.4),
+    'Matern Infinity': () => new Matern({ lengthScale: 1.3, nu: Infinity }),
+    // Not positive definite on 2-D inputs: the noise keeps K + alpha I so
+    Periodic: () => new Periodic(1.2, 2.5, 0.9),
+    RationalQuadratic: () => new RationalQuadratic(1.1, 0.6, 1.2),
+    ConstantKernel: () => new ConstantKernel(0.4),
+    DotProduct: () => new DotProduct(0.3),
+    WhiteKernel: () => new WhiteKernel({ noiseLevel: 0.05, noiseLevelBounds: [1e-3, 1] }),
+    'nested sums': () => new SumKernel({ kernels: [
+      new Matern({ lengthScale: [1, 2], nu: 2.5, variance: 1.1 }),
+      new SumKernel({ kernels: [new DotProduct(0.2), new ConstantKernel(0.3)] }),
+      new WhiteKernel(0.02),
+    ] }),
+  };
+
+  for (const [name, make] of Object.entries(kernels)) {
+    it(`gives the same predictions after a JSON round trip: ${name}`, () => {
+      const alpha = name === 'Periodic' ? 1 : 1e-6;
+      const gp = new GaussianProcessRegressor({ kernel: make(), alpha, normalizeY: true }).fit(X2, y2);
+      const revived = GaussianProcessRegressor.fromJSON(JSON.parse(JSON.stringify(gp.toJSON())));
+      expect(revived.kernel.constructor).toBe(gp.kernel.constructor);
+      expect(revived.kernel.getParams()).toEqual(gp.kernel.getParams());
+      expect(revived.predict(XNew, { returnStd: true })).toEqual(gp.predict(XNew, { returnStd: true }));
+    });
+  }
+
+  it('keeps the optimizer settings and the log marginal likelihood', () => {
+    const gp = new GaussianProcessRegressor({ kernel: new Matern(1, 1.5), optimize: true, nRestarts: 2, randomState: 7 })
+      .fit(X2, y2);
+    const revived = GaussianProcessRegressor.fromJSON(JSON.parse(JSON.stringify(gp.toJSON())));
+    expect([revived.optimize, revived.nRestarts, revived._seed]).toEqual([true, 2, 7]);
+    expect(revived.logMarginalLikelihood_).toBe(gp.logMarginalLikelihood_);
+  });
+
+  it('names the kernel it cannot rebuild', () => {
+    class Custom extends Kernel { compute() { return 1; } }
+    const gp = new GaussianProcessRegressor({ kernel: new Custom(), alpha: 0.1 }).fit(X2, y2);
+    expect(() => GaussianProcessRegressor.fromJSON(gp.toJSON())).toThrow(/Custom/);
   });
 });

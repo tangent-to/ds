@@ -84,8 +84,9 @@ export class CCA extends Transformer {
 
   /**
    * Project new X and Y data onto their fitted canonical variates.
-   * @param {number[][]|Object} X - X data matrix, or `{ data, columns }`
-   * @param {number[][]|Object} Y - Y data matrix, or `{ data, columns }`
+   * @param {number[][]|Object} X - X data matrix, or `{ data, columns }`; or `{ data, X, Y }` for both, as `fit`
+   *   takes (then no `Y`)
+   * @param {number[][]|Object} [Y] - Y data matrix, or `{ data, columns }`
    * @param {Object} [opts] - Transform options
    * @returns {{xScores: Array<Object>, yScores: Array<Object>}}
    */

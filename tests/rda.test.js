@@ -251,3 +251,17 @@ describe('RDA - class API', () => {
     expect(Math.abs(scaledConstraints[0].rda1 - rawConstraints[0].rda1)).toBeGreaterThan(0);
   });
 });
+
+describe('RDA input forms', () => {
+  const rows = Array.from({ length: 14 }, (_, i) => ({
+    a: (i % 7) + Math.sin(i), b: ((i * 3) % 5) + Math.cos(i), c: Math.cos(2 * i), d: Math.sin(3 * i) + i / 7, g: 'xyz'[i % 3],
+  }));
+
+  it('the functional transform takes the { data, response, predictors } table fit takes', () => {
+    const spec = { data: rows, response: ['a', 'b'], predictors: ['c', 'd'] };
+    const model = fit(spec);
+    const expected = transform(model, rows.map((r) => [r.a, r.b]), rows.map((r) => [r.c, r.d]));
+    expect(transform(model, spec)).toEqual(expected);
+    expect(new RDA().fit(spec).transform(spec)).toEqual(expected);
+  });
+});

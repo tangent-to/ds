@@ -241,7 +241,8 @@ export function transformY(model, Y, options = {}) {
     model.ySds,
     model.center,
     model.scale,
-    options
+    options,
+    'Y'
   );
 
   const weights = loadingsMatrix(model.yWeights, model.columnsY.length, model.nComponents, 'cca');
@@ -252,13 +253,17 @@ export function transformY(model, Y, options = {}) {
 /**
  * Project new X and Y data onto their fitted canonical variates
  * @param {Object} model - Fitted CCA model
- * @param {Array<Array<number>>} X - New X data matrix (n × p)
- * @param {Array<Array<number>>} Y - New Y data matrix (n × q)
+ * @param {Array<Array<number>>|Object} X - New X data matrix (n × p), or `{ data, X }`; or a table
+ *   `{ data, X, Y }` for both sets, as `fit` takes (then no `Y`)
+ * @param {Array<Array<number>>|Object} [Y] - New Y data matrix (n × q), or `{ data, Y }`
  * @param {Object} options - Transform options
  * @returns {Object} Object with xScores and yScores arrays of score objects
  */
 export function transform(model, X, Y, options = {}) {
   ensureModel(model);
+  if ((Y === null || Y === undefined) && X && typeof X === 'object' && !Array.isArray(X) && X.data) {
+    Y = X;
+  }
   const xScores = transformX(model, X, options);
   const yScores = transformY(model, Y, options);
   return { xScores, yScores };
@@ -343,19 +348,20 @@ function loadingsMatrix(loadings, rows, cols, prefix) {
   return new Matrix(data);
 }
 
-function prepareNewData(raw, columns, means, sds, center, scale, _options) {
+function prepareNewData(raw, columns, means, sds, center, scale, _options, key = 'X') {
   if (
     raw &&
     typeof raw === 'object' &&
     !Array.isArray(raw) &&
-    (raw.data || raw.X || raw.columns)
+    (raw.data || raw[key] || raw.columns)
   ) {
     const opts = { ...raw };
     const data = opts.data;
     if (!data) {
       throw new Error('CCA.transform requires `data` when using declarative format.');
     }
-    const cols = normalizeColumns(opts.X || opts.columns || columns);
+    // `X` (or `Y`, for the Y set) names the columns, as in fit
+    const cols = normalizeColumns(opts[key] || opts.columns || columns);
     const rows = normalize(data);
     const matrix = rows.map(row => cols.map(col => row[col]));
     return preprocessForTransform(matrix, columns, means, sds, center, scale);

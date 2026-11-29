@@ -20,22 +20,48 @@
  *   });
  *   // Supports both table format and raw arrays
  *   consensus.fit({ data: myData, columns: ['x', 'y', 'z'] });
- *   // or: consensus.fit(numericMatrix);
+ *   // or: consensus.fit(numericMatrix), consensus.fit(rows), consensus.fit(arqueroTable);
  *   console.log(consensus.labels);
  */
 
 import { Estimator } from '../core/estimators/estimator.js';
+import { prepareX } from '../core/table.js';
+
+// Lets fromJSON build an instance without estimators
+const RESTORE = Symbol('ConsensusCluster.restore');
+
+/**
+ * The numeric rows to cluster: a matrix as is; a table (`{ data, columns }`,
+ * row objects, an Arquero table) as its numeric matrix, rows with a missing
+ * value dropped as the clustering estimators do.
+ */
+function toNumericRows(X) {
+  if (Array.isArray(X) && (X.length === 0 || Array.isArray(X[0]))) return X;
+  if (Array.isArray(X) || (X && typeof X.objects === 'function')) {
+    return prepareX({ data: X }).X;
+  }
+  if (X && typeof X === 'object' && X.data) {
+    return prepareX({
+      data: X.data,
+      columns: X.columns || X.X,
+      omit_missing: X.omit_missing,
+      naOmit: X.naOmit,
+    }).X;
+  }
+  return [];
+}
 
 /**
  * Consensus of several clusterings by evidence accumulation (Fred & Jain 2005).
  *
- * Each estimator is fitted to the same data (`fit(X)` or `fit({ data, columns })`,
- * passed through as given); pairs of rows clustered together by at least a
- * `threshold` share of them are linked, and the connected groups are the
- * consensus clusters. After `fit`: `labels`, `coAssocMatrix`, `nClusters`,
- * `agreementScore`, and `getConsensusStrength()`, `getClusterStrength()`,
- * `getEstimatorAgreement()`, `summary()`. Example estimators:
- * `[new ml.KMeans({ k: 3, seed: 1 }), new ml.HCA({ k: 3 })]`.
+ * Each estimator is fitted to the same numeric rows: `fit(X)` on a matrix, or
+ * on a table, `fit({ data, columns })` (rows or an Arquero table; without
+ * `columns`, its numeric columns), rows with a missing value dropped. Pairs of
+ * rows clustered together by at least a `threshold` share of them are linked,
+ * and the connected groups are the consensus clusters. After `fit`: `labels`,
+ * `coAssocMatrix`, `nClusters`, `agreementScore`, and `getConsensusStrength()`,
+ * `getClusterStrength()`, `getEstimatorAgreement()`, `summary()`. Example
+ * estimators: `[new ml.KMeans({ k: 3, seed: 1 }), new ml.HCA({ k: 3 })]`.
  */
 export class ConsensusCluster extends Estimator {
   /**
@@ -44,13 +70,14 @@ export class ConsensusCluster extends Estimator {
    * @param {number} [options.threshold=0.5] - Share of estimators (0-1) that must cluster two rows together to link them
    * @param {string} [options.linkage='single'] - Stored only; the final step is always connected components (single linkage)
    */
-  constructor({
-    estimators = [],
-    threshold = 0.5,
-    linkage = 'single'
-  } = {}) {
+  constructor(options = {}) {
+    const {
+      estimators = [],
+      threshold = 0.5,
+      linkage = 'single'
+    } = options;
     super({ threshold, linkage });
-    if (estimators.length === 0) {
+    if (estimators.length === 0 && !options[RESTORE]) {
       throw new Error('ConsensusCluster requires at least one estimator');
     }
 
@@ -60,33 +87,32 @@ export class ConsensusCluster extends Estimator {
     this.coAssocMatrix = null;
     this.labels = null;
     this.X_train = null;
+    // Each estimator's name and labels, kept by fit (and by toJSON)
+    this.estimatorNames = null;
+    this.estimatorLabels = null;
   }
 
   /**
    * Fit consensus clustering
-   * @param {Array|Object} X - Data to cluster (raw array or {data, columns})
+   * @param {Array|Object} X - Data to cluster: numeric rows, `{ data, columns }`, row objects or an Arquero table
    * @returns {this}
    */
   fit(X) {
-    // Determine number of samples based on input format
-    let n;
-    if (X && typeof X === 'object' && X.data) {
-      // Table format: {data, columns}
-      n = X.data.length;
-    } else if (Array.isArray(X)) {
-      // Raw array format
-      n = X.length;
-    } else {
-      n = 0;
+    if (this.estimators.length === 0) {
+      throw new Error('ConsensusCluster has no estimator to fit (fromJSON restores the results, not the estimators)');
     }
+
+    // Every estimator gets the same numeric rows, so the labels line up
+    X = toNumericRows(X);
+    const n = X.length;
 
     if (!n) {
       throw new Error('Empty data provided');
     }
 
-    // Keep the training data for methods that need to re-predict
-    // (e.g. getEstimatorAgreement)
     this.X_train = X;
+    this.estimatorNames = [];
+    this.estimatorLabels = [];
 
     // Initialize co-association matrix (counts co-occurrences)
     const coAssoc = Array(n).fill(0).map(() => Array(n).fill(0));
@@ -110,6 +136,9 @@ export class ConsensusCluster extends Estimator {
       if (!Array.isArray(labels)) {
         labels = labels.labels || [labels];
       }
+
+      this.estimatorNames.push(estimator.constructor.name);
+      this.estimatorLabels.push(Array.from(labels));
 
       // Update co-association matrix
       this._updateCoAssociation(coAssoc, labels);
@@ -291,60 +320,57 @@ export class ConsensusCluster extends Estimator {
   }
 
   /**
-   * Each estimator's agreement with the consensus. `ari` is the plain Rand
-   * index (share of row pairs on which both agree), not the adjusted one.
+   * Each estimator's agreement with the consensus: `ari` is the adjusted Rand
+   * index (Hubert & Arabie 1985, as scikit-learn's `adjusted_rand_score`),
+   * noise (-1) counted as one more cluster; 1 is the same partition, 0 the
+   * agreement expected by chance.
    * @returns {Array<{estimator: string, ari: number, nClusters: number, nNoise: number}>}
    */
   getEstimatorAgreement() {
     this._ensureFitted('getEstimatorAgreement');
 
-    const agreement = [];
-
-    for (let i = 0; i < this.estimators.length; i++) {
-      const est = this.estimators[i];
-      const estLabels = est.labels || est.predict(this.X_train);
-      const labels = Array.isArray(estLabels) ? estLabels : estLabels.labels;
-
-      // Compute Adjusted Rand Index with consensus
-      const ari = this._adjustedRandIndex(labels, this.labels);
-
-      agreement.push({
-        estimator: est.constructor.name,
-        ari: ari,
-        nClusters: new Set(labels.filter(l => l !== -1)).size,
-        nNoise: labels.filter(l => l === -1).length
-      });
-    }
-
-    return agreement;
+    return (this.estimatorLabels || []).map((labels, i) => ({
+      estimator: this.estimatorNames[i],
+      ari: this._adjustedRandIndex(labels, this.labels),
+      nClusters: new Set(labels.filter(l => l !== -1)).size,
+      nNoise: labels.filter(l => l === -1).length
+    }));
   }
 
   /**
-   * Compute Adjusted Rand Index between two labelings
+   * Adjusted Rand index of two labelings, from the pair confusion matrix as
+   * scikit-learn's `adjusted_rand_score` (1 when neither has a pair the other
+   * splits, e.g. both one cluster).
    * @private
    */
   _adjustedRandIndex(labels1, labels2) {
     const n = labels1.length;
     const contingency = new Map();
+    const sizes1 = new Map();
+    const sizes2 = new Map();
+    const count = (map, key) => map.set(key, (map.get(key) || 0) + 1);
 
-    // Build contingency table
     for (let i = 0; i < n; i++) {
-      const key = `${labels1[i]},${labels2[i]}`;
-      contingency.set(key, (contingency.get(key) || 0) + 1);
+      count(contingency, JSON.stringify([labels1[i], labels2[i]]));
+      count(sizes1, labels1[i]);
+      count(sizes2, labels2[i]);
     }
 
-    // Simplified ARI calculation (full version would be more complex)
-    let agreements = 0;
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        const same1 = labels1[i] === labels1[j];
-        const same2 = labels2[i] === labels2[j];
-        if (same1 === same2) agreements++;
-      }
-    }
+    const sumSquares = (map) => {
+      let s = 0;
+      for (const v of map.values()) s += v * v;
+      return s;
+    };
+    // Ordered pairs of distinct rows: together in both (tp), in 1 only (fn),
+    // in 2 only (fp), in neither (tn)
+    const both = sumSquares(contingency);
+    const tp = both - n;
+    const fn = sumSquares(sizes1) - both;
+    const fp = sumSquares(sizes2) - both;
+    const tn = n * n - fp - fn - both;
 
-    const total = (n * (n - 1)) / 2;
-    return agreements / total;
+    if (fn === 0 && fp === 0) return 1;
+    return (2 * (tp * tn - fn * fp)) / ((tp + fn) * (fn + tn) + (tp + fp) * (fp + tn));
   }
 
   /**
@@ -365,7 +391,7 @@ export class ConsensusCluster extends Estimator {
 
     return {
       fitted: true,
-      nEstimators: this.estimators.length,
+      nEstimators: this.estimatorLabels ? this.estimatorLabels.length : this.estimators.length,
       threshold: this.threshold,
       nClusters: this.nClusters,
       nNoise: this.nNoise,
@@ -378,7 +404,8 @@ export class ConsensusCluster extends Estimator {
   }
 
   /**
-   * Labels and co-association matrix as a plain object (the estimators are not saved).
+   * Labels, co-association matrix and each estimator's labels as a plain
+   * object (the estimators themselves are not saved).
    * @returns {Object}
    */
   toJSON() {
@@ -389,20 +416,31 @@ export class ConsensusCluster extends Estimator {
       fitted: this.fitted,
       labels: this.labels,
       coAssocMatrix: this.coAssocMatrix,
-      nEstimators: this.estimators.length
+      nEstimators: this.estimatorLabels ? this.estimatorLabels.length : this.estimators.length,
+      estimatorNames: this.estimatorNames,
+      estimatorLabels: this.estimatorLabels
     };
   }
 
+  /**
+   * Restore the results of `toJSON()`: labels, strengths, agreement and
+   * summary work; `fit` does not, the estimators not being saved.
+   * @param {Object} obj
+   * @returns {ConsensusCluster}
+   */
   static fromJSON(obj) {
     const instance = new ConsensusCluster({
-      estimators: [],  // Can't restore estimators from simple JSON
+      estimators: [],
       threshold: obj.threshold,
-      linkage: obj.linkage
+      linkage: obj.linkage,
+      [RESTORE]: true
     });
 
     instance.fitted = obj.fitted;
     instance.labels = obj.labels;
     instance.coAssocMatrix = obj.coAssocMatrix;
+    instance.estimatorNames = obj.estimatorNames ?? null;
+    instance.estimatorLabels = obj.estimatorLabels ?? null;
 
     return instance;
   }

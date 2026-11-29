@@ -16,7 +16,8 @@ const SUPPORTED_MARKS = new Set([
   'ruleX',
   'ruleY',
   'rect',
-  'rectY'
+  'rectY',
+  'linearRegressionY'
 ]);
 
 /**
@@ -246,6 +247,8 @@ function convertMarkToPlot(mark, datasets, Plot) {
       return Plot.rect(resolveDataset(type, dataKey, datasets), options);
     case 'rectY':
       return Plot.rectY(resolveDataset(type, dataKey, datasets), options);
+    case 'linearRegressionY':
+      return Plot.linearRegressionY(resolveDataset(type, dataKey, datasets), options);
     case 'ruleX':
       return renderRule('ruleX', Plot, dataKey, datasets, options);
     case 'ruleY':

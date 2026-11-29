@@ -144,6 +144,38 @@ describe('LDA - Linear Discriminant Analysis (class API)', () => {
       expect(transformed.length).toBe(2);
       expect(transformed[0].ld1).toBeDefined();
     });
+
+    // Rows of three classes, with a column the model does not use
+    const rows = [
+      [1, 2, 'a'], [2, 1.2, 'a'], [1.5, 1.8, 'a'], [5, 6, 'b'], [6, 5.1, 'b'],
+      [5.5, 5.2, 'b'], [9, 1, 'c'], [8, 2.3, 'c'], [9.2, 1.5, 'c'],
+    ].map(([u, v, c], i) => ({ id: i, u, v, c }));
+    const matrix = rows.map((d) => [d.u, d.v]);
+    const arqueroLike = { objects: () => rows.map((d) => ({ ...d })), numRows: () => rows.length };
+
+    it('accepts every input form fit accepts: a table { X, data } (rows or Arquero) as a matrix', () => {
+      const lda = new LDA().fit({ X: ['u', 'v'], y: 'c', data: rows });
+      const expected = lda.transform(matrix);
+      // The training rows land on their fitted scores
+      expected.forEach((s, i) => {
+        expect(s.ld1).toBeCloseTo(lda.model.scores[i].ld1, 12);
+        expect(s.ld2).toBeCloseTo(lda.model.scores[i].ld2, 12);
+      });
+      expect(lda.transform({ X: ['u', 'v'], data: rows })).toEqual(expected);
+      expect(lda.transform({ columns: ['u', 'v'], data: rows })).toEqual(expected);
+      expect(lda.transform({ X: ['u', 'v'], data: arqueroLike })).toEqual(expected);
+      // Columns default to the fitted ones
+      expect(lda.transform({ data: rows })).toEqual(expected);
+      expect(lda.predict({ data: rows })).toEqual(rows.map((d) => d.c));
+      expect(lda.predict({ X: ['u', 'v'], data: arqueroLike })).toEqual(rows.map((d) => d.c));
+      // After a JSON round trip, predict still decodes the labels
+      const revived = LDA.fromJSON(JSON.parse(JSON.stringify(lda.toJSON())));
+      expect(revived.predict({ data: rows })).toEqual(rows.map((d) => d.c));
+      expect(revived.transform({ data: rows })).toEqual(expected);
+      // A matrix-fitted model takes a table with columns
+      const fromMatrix = new LDA().fit(matrix, rows.map((d) => d.c));
+      expect(fromMatrix.transform({ X: ['u', 'v'], data: rows })).toEqual(fromMatrix.transform(matrix));
+    });
   });
 
   describe('predict', () => {
