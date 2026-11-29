@@ -5,6 +5,7 @@
 
 import { setSeed, shuffle as shuffleUtil } from './utils.js';
 import { prepareX, prepareXY } from '../core/table.js';
+import { collectFits, runFits, wantsWorkers } from './deferredFits.js';
 
 function isTableSplitInput(value) {
   return (
@@ -560,11 +561,19 @@ export function shuffleSplit(X, y, options = {}) {
  * Execute cross-validation with a model.
  *
  * Array API:
- *   crossValidate(fitFn, scoreFn, X, y, folds?)
+ *   crossValidate(fitFn, scoreFn, X, y, folds?, options?)
+ *   crossValidate(fitFn, scoreFn, X, y, { folds?, workers? })
  *
  * Declarative table API:
  *   crossValidate(fitFn, scoreFn, { data, X, y, encoders? }, options?)
- * Options can include { k, shuffle, folds } when using descriptors.
+ * Options can include { k, shuffle, folds, workers } when using descriptors.
+ *
+ * With `workers` (an integer above 1, or 'auto'), crossValidate returns a
+ * Promise of the same result: the folds' nn-backed fits (MLPRegressor, also
+ * inside a Pipeline) run in parallel through `nn.fitMany` (nn 0.2 or later;
+ * with an older nn they run one after another here). Each fold's model and
+ * score are bit for bit those of the sequential path. Other estimators fit in
+ * this thread as before. `workers: 1` or none is the synchronous path.
  *
  * Returns:
  *   { scores, meanScore, stdScore, nFolds, metadata?, tableFolds? }
@@ -575,21 +584,25 @@ export function shuffleSplit(X, y, options = {}) {
  * @param {Function} scoreFn - Scores a model given (model, XTest, yTest) and returns a number
  * @param {Array<Array<number>>|Object} X - Design matrix (n × p) or a table descriptor ({ data, X, y, encoders? })
  * @param {Array<number>|Array<string>|Object|null} y - Response vector, or options object when X is a table descriptor
- * @param {Array<Object>|null} folds - Optional fold definitions (each with trainIndices/testIndices); defaults to k-fold
- * @returns {{scores: Array<number>, meanScore: number, stdScore: number, nFolds: number, metadata?: Object, tableFolds?: Array<Object>}} Cross-validation results
+ * @param {Array<Object>|Object|null} folds - Optional fold definitions (each with trainIndices/testIndices), or options; defaults to k-fold
+ * @param {Object} [options]
+ * @param {number|'auto'} [options.workers=1] - Fit nn-backed folds in this many workers
+ * @returns {{scores: Array<number>, meanScore: number, stdScore: number, nFolds: number, metadata?: Object, tableFolds?: Array<Object>}|Promise<Object>} Cross-validation results (a Promise with `workers`)
  */
-export function crossValidate(fitFn, scoreFn, X, y = null, folds = null) {
+export function crossValidate(fitFn, scoreFn, X, y = null, folds = null, options = {}) {
   let dataX = X;
   let dataY = y;
   let foldDefs = folds;
   let dataset = null;
   let descriptorOptions = null;
+  let workers = options?.workers;
 
   if (isTableSplitInput(X)) {
     if (Array.isArray(y)) {
       throw new Error('crossValidate: when using table descriptors, omit the separate y array.');
     }
     descriptorOptions = y && typeof y === 'object' ? y : {};
+    workers = workers ?? descriptorOptions.workers;
     dataset = prepareDescriptorDataset(X, { requireY: true });
     dataX = dataset.X;
     dataY = dataset.y;
@@ -611,6 +624,10 @@ export function crossValidate(fitFn, scoreFn, X, y = null, folds = null) {
     if (!Array.isArray(dataX) || !Array.isArray(dataY)) {
       throw new Error('crossValidate expects array inputs for X and y');
     }
+    if (foldDefs && !Array.isArray(foldDefs) && typeof foldDefs === 'object') {
+      workers = workers ?? foldDefs.workers;
+      foldDefs = foldDefs.folds ?? null;
+    }
     if (!foldDefs) {
       foldDefs = baseKFold(dataX.length);
     }
@@ -620,24 +637,56 @@ export function crossValidate(fitFn, scoreFn, X, y = null, folds = null) {
     throw new Error('crossValidate requires at least one fold definition');
   }
 
-  const scores = [];
+  const split = foldDefs.map(({ trainIndices, testIndices }) => ({
+    XTrain: trainIndices.map((i) => dataX[i]),
+    yTrain: trainIndices.map((i) => dataY[i]),
+    XTest: testIndices.map((i) => dataX[i]),
+    yTest: testIndices.map((i) => dataY[i]),
+  }));
+  const finish = (scores) => summarizeFolds(scores, foldDefs, dataset);
 
-  for (const fold of foldDefs) {
-    const { trainIndices, testIndices } = fold;
-
-    const XTrain = trainIndices.map((i) => dataX[i]);
-    const yTrain = trainIndices.map((i) => dataY[i]);
-    const XTest = testIndices.map((i) => dataX[i]);
-    const yTest = testIndices.map((i) => dataY[i]);
-
-    const model = fitFn(XTrain, yTrain);
-    const score = scoreFn(model, XTest, yTest);
-    scores.push(score);
+  if (!wantsWorkers(workers, 'crossValidate')) {
+    // Sequential: fit and score each fold in turn
+    return finish(split.map((f) => scoreFn(fitFn(f.XTrain, f.yTrain), f.XTest, f.yTest)));
   }
 
+  return (async () => {
+    // Build every fold's model; nn fits are collected instead of run. A fold
+    // without one is scored at once, as on the sequential path.
+    const scores = new Array(split.length);
+    const deferred = [];
+    try {
+      split.forEach((f, i) => {
+        const { value: model, jobs } = collectFits(() => fitFn(f.XTrain, f.yTrain));
+        if (jobs.length) deferred.push({ i, model, jobs });
+        else scores[i] = scoreFn(model, f.XTest, f.yTest);
+      });
+      await runFits(deferred.flatMap((d) => d.jobs), workers);
+    } catch (_error) {
+      // A fitFn that needs its fit before returning, or a fit that failed in
+      // a worker: the sequential path fits here and fails the same way if
+      // the fit itself fails.
+      return crossValidate(fitFn, scoreFn, X, y, folds, { ...options, workers: 1 });
+    }
+    for (const { i, model } of deferred) {
+      scores[i] = scoreFn(model, split[i].XTest, split[i].yTest);
+    }
+    return finish(scores);
+  })();
+}
+
+/**
+ * Mean and population standard deviation of fold scores.
+ * @private
+ */
+export function foldStatistics(scores) {
   const meanScore = scores.reduce((a, b) => a + b, 0) / scores.length;
   const variance = scores.reduce((sum, score) => sum + (score - meanScore) ** 2, 0) / scores.length;
-  const stdScore = Math.sqrt(variance);
+  return { meanScore, stdScore: Math.sqrt(variance) };
+}
+
+function summarizeFolds(scores, foldDefs, dataset) {
+  const { meanScore, stdScore } = foldStatistics(scores);
 
   const result = {
     scores,

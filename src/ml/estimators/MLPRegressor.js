@@ -10,6 +10,7 @@
 import nn from '@tangent.to/nn';
 import { Regressor } from '../../core/estimators/estimator.js';
 import { prepareXY, prepareX } from '../../core/table.js';
+import { deferFit } from '../deferredFits.js';
 
 const DEFAULT_PARAMS = {
   layerSizes: null,
@@ -82,12 +83,19 @@ export class MLPRegressor extends Regressor {
     }
     const out = nn.dense(outputs)(h);
     this.model = nn.model(x, out, { loss: 'mse', normalizeY: merged.normalizeY, seed: merged.seed ?? undefined, name: 'MLPRegressor' });
-    this.history = this.model.fitSync(dataX, dataY, {
+    this.params = { ...merged, layerSizes: sizes, seed: this.model.seed };
+    const options = {
       optimizer: merged.optimizer, learningRate: merged.learningRate, epochs: merged.epochs,
       batchSize: merged.batchSize, verbose: merged.verbose,
-    });
-    this.fitted = true;
-    this.params = { ...merged, layerSizes: sizes, seed: this.model.seed };
+    };
+    const finish = (history) => {
+      this.history = history;
+      this.fitted = true;
+    };
+    // Inside crossValidate or a search with `workers`, the fit runs later, in a worker
+    this.fitted = false;
+    if (deferFit({ model: this.model, X: dataX, y: dataY, options, finish })) return this;
+    finish(this.model.fitSync(dataX, dataY, options));
     return this;
   }
 

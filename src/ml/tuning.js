@@ -3,7 +3,8 @@
  * GridSearchCV and RandomSearchCV for model selection
  */
 
-import { crossValidate, kFold } from './validation.js';
+import { crossValidate, foldStatistics, kFold } from './validation.js';
+import { collectFits, runFits, wantsWorkers } from './deferredFits.js';
 import { random as seededRandom, setSeed } from './utils.js';
 import { prepareXY } from '../core/table.js';
 
@@ -16,13 +17,21 @@ function resolveSearchFolds(dataX, dataY, k, shuffle, providedFolds) {
 
 /**
  * Grid Search Cross-Validation
+ *
+ * With `workers` (an integer above 1, or 'auto') it returns a Promise of the
+ * same result: every candidate's nn-backed fold fits (MLPRegressor, also in a
+ * Pipeline) run in parallel through `nn.fitMany` (nn 0.2 or later; with an
+ * older nn, one after another here), each bit for bit the sequential fit, and
+ * the best candidate is refit once on all the data. Other estimators fit in
+ * this thread as before; `workers: 1` or none is the synchronous path.
+ *
  * @param {Function} fitFn - Function (X, y, params) => model
  * @param {Function} scoreFn - Function (model, X, y) => score
  * @param {Array} X - Feature matrix
  * @param {Array} y - Target values
  * @param {Object} paramGrid - Parameter grid {param1: [values], param2: [values]}
- * @param {Object} options - {k, shuffle, seed, folds, verbose}
- * @returns {Object} {bestParams, bestScore, bestModel, results}
+ * @param {Object} options - {k, shuffle, seed, folds, verbose, workers}
+ * @returns {Object|Promise<Object>} {bestParams, bestScore, bestModel, results}
  */
 export function GridSearchCV(fitFn, scoreFn, X, y, paramGrid, options = {}) {
   const {
@@ -31,7 +40,9 @@ export function GridSearchCV(fitFn, scoreFn, X, y, paramGrid, options = {}) {
     seed = null,
     folds: providedFolds = null,
     verbose = true,
+    workers,
   } = options;
+  const parallel = wantsWorkers(workers, 'GridSearchCV');
 
   if (seed !== null) {
     setSeed(seed);
@@ -49,89 +60,25 @@ export function GridSearchCV(fitFn, scoreFn, X, y, paramGrid, options = {}) {
   // Build one shared fold split so every candidate is evaluated on identical folds
   const folds = resolveSearchFolds(dataX, dataY, k, shuffle, providedFolds);
 
-  let bestScore = -Infinity;
-  let bestParams = null;
-  let bestModel = null;
-  const results = [];
-
-  // Try each parameter combination
-  for (let i = 0; i < paramCombinations.length; i++) {
-    const params = paramCombinations[i];
-
-    if (verbose) {
-      console.log(`\n[${i + 1}/${paramCombinations.length}] Testing params:`, params);
-    }
-
-    try {
-      // Cross-validate with these parameters on the shared split
-      const cvResult = crossValidate(
-        (Xtrain, ytrain) => fitFn(Xtrain, ytrain, params),
-        scoreFn,
-        dataX,
-        dataY,
-        folds,
-      );
-
-      const meanScore = cvResult.meanScore;
-      const stdScore = cvResult.stdScore;
-
-      results.push({
-        params: { ...params },
-        meanScore,
-        stdScore,
-        scores: cvResult.scores,
-      });
-
-      if (verbose) {
-        console.log(`  Mean score: ${meanScore.toFixed(6)} ± ${stdScore.toFixed(6)}`);
-      }
-
-      // Update best if better
-      if (meanScore > bestScore) {
-        bestScore = meanScore;
-        bestParams = { ...params };
-        // Fit model on full dataset with best params
-        bestModel = fitFn(dataX, dataY, params);
-
-        if (verbose) {
-          console.log(`  *** New best score! ***`);
-        }
-      }
-    } catch (error) {
-      if (verbose) {
-        console.log(`  Error with params:`, error.message);
-      }
-      results.push({
-        params: { ...params },
-        meanScore: -Infinity,
-        stdScore: 0,
-        error: error.message,
-      });
-    }
-  }
-
-  if (verbose) {
-    console.log(`\nBest parameters found:`, bestParams);
-    console.log(`Best cross-validation score: ${bestScore.toFixed(6)}`);
-  }
-
-  return {
-    bestParams,
-    bestScore,
-    bestModel,
-    results,
-  };
+  const search = { fitFn, scoreFn, dataX, dataY, folds, verbose, count: paramCombinations.length };
+  const nextParams = (i) => paramCombinations[i];
+  return parallel
+    ? searchInWorkers(search, nextParams, workers)
+    : searchSequentially(search, nextParams);
 }
 
 /**
  * Random Search Cross-Validation
+ *
+ * `workers` as for GridSearchCV.
+ *
  * @param {Function} fitFn - Function (X, y, params) => model
  * @param {Function} scoreFn - Function (model, X, y) => score
  * @param {Array} X - Feature matrix
  * @param {Array} y - Target values
  * @param {Object} paramDistributions - Parameter distributions
- * @param {Object} options - {nIter, k, shuffle, seed, folds, verbose}
- * @returns {Object} {bestParams, bestScore, bestModel, results}
+ * @param {Object} options - {nIter, k, shuffle, seed, folds, verbose, workers}
+ * @returns {Object|Promise<Object>} {bestParams, bestScore, bestModel, results}
  */
 export function RandomSearchCV(fitFn, scoreFn, X, y, paramDistributions, options = {}) {
   const {
@@ -141,7 +88,9 @@ export function RandomSearchCV(fitFn, scoreFn, X, y, paramDistributions, options
     seed = null,
     folds: providedFolds = null,
     verbose = true,
+    workers,
   } = options;
+  const parallel = wantsWorkers(workers, 'RandomSearchCV');
 
   if (seed !== null) {
     setSeed(seed);
@@ -156,19 +105,63 @@ export function RandomSearchCV(fitFn, scoreFn, X, y, paramDistributions, options
   // Build one shared fold split so every candidate is evaluated on identical folds
   const folds = resolveSearchFolds(dataX, dataY, k, shuffle, providedFolds);
 
+  const search = { fitFn, scoreFn, dataX, dataY, folds, verbose, count: nIter };
+  // Sample random parameters, one candidate at a time
+  const nextParams = () => sampleParams(paramDistributions);
+  return parallel
+    ? searchInWorkers(search, nextParams, workers)
+    : searchSequentially(search, nextParams);
+}
+
+/** One candidate's fold splits, built once per search. */
+function foldSplits(dataX, dataY, folds) {
+  return folds.map(({ trainIndices, testIndices }) => ({
+    XTrain: trainIndices.map((i) => dataX[i]),
+    yTrain: trainIndices.map((i) => dataY[i]),
+    XTest: testIndices.map((i) => dataX[i]),
+    yTest: testIndices.map((i) => dataY[i]),
+  }));
+}
+
+function logCandidate(verbose, i, count, params) {
+  if (verbose) {
+    console.log(`\n[${i + 1}/${count}] Testing params:`, params);
+  }
+}
+
+function logScore(verbose, meanScore, stdScore) {
+  if (verbose) {
+    console.log(`  Mean score: ${meanScore.toFixed(6)} ± ${stdScore.toFixed(6)}`);
+  }
+}
+
+function logError(verbose, error) {
+  if (verbose) {
+    console.log(`  Error with params:`, error.message);
+  }
+}
+
+function failedCandidate(params, error) {
+  return { params: { ...params }, meanScore: -Infinity, stdScore: 0, error: error.message };
+}
+
+function logBest(verbose, bestParams, bestScore) {
+  if (verbose) {
+    console.log(`\nBest parameters found:`, bestParams);
+    console.log(`Best cross-validation score: ${bestScore.toFixed(6)}`);
+  }
+}
+
+/** Candidates one after another; the best so far is refit on all the data. */
+function searchSequentially({ fitFn, scoreFn, dataX, dataY, folds, verbose, count }, nextParams) {
   let bestScore = -Infinity;
   let bestParams = null;
   let bestModel = null;
   const results = [];
 
-  // Try random parameter combinations
-  for (let i = 0; i < nIter; i++) {
-    // Sample random parameters
-    const params = sampleParams(paramDistributions);
-
-    if (verbose) {
-      console.log(`\n[${i + 1}/${nIter}] Testing params:`, params);
-    }
+  for (let i = 0; i < count; i++) {
+    const params = nextParams(i);
+    logCandidate(verbose, i, count, params);
 
     try {
       // Cross-validate with these parameters on the shared split
@@ -180,19 +173,9 @@ export function RandomSearchCV(fitFn, scoreFn, X, y, paramDistributions, options
         folds,
       );
 
-      const meanScore = cvResult.meanScore;
-      const stdScore = cvResult.stdScore;
-
-      results.push({
-        params: { ...params },
-        meanScore,
-        stdScore,
-        scores: cvResult.scores,
-      });
-
-      if (verbose) {
-        console.log(`  Mean score: ${meanScore.toFixed(6)} ± ${stdScore.toFixed(6)}`);
-      }
+      const { meanScore, stdScore } = cvResult;
+      results.push({ params: { ...params }, meanScore, stdScore, scores: cvResult.scores });
+      logScore(verbose, meanScore, stdScore);
 
       // Update best if better
       if (meanScore > bestScore) {
@@ -206,29 +189,79 @@ export function RandomSearchCV(fitFn, scoreFn, X, y, paramDistributions, options
         }
       }
     } catch (error) {
-      if (verbose) {
-        console.log(`  Error with params:`, error.message);
-      }
-      results.push({
-        params: { ...params },
-        meanScore: -Infinity,
-        stdScore: 0,
-        error: error.message,
-      });
+      logError(verbose, error);
+      results.push(failedCandidate(params, error));
     }
   }
 
-  if (verbose) {
-    console.log(`\nBest parameters found:`, bestParams);
-    console.log(`Best cross-validation score: ${bestScore.toFixed(6)}`);
+  logBest(verbose, bestParams, bestScore);
+  return { bestParams, bestScore, bestModel, results };
+}
+
+/**
+ * Every candidate's folds built first, their nn fits collected and run
+ * together with nn.fitMany, then scored in order; the best is refit once.
+ */
+async function searchInWorkers(search, nextParams, workers) {
+  const { fitFn, scoreFn, dataX, dataY, folds, verbose, count } = search;
+  const splits = foldSplits(dataX, dataY, folds);
+  const candidates = [];
+
+  for (let i = 0; i < count; i++) {
+    const params = nextParams(i);
+    logCandidate(verbose, i, count, params);
+    const candidate = { params, folds: [], error: null };
+    try {
+      for (const f of splits) {
+        const { value: model, jobs } = collectFits(() => fitFn(f.XTrain, f.yTrain, params));
+        // A fold without an nn fit is scored at once, as on the sequential path
+        candidate.folds.push(jobs.length ? { model, jobs } : { score: scoreFn(model, f.XTest, f.yTest) });
+      }
+    } catch (error) {
+      candidate.error = error;
+    }
+    candidates.push(candidate);
   }
 
-  return {
-    bestParams,
-    bestScore,
-    bestModel,
-    results,
-  };
+  try {
+    await runFits(
+      candidates.filter((c) => !c.error).flatMap((c) => c.folds.flatMap((f) => f.jobs ?? [])),
+      workers,
+    );
+  } catch (_error) {
+    // A fit failed in a worker: redo the search here, which records the
+    // failure against its candidate as the sequential path does
+    const sampled = candidates.map((c) => c.params);
+    return searchSequentially(search, (i) => sampled[i]);
+  }
+
+  let bestScore = -Infinity;
+  let bestParams = null;
+  const results = [];
+  for (const candidate of candidates) {
+    const { params } = candidate;
+    try {
+      if (candidate.error) throw candidate.error;
+      const scores = candidate.folds.map((f, j) =>
+        f.jobs ? scoreFn(f.model, splits[j].XTest, splits[j].yTest) : f.score
+      );
+      const { meanScore, stdScore } = foldStatistics(scores);
+      results.push({ params: { ...params }, meanScore, stdScore, scores });
+      logScore(verbose, meanScore, stdScore);
+      if (meanScore > bestScore) {
+        bestScore = meanScore;
+        bestParams = { ...params };
+      }
+    } catch (error) {
+      logError(verbose, error);
+      results.push(failedCandidate(params, error));
+    }
+  }
+
+  // Fit model on full dataset with best params, here
+  const bestModel = bestParams ? fitFn(dataX, dataY, bestParams) : null;
+  logBest(verbose, bestParams, bestScore);
+  return { bestParams, bestScore, bestModel, results };
 }
 
 /**

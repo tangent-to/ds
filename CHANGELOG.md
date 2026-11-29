@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Parallel folds for neural models.** `crossValidate`, `tuning.GridSearchCV`,
+  `tuning.RandomSearchCV` and the `GridSearchCV` estimator take
+  `workers: n | 'auto'`: they return a Promise, and `MLPRegressor` fold fits
+  (also in a `Pipeline`) run in workers through `nn.fitMany`, bit for bit the
+  sequential results. Needs `@tangent.to/nn` 0.2; with an older nn the fits
+  run one after another. Other estimators and `workers: 1` are unchanged.
+
 ### Fixed
 
 - **GLM formula fits drop incomplete rows**, like R's `na.omit`: a row missing

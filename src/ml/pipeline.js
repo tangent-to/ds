@@ -8,6 +8,7 @@ import { GLM } from '../stats/estimators/GLM.js';
 import { MLPRegressor } from './estimators/MLPRegressor.js';
 import { StandardScaler } from './preprocessing.js';
 import { kFold } from './validation.js';
+import { collectFits, runFits, wantsWorkers } from './deferredFits.js';
 
 const serializableSteps = new Map(Object.entries({ GLM, MLPRegressor, StandardScaler }));
 
@@ -200,14 +201,21 @@ export class GridSearchCV extends Estimator {
    * @param {Function} estimatorFn - Function that creates estimator: (params) => estimator
    * @param {Object} paramGrid - Grid of parameters: {param1: [val1, val2], ...}
    * @param {Function} scoreFn - Scoring function: (yTrue, yPred) => score
-   * @param {number} cv - Number of cross-validation folds
+   * @param {number|Array<Object>} cv - Number of cross-validation folds, or the folds
+   * @param {Object} [options]
+   * @param {number|'auto'} [options.workers=1] - With an integer above 1 or
+   *   'auto', `fit` returns a Promise of `this` and the folds' nn-backed fits
+   *   (MLPRegressor, also in a Pipeline) run in parallel through `nn.fitMany`
+   *   (nn 0.2 or later; with an older nn, one after another here), each bit for
+   *   bit the sequential fit. Other estimators fit in this thread as before.
    */
-  constructor(estimatorFn, paramGrid, scoreFn, cv = 5) {
+  constructor(estimatorFn, paramGrid, scoreFn, cv = 5, { workers } = {}) {
     super({ cv });
     this.estimatorFn = estimatorFn;
     this.paramGrid = paramGrid;
     this.scoreFn = scoreFn;
     this.cv = cv;
+    this.workers = workers;
     this.bestParams = null;
     this.bestScore = -Infinity;
     this.bestEstimator = null;
@@ -279,44 +287,58 @@ export class GridSearchCV extends Estimator {
     const folds = Array.isArray(this.cv)
       ? this.cv
       : kFold(dataX, dataY, this.cv, false);
-
-    for (const params of combinations) {
-      const scores = [];
-
-      // Cross-validation on the shared balanced folds
-      for (const fold of folds) {
-        const XTrain = fold.trainIndices.map((i) => dataX[i]);
-        const yTrain = fold.trainIndices.map((i) => dataY[i]);
-        const XTest = fold.testIndices.map((i) => dataX[i]);
-        const yTest = fold.testIndices.map((i) => dataY[i]);
-
-        const estimator = this.estimatorFn(params);
-        estimator.fit(XTrain, yTrain);
-        const yPred = estimator.predict(XTest);
-        const score = this.scoreFn(yTest, yPred);
-        scores.push(score);
-      }
-
+    const splits = folds.map((fold) => ({
+      XTrain: fold.trainIndices.map((i) => dataX[i]),
+      yTrain: fold.trainIndices.map((i) => dataY[i]),
+      XTest: fold.testIndices.map((i) => dataX[i]),
+      yTest: fold.testIndices.map((i) => dataY[i]),
+    }));
+    const score = (estimator, f) => this.scoreFn(f.yTest, estimator.predict(f.XTest));
+    const record = (params, scores) => {
       const meanScore = scores.reduce((a, b) => a + b, 0) / scores.length;
-
-      this.cvResults.push({
-        params,
-        meanScore,
-        scores,
-      });
-
+      this.cvResults.push({ params, meanScore, scores });
       if (meanScore > this.bestScore) {
         this.bestScore = meanScore;
         this.bestParams = params;
       }
+    };
+    const finish = () => {
+      // Fit best estimator on full data
+      this.bestEstimator = this.estimatorFn(this.bestParams);
+      this.bestEstimator.fit(dataX, dataY);
+      this.fitted = true;
+      return this;
+    };
+
+    if (!wantsWorkers(this.workers, 'GridSearchCV')) {
+      // Cross-validation on the shared balanced folds
+      for (const params of combinations) {
+        record(params, splits.map((f) => {
+          const estimator = this.estimatorFn(params);
+          estimator.fit(f.XTrain, f.yTrain);
+          return score(estimator, f);
+        }));
+      }
+      return finish();
     }
 
-    // Fit best estimator on full data
-    this.bestEstimator = this.estimatorFn(this.bestParams);
-    this.bestEstimator.fit(dataX, dataY);
-
-    this.fitted = true;
-    return this;
+    return (async () => {
+      // Build every fold's estimator, collecting the nn fits, then fit those together
+      const built = combinations.map((params) => splits.map((f) => {
+        const { value: estimator, jobs } = collectFits(() => {
+          const e = this.estimatorFn(params);
+          e.fit(f.XTrain, f.yTrain);
+          return e;
+        });
+        // A fold without an nn fit is scored at once, as on the sequential path
+        return jobs.length ? { estimator, jobs } : { score: score(estimator, f) };
+      }));
+      await runFits(built.flat().flatMap((b) => b.jobs ?? []), this.workers);
+      combinations.forEach((params, c) => {
+        record(params, built[c].map((b, j) => (b.jobs ? score(b.estimator, splits[j]) : b.score)));
+      });
+      return finish();
+    })();
   }
 
   /**

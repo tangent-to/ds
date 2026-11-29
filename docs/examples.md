@@ -60,6 +60,20 @@ const cv = ds.ml.validation.crossValidate(
 console.log(`Mean accuracy: ${cv.meanScore}`);
 ```
 
+With `workers` (a count or `'auto'`), `crossValidate`, `tuning.GridSearchCV`,
+`tuning.RandomSearchCV` and the `GridSearchCV` estimator return a Promise, and
+`MLPRegressor` fits (also inside a `Pipeline`) run in parallel through
+`nn.fitMany` (needs `@tangent.to/nn` 0.2), with the same results as without.
+Other estimators fit one after another as before.
+
+```javascript
+const cv = await ds.ml.validation.crossValidate(
+  (Xtr, ytr) => new ds.ml.MLPRegressor({ epochs: 200, seed: 1 }).fit(Xtr, ytr),
+  (model, Xte, yte) => -ds.ml.metrics.mse(yte, model.predict(Xte)),
+  X, y, { folds, workers: 'auto' },
+);
+```
+
 ## Ordination
 
 ### PCA

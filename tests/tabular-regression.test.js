@@ -88,7 +88,7 @@ const references = [
 
 it.skipIf(process.env.TANGENT_REGRESSION_REFERENCES !== '1').each(references)(
   'matches the %s Float64 reference on shared regression folds and after reload',
-  (_language, interpreter, script) => {
+  async (_language, interpreter, script) => {
     const folds = validation.kFold(X, y, 3);
     const full = { trainIndices: X.map((_, i) => i), testIndices: [] };
     const initial = initialModel();
@@ -137,6 +137,27 @@ it.skipIf(process.env.TANGENT_REGRESSION_REFERENCES !== '1').each(references)(
       for (const [key, value] of Object.entries(result)) {
         compareNumbers(value, ref[i][key], `fit ${i + 1} ${key}`);
       }
+    });
+
+    // The same folds through crossValidate with workers (nn.fitMany when nn
+    // has it) give the same trained weights and test predictions
+    const viaWorkers = [];
+    const cv = await validation.crossValidate(
+      (train, target) => {
+        const pipeline = fitNeural(train, target);
+        viaWorkers.push(pipeline);
+        return pipeline;
+      },
+      (pipeline, test, target) => metrics.rmse(target, pipeline.predict(test)),
+      named(X),
+      y,
+      { folds, workers: 2 },
+    );
+    folds.forEach(({ testIndices }, i) => {
+      const estimator = viaWorkers[i].getFinalEstimator();
+      compareNumbers(parameters(estimator.model), ref[i].updatedWeights, `workers fit ${i + 1} weights`);
+      compareNumbers(viaWorkers[i].predict(named(testIndices.map((j) => X[j]))), ref[i].neuralPrediction, `workers fit ${i + 1} prediction`);
+      compareNumbers(cv.scores[i], ref[i].rmse[1], `workers fit ${i + 1} rmse`);
     });
   },
 );
