@@ -9,12 +9,17 @@
  */
 
 import { Estimator } from '../../core/estimators/estimator.js';
-import { prepareX, prepareXY } from '../../core/table.js';
+import { normalize, prepareX, prepareXY } from '../../core/table.js';
 import { fitGLM, fitGLMM, predictGLM, predictGLMM } from '../glm.js';
 import { fitMultinomial, predictMultinomial } from '../multinomial.js';
 import { createFamily as _createFamily, getCanonicalLink } from '../families.js';
 import { mean } from '../../core/math.js';
 import { applyFormula } from '../../core/formula.js';
+
+/** Missing as in ds's tables: null, undefined or NaN */
+function isMissingValue(v) {
+  return v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v));
+}
 
 export class GLM extends Estimator {
   /**
@@ -262,7 +267,10 @@ export class GLM extends Estimator {
    * @private
    */
   _fitMulticlass(opts) {
-    const { data, y: yColumn } = opts;
+    const { y: yColumn } = opts;
+    // Rows with a missing response belong to no class; leave them out
+    const data = normalize(opts.data).filter((row) => !isMissingValue(row[yColumn]));
+    opts = { ...opts, data };
 
     // Store original column names for predictions
     this._columnsX = opts.X;
@@ -337,7 +345,10 @@ export class GLM extends Estimator {
    * @private
    */
   _fitMultinomial(opts) {
-    const { data, y: yColumn } = opts;
+    const { y: yColumn } = opts;
+    // A row with a missing response is not a class: leave it out (as R's
+    // na.omit) before the classes are found
+    const data = normalize(opts.data).filter((row) => !isMissingValue(row[yColumn]));
 
     // Store original column names for predictions
     this._columnsX = opts.X;
@@ -483,10 +494,14 @@ export class GLM extends Estimator {
       this._targetNames = yColumns;
     }
 
-    // Prepare X
+    // Prepare X from the rows with a complete response; prepareX then drops
+    // the rows missing a predictor, and y is read from the same rows as X
+    const complete = normalize(data).filter((row) =>
+      yColumns.every((col) => !isMissingValue(row[col]))
+    );
     const prepared = prepareX({
       columns: opts.X,
-      data: data,
+      data: complete,
       naOmit: opts.omit_missing !== undefined ? opts.omit_missing : true,
     });
 
@@ -494,7 +509,7 @@ export class GLM extends Estimator {
 
     // Create y vector with class indices
     // Reference class (all zeros) = 0, other classes = 1, 2, ..., K-1
-    const y = data.map((row) => {
+    const y = prepared.rows.map((row) => {
       // Check which target is 1
       for (let k = 0; k < yColumns.length; k++) {
         if (row[yColumns[k]] === 1) {
@@ -525,7 +540,7 @@ export class GLM extends Estimator {
   _checkIfMultinomial(data, yColumns) {
     // Check if all targets are binary (0 or 1)
     for (const col of yColumns) {
-      const values = [...new Set(data.map((row) => row[col]))];
+      const values = [...new Set(data.map((row) => row[col]))].filter((v) => !isMissingValue(v));
       const allBinary = values.every((v) => v === 0 || v === 1);
       if (!allBinary) {
         return false;
@@ -534,7 +549,7 @@ export class GLM extends Estimator {
 
     // Check if targets are mutually exclusive (at most one 1 per row)
     for (const row of data) {
-      const sum = yColumns.reduce((s, col) => s + row[col], 0);
+      const sum = yColumns.reduce((s, col) => s + (isMissingValue(row[col]) ? 0 : row[col]), 0);
       if (sum > 1) {
         return false; // Not mutually exclusive
       }

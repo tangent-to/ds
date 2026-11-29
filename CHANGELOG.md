@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nonzero weight; AIC was about 2 below R's. Fixed with them: the inverse
   Gaussian and negative binomial deviances, float64 probit, and the `theta`
   option, which was ignored.
+- **Multinomial GLMs read y from the rows they keep**: with a missing
+  predictor, y was taken from every row and misaligned with X; a missing
+  response is now dropped (multinomial and one-vs-rest) instead of becoming
+  a class. Checked against `nnet::multinom` and scikit-learn.
 
 ### Documentation
 
