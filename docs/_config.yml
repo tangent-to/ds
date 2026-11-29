@@ -53,11 +53,28 @@ kramdown:
     block:
       line_numbers: false
 
+# Notebooks converted by the deploy workflow (or `npm run docs:convert`) land
+# in _tutorials/. Jekyll skips underscore folders unless they are a collection;
+# just-the-docs lists a collection in the navigation only when it is named here.
+collections:
+  tutorials:
+    output: true
+
+just_the_docs:
+  collections:
+    tutorials:
+      name: User guide
+
 # Default front matter
 defaults:
   - scope:
       path: ""
       type: "pages"
+    values:
+      layout: "default"
+  - scope:
+      path: ""
+      type: "tutorials"
     values:
       layout: "default"
 
@@ -75,4 +92,3 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - README.md
-  - _tutorials/

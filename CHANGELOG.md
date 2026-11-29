@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drops it). `likelihoodRatioTest` refuses models fitted to different numbers
   of rows and `compareModels` warns.
 
+### Documentation
+
+- The site builds the tutorials converted from the user-guide notebooks and
+  lists them under *User guide*; the config used to exclude their folder.
+
 ## [0.17.0] - 2026-11-28
 
 ### Added

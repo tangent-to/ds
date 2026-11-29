@@ -89,7 +89,6 @@ def convert_notebook(notebook_path, config):
     front_matter = f"""---
 layout: default
 title: "{config['title']}"
-parent: Tutorials
 nav_order: {config['nav_order']}
 ---
 

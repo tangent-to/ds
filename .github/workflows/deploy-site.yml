@@ -74,7 +74,6 @@ jobs:
             echo "---" > "$temp_file"
             echo "layout: default" >> "$temp_file"
             echo "title: \"$title\"" >> "$temp_file"
-            echo "parent: Tutorials" >> "$temp_file"
             echo "nav_order: $order" >> "$temp_file"
             echo "---" >> "$temp_file"
             echo "" >> "$temp_file"

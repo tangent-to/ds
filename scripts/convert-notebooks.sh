@@ -42,7 +42,6 @@ for notebook in "${!notebooks[@]}"; do
 ---
 layout: default
 title: "$title"
-parent: Tutorials
 nav_order: $order
 ---
 
