@@ -67,7 +67,7 @@ numeric arrays or `{ data, ... }` objects with column names.
 - `core`: linear algebra, tables, math, optimization, formulas, persistence, spatial indexes.
 - `stats`: distributions, GLM and GLMM, hypothesis tests, effect sizes, multiple-comparison corrections, model comparison.
 - `ml`: k-NN, decision trees, random forests, gradient boosting, GAM, Gaussian process, MLP (on `@tangent.to/nn`), polynomial regression; k-means, DBSCAN, HDBSCAN, hierarchical and consensus clustering; imputation, outlier detection, preprocessing, recipes and pipelines, cross-validation and tuning, metrics, SHAP explanations.
-- `mva`: PCA, LDA, RDA, CCA, compositional data.
+- `mva`: PCA, LDA, RDA, correspondence analysis (CA) and canonical correspondence analysis (CCA), principal coordinates (PCoA), non-metric MDS (NMDS), canonical correlation (CanCor), the Hellinger and other `decostand` transformations, compositional data.
 - `plot`: Observable Plot specifications (ordination plots, ROC, confusion matrix, GLM diagnostics, dendrograms); render with `.show(Plot)`.
 
 Worked examples: [`examples/user-guide/`](examples/user-guide/) (notebooks and scripts).

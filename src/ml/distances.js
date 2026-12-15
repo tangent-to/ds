@@ -159,6 +159,81 @@ export function canberra(a, b) {
 }
 
 /**
+ * Bray-Curtis dissimilarity, as vegan's `vegdist(x, "bray")`: the sum of the
+ * absolute differences over the sum of the two rows. Meant for abundances
+ * (counts, covers, biomasses): non-negative values, where a species absent
+ * from both sites says nothing about their resemblance. Two empty rows give
+ * NaN, as in vegan.
+ * @param {Array<number>} a - First row (non-negative)
+ * @param {Array<number>} b - Second row (non-negative)
+ * @returns {number} Dissimilarity between 0 and 1
+ */
+export function braycurtis(a, b) {
+  if (a.length !== b.length) {
+    throw new Error("Vectors must have same length");
+  }
+  let diff = 0;
+  let total = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff += Math.abs(a[i] - b[i]);
+    total += a[i] + b[i];
+  }
+  return diff / total;
+}
+
+/**
+ * Jaccard dissimilarity. On presence-absence (`binary: true`, the default):
+ * 1 minus the species shared over the species present in either row. With
+ * `binary: false`, vegan's quantitative Jaccard, 2B / (1 + B) where B is the
+ * Bray-Curtis dissimilarity. Note that vegan's `vegdist(x, "jaccard")`
+ * defaults to the quantitative form; this function defaults to the classic
+ * presence-absence one. Two empty rows give NaN.
+ * @param {Array<number>} a - First row (non-negative)
+ * @param {Array<number>} b - Second row (non-negative)
+ * @param {Object} [options]
+ * @param {boolean} [options.binary=true] - Presence-absence (any value above 0 is a presence)
+ * @returns {number} Dissimilarity between 0 and 1
+ */
+export function jaccard(a, b, { binary = true } = {}) {
+  if (a.length !== b.length) {
+    throw new Error("Vectors must have same length");
+  }
+  if (!binary) {
+    const bray = braycurtis(a, b);
+    return (2 * bray) / (1 + bray);
+  }
+  let shared = 0;
+  let either = 0;
+  for (let i = 0; i < a.length; i++) {
+    const inA = a[i] > 0;
+    const inB = b[i] > 0;
+    if (inA && inB) shared += 1;
+    if (inA || inB) either += 1;
+  }
+  return either === 0 ? NaN : 1 - shared / either;
+}
+
+/**
+ * Matrix of the distances between every pair of rows.
+ * @param {Array<Array<number>>} X - Rows
+ * @param {string|Function} [metric='euclidean'] - A metric name of `getDistanceFunction`, or a function (a, b) => distance
+ * @returns {Array<Array<number>>} Symmetric n x n matrix with zeros on the diagonal
+ */
+export function distanceMatrix(X, metric = "euclidean") {
+  const fn = getDistanceFunction(metric);
+  const n = X.length;
+  const D = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const d = fn(X[i], X[j]);
+      D[i][j] = d;
+      D[j][i] = d;
+    }
+  }
+  return D;
+}
+
+/**
  * Gower distance for mixed-type data (numeric + categorical)
  * Handles missing values gracefully
  *
@@ -294,6 +369,8 @@ export function getDistanceFunction(metric) {
     hamming,
     canberra,
     gower,
+    braycurtis,
+    jaccard,
   };
 
   if (!metrics[metric]) {
@@ -315,6 +392,9 @@ export default {
   hamming,
   canberra,
   gower,
+  braycurtis,
+  jaccard,
+  distanceMatrix,
   createGowerDistance,
   getDistanceFunction,
 };

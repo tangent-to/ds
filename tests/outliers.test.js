@@ -730,3 +730,26 @@ describe('Outlier Detection (compared with sklearn)', () => {
     });
   });
 });
+
+describe('MahalanobisDistance use_chi2', () => {
+  // Bivariate standard normal rows from a seeded Box-Muller
+  let s = 12345;
+  const u = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const normal = () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+  const X = Array.from({ length: 4000 }, () => [normal(), normal()]);
+
+  it('thresholds the distance at the chi-squared quantile of 1 - contamination', () => {
+    const md = new MahalanobisDistance({ contamination: 0.05, use_chi2: true }).fit(X);
+    // qchisq(0.95, 2) = 5.991465
+    expect(md.threshold_).toBeCloseTo(Math.sqrt(5.991464547107979), 9);
+    const share = md.predict(X).filter((v) => v === -1).length / X.length;
+    expect(share).toBeGreaterThan(0.04);
+    expect(share).toBeLessThan(0.06);
+  });
+
+  it('flags exactly the contamination share by default', () => {
+    const flagged = new MahalanobisDistance({ contamination: 0.05 }).fit_predict(X)
+      .filter((v) => v === -1).length;
+    expect(flagged).toBe(200);
+  });
+});

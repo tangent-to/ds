@@ -7,8 +7,16 @@
  * - MahalanobisDistance: Statistical distance-based outlier detection
  */
 
+import { checkOptions } from '../core/estimators/options.js';
 import { normalize, prepareX, applyColumns as _applyColumns } from "../core/table.js";
-import { random, randomInt, sample as _randomSample } from "./utils.js";
+import { chi2, createRng } from "@tangent.to/proba";
+
+/** Draws in [0, 1): seeded from proba's generator, Math.random when the seed is null. */
+function createRandom(seed) {
+  if (seed === null || seed === undefined) return Math.random;
+  return createRng(seed).float;
+}
+const randomIntFrom = (rand, min, max) => Math.floor(rand() * (max - min)) + min;
 import { Matrix, SingularValueDecomposition } from "../core/linalg.js";
 
 /**
@@ -146,7 +154,7 @@ class IsolationTreeNode {
 /**
  * Build an isolation tree
  */
-function buildIsolationTree(X, heightLimit, currentHeight = 0) {
+function buildIsolationTree(X, heightLimit, rand, currentHeight = 0) {
   const n = X.length;
   const node = new IsolationTreeNode(n);
 
@@ -157,7 +165,7 @@ function buildIsolationTree(X, heightLimit, currentHeight = 0) {
 
   // Randomly select attribute and split value
   const nFeatures = X[0].length;
-  const splitAttr = randomInt(0, nFeatures);
+  const splitAttr = randomIntFrom(rand, 0, nFeatures);
 
   // Get min and max of selected attribute
   let minVal = X[0][splitAttr];
@@ -173,7 +181,7 @@ function buildIsolationTree(X, heightLimit, currentHeight = 0) {
   }
 
   // Random split value between min and max
-  const splitValue = minVal + random() * (maxVal - minVal);
+  const splitValue = minVal + rand() * (maxVal - minVal);
 
   node.splitAttr = splitAttr;
   node.splitValue = splitValue;
@@ -190,8 +198,8 @@ function buildIsolationTree(X, heightLimit, currentHeight = 0) {
   }
 
   // Recursively build subtrees
-  node.left = buildIsolationTree(leftData, heightLimit, currentHeight + 1);
-  node.right = buildIsolationTree(rightData, heightLimit, currentHeight + 1);
+  node.left = buildIsolationTree(leftData, heightLimit, rand, currentHeight + 1);
+  node.right = buildIsolationTree(rightData, heightLimit, rand, currentHeight + 1);
 
   return node;
 }
@@ -249,14 +257,16 @@ export class IsolationForest {
    * @param {number} options.random_state - Random seed (default: null)
    * @param {string} options.label_column - Name of output column for predictions (default: 'outlier')
    */
-  constructor({
+  constructor(options = {}) {
+    checkOptions('IsolationForest', options);
+    const {
     n_estimators = 100,
     max_samples = "auto",
     contamination = 0.1,
     max_features = 1.0,
     random_state = null,
     label_column = "outlier",
-  } = {}) {
+  } = options;
     this.n_estimators = n_estimators;
     this.max_samples = max_samples;
     this.contamination = contamination;
@@ -368,19 +378,21 @@ export class IsolationForest {
     // Height limit for trees
     const heightLimit = Math.ceil(Math.log2(this.max_samples_));
 
-    // Build ensemble of isolation trees
+    // Build ensemble of isolation trees; random_state seeds every draw, so a
+    // seeded forest flags the same rows on every run
+    const rand = createRandom(this.random_state);
     this.trees_ = [];
     for (let i = 0; i < this.n_estimators; i++) {
       // Sample data for this tree
       const indices = Array.from({ length: n }, (_, i) => i);
       const sampleIndices = [];
       for (let j = 0; j < this.max_samples_; j++) {
-        sampleIndices.push(indices[randomInt(0, n)]);
+        sampleIndices.push(indices[randomIntFrom(rand, 0, n)]);
       }
       const sample = sampleIndices.map((idx) => X[idx]);
 
       // Build tree
-      const tree = buildIsolationTree(sample, heightLimit);
+      const tree = buildIsolationTree(sample, heightLimit, rand);
       this.trees_.push(tree);
     }
 
@@ -669,14 +681,16 @@ export class LocalOutlierFactor {
    * @param {number} options.contamination - Expected proportion of outliers (default: 0.1)
    * @param {string} options.novelty - If true, can predict on new data (default: false)
    */
-  constructor({
+  constructor(options = {}) {
+    checkOptions('LocalOutlierFactor', options);
+    const {
     n_neighbors = 20,
     algorithm = "auto",
     metric = null,
     contamination = 0.1,
     novelty = false,
     label_column = "outlier",
-  } = {}) {
+  } = options;
     if (n_neighbors <= 0) {
       throw new Error("n_neighbors must be positive");
     }
@@ -937,10 +951,16 @@ export class LocalOutlierFactor {
 export class MahalanobisDistance {
   /**
    * @param {Object} options
-   * @param {number} options.contamination - Expected proportion of outliers (default: 0.1)
-   * @param {boolean} options.use_chi2 - Use chi-squared distribution for threshold (default: true)
+   * @param {number} options.contamination - Share of observations to flag (default: 0.1). With
+   *   `use_chi2`, the share expected beyond the threshold under multivariate normality instead
+   * @param {boolean} options.use_chi2 - Threshold the squared distances at the (1 - contamination)
+   *   quantile of the chi-squared distribution with one degree of freedom per variable, the
+   *   convention for normal data (0.975 for contamination 0.025), rather than flagging exactly the
+   *   contamination share of the most distant rows (default: false)
    */
-  constructor({ contamination = 0.1, use_chi2 = true, label_column = "outlier" } = {}) {
+  constructor(options = {}) {
+    checkOptions('MahalanobisDistance', options);
+    const { contamination = 0.1, use_chi2 = false, label_column = "outlier" } = options;
     if (contamination < 0 || contamination > 0.5) {
       throw new Error("contamination must be in [0, 0.5]");
     }
@@ -1036,11 +1056,12 @@ export class MahalanobisDistance {
     const sortedDistances = [...distances].sort((a, b) => a - b);
 
     if (this.use_chi2) {
-      // Use chi-squared percentile for threshold
-      // For now, use empirical contamination-based threshold
-      const nOutliers = Math.max(1, Math.floor(this.contamination * n));
-      this.threshold_ =
-        nOutliers >= n ? Infinity : sortedDistances[n - nOutliers];
+      // Under multivariate normality the squared distances follow a
+      // chi-squared distribution with p degrees of freedom; the threshold is
+      // on the distance, so its square root
+      this.threshold_ = this.contamination <= 0
+        ? Infinity
+        : Math.sqrt(chi2.quantile(1 - this.contamination, { k: this.nFeatures_ }));
     } else {
       // Simple empirical threshold
       const nOutliers = Math.max(1, Math.floor(this.contamination * n));

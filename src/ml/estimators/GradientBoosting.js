@@ -7,6 +7,7 @@
  *   deviance (multiclass) with Newton leaf-value updates per tree
  */
 
+import { checkOptions } from '../../core/estimators/options.js';
 import { Classifier, Estimator, Regressor, registerSerializable } from "../../core/estimators/estimator.js";
 import { prepareX, prepareXY } from "../../core/table.js";
 import { DecisionTreeRegressor } from "./DecisionTree.js";
@@ -438,6 +439,7 @@ export class GradientBoostingRegressor extends Regressor {
    * @param {number|null} [opts.seed=null] - Seed; `null` uses `Math.random`
    */
   constructor(opts = {}) {
+    checkOptions('GradientBoostingRegressor', opts);
     super(opts);
     this.gb = new GradientBoostingBase({ ...opts, task: "regression" });
   }
@@ -495,6 +497,7 @@ export class GradientBoostingClassifier extends Classifier {
    * @param {number|null} [opts.seed=null] - Seed; `null` uses `Math.random`
    */
   constructor(opts = {}) {
+    checkOptions('GradientBoostingClassifier', opts);
     super(opts);
     this.gb = new GradientBoostingBase({ ...opts, task: "classification" });
   }

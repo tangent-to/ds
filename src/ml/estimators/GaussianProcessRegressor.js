@@ -2,6 +2,7 @@
  * Gaussian process regressor (scikit-learn style).
  */
 
+import { checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { Regressor, registerSerializable } from '../../core/estimators/estimator.js';
 import { cholesky, choleskySolve, toMatrix } from '../../core/linalg.js';
 import { prepareXY } from '../../core/table.js';
@@ -295,6 +296,7 @@ export class GaussianProcessRegressor extends Regressor {
    * @param {number} [opts.randomState=42] - Seed of the restarts (alias `seed`)
    */
   constructor(opts = {}) {
+    checkOptions('GaussianProcessRegressor', opts);
     super(opts);
     
     // Create kernel
@@ -1079,15 +1081,16 @@ export class GaussianProcessRegressor extends Regressor {
    * @returns {GaussianProcessRegressor}
    */
   static fromJSON(json) {
-    const kernel = kernelFromJSON(json.kernel);
+    return withoutOptionCheck(() => {
+      const kernel = kernelFromJSON(json.kernel);
 
-    const gp = new GaussianProcessRegressor({
-      kernel,
-      alpha: json.alpha,
-      normalizeY: json.normalizeY,
-      optimize: json.optimize,
-      nRestarts: json.nRestarts,
-      randomState: json.randomState,
+      const gp = new GaussianProcessRegressor({
+        kernel,
+        alpha: json.alpha,
+        normalizeY: json.normalizeY,
+        optimize: json.optimize,
+        nRestarts: json.nRestarts,
+        randomState: json.randomState,
     });
     gp._yMean = json.yMean ?? 0;
     gp._yStd = json.yStd ?? 1;
@@ -1105,6 +1108,8 @@ export class GaussianProcessRegressor extends Regressor {
     }
 
     return gp;
+  
+    });
   }
 }
 

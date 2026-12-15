@@ -30,16 +30,14 @@ const testZ = imp.transform(testComp); // completed with train-only stats
 ##### Constructor
 
 ```ts
-new CompositionalImputer(opts?): CompositionalImputer;
+new CompositionalImputer(options?): CompositionalImputer;
 ```
 
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `opts?` | \{ `maxIter?`: `number`; `tol?`: `number`; \} | - |
-| `opts.maxIter?` | `number` | EM iterations for the training fit. |
-| `opts.tol?` | `number` | Convergence tolerance for the training fit. |
+| Parameter | Type |
+| ------ | ------ |
+| `options` | \{ \} |
 
 #### Methods
 
@@ -121,16 +119,14 @@ chi-squared with D - 1 df). `compositionalOutliers` does both in one call.
 ##### Constructor
 
 ```ts
-new CompositionalOutlierDetector(opts?): CompositionalOutlierDetector;
+new CompositionalOutlierDetector(options?): CompositionalOutlierDetector;
 ```
 
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `opts?` | \{ `transform?`: `"clr"` \| `"ilr"`; `alpha?`: `number`; \} | - |
-| `opts.transform?` | `"clr"` \| `"ilr"` | Log-ratio coordinates to use. |
-| `opts.alpha?` | `number` | Significance level for the outlier flag. |
+| Parameter | Type |
+| ------ | ------ |
+| `options` | \{ \} |
 
 #### Methods
 

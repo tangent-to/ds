@@ -1,4 +1,5 @@
 import { Estimator, registerSerializable } from '../../core/estimators/estimator.js';
+import { OPTIONS, TABLE_FIT_KEYS, checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { prepareX } from '../../core/table.js';
 import * as hca from '../hca.js';
 
@@ -24,6 +25,7 @@ export class HCA extends Estimator {
    * @param {boolean} [params.omit_missing=true] - Table fits: drop rows missing a value in `columns`
    */
   constructor(params = {}) {
+    checkOptions('HCA', params);
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
     this.params = merged;
@@ -54,6 +56,7 @@ export class HCA extends Estimator {
       !Array.isArray(X) &&
       (X.data || X.columns)
     ) {
+      checkOptions('HCA.fit', X, [...OPTIONS.HCA, ...TABLE_FIT_KEYS]);
       const callOpts = { ...DEFAULT_PARAMS, ...this.params, ...X };
       const prepared = prepareX({
         columns: callOpts.columns || callOpts.X,
@@ -149,13 +152,16 @@ export class HCA extends Estimator {
   }
 
   static fromJSON(obj = {}) {
-    const inst = new HCA(obj.params || {});
-    if (obj.model) {
-      inst.model = obj.model;
-      inst.fitted = !!obj.fitted;
-      inst.labels = obj.labels || null;
-    }
-    return inst;
+    return withoutOptionCheck(() => {
+      const inst = new HCA(obj.params || {});
+      if (obj.model) {
+        inst.model = obj.model;
+        inst.fitted = !!obj.fitted;
+        inst.labels = obj.labels || null;
+      }
+      return inst;
+  
+    });
   }
 }
 

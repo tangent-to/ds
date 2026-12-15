@@ -14,6 +14,7 @@
  *   p-values, R-sq.(adj), deviance explained, standard errors of predictions.
  */
 
+import { checkOptions } from '../../core/estimators/options.js';
 import { Classifier, Regressor, registerSerializable } from '../../core/estimators/estimator.js';
 import { prepareX, prepareXY, sortedLabels } from '../../core/table.js';
 import { special } from '@tangent.to/proba';
@@ -333,6 +334,7 @@ export class GAMRegressor extends Regressor {
    * @param {number} [opts.maxIter=100] - Maximum P-IRLS / Newton iterations
    */
   constructor(opts = {}) {
+    checkOptions('GAMRegressor', opts);
     super(opts);
     this.gam = new GAMBase({ ...opts, task: 'regression' });
     warnRemoved(this, opts);
@@ -458,6 +460,7 @@ export class GAMClassifier extends Classifier {
    *   two classes, `lambda` may also give one value per smooth and class
    */
   constructor(opts = {}) {
+    checkOptions('GAMClassifier', opts);
     super(opts);
     this.gam = new GAMBase({ ...opts, task: 'classification' });
     warnRemoved(this, opts);

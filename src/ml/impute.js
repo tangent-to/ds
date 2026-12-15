@@ -7,6 +7,7 @@
  * - IterativeImputer: Multivariate imputation (MICE algorithm)
  */
 
+import { checkOptions } from '../core/estimators/options.js';
 import { mean as calculateMean } from "../core/math.js";
 import { normalize, applyColumns } from "../core/table.js";
 import { Matrix, SingularValueDecomposition } from "../core/linalg.js";
@@ -152,7 +153,9 @@ export class SimpleImputer {
    * @param {number|string} options.fill_value - Value to use for 'constant' strategy
    * @param {boolean} options.copy - If true, create copy of X (default: true)
    */
-  constructor({ strategy = "mean", fill_value = null, copy = true } = {}) {
+  constructor(options = {}) {
+    checkOptions('SimpleImputer', options);
+    const { strategy = "mean", fill_value = null, copy = true } = options;
     const validStrategies = ["mean", "median", "most_frequent", "constant"];
     if (!validStrategies.includes(strategy)) {
       throw new Error(
@@ -439,12 +442,14 @@ export class KNNImputer {
    * @param {Function} options.metric - Distance function (default: euclidean)
    * @param {boolean} options.copy - If true, create copy of X (default: true)
    */
-  constructor({
+  constructor(options = {}) {
+    checkOptions('KNNImputer', options);
+    const {
     n_neighbors = 5,
     weights = "uniform",
     metric = null,
     copy = true,
-  } = {}) {
+  } = options;
     if (n_neighbors <= 0) {
       throw new Error("n_neighbors must be positive");
     }
@@ -570,6 +575,8 @@ export class KNNImputer {
     // Create copy
     const result = this.copy ? X.map((row) => [...row]) : X;
 
+    const excludeSet = new Set(exclude_indices);
+
     // For each row with missing values
     for (let i = 0; i < result.length; i++) {
       const row = result[i];
@@ -579,32 +586,19 @@ export class KNNImputer {
         continue; // No missing values
       }
 
-      // Find k nearest neighbors from training data (excluding this row if in exclude_indices)
-      const excludeSet = new Set(exclude_indices);
-      const neighbors = this._findNeighbors(
-        row,
-        this.n_neighbors,
-        excludeSet.has(i) ? i : -1,
-      );
+      const excludeIdx = excludeSet.has(i) ? i : -1;
 
-      // Impute each missing feature
+      // Impute each missing feature from the k nearest rows that have it
+      // (sklearn's "donors"), so each feature can have its own neighbours
       for (const j of missingIndices) {
-        const values = [];
-        const weights = [];
-
-        for (const neighbor of neighbors) {
-          if (!isMissing(neighbor.row[j])) {
-            values.push(neighbor.row[j]);
-            weights.push(neighbor.weight);
-          }
-        }
+        const neighbors = this._findNeighbors(row, this.n_neighbors, excludeIdx, j);
+        const values = neighbors.map((neighbor) => neighbor.row[j]);
+        const weights = neighbors.map((neighbor) => neighbor.weight);
 
         if (values.length === 0) {
-          // No neighbors have this feature - use 0 for numeric, null for categorical
-          result[i][j] =
-            this._columnTypes && this._columnTypes[j] === "categorical"
-              ? null
-              : 0;
+          // No row with a defined distance has this feature: the training
+          // column's mean (mode for a categorical column), as sklearn
+          result[i][j] = this._columnFallback(j);
         } else {
           // Check if this is a categorical column
           const isCategorical =
@@ -671,10 +665,31 @@ export class KNNImputer {
   }
 
   /**
+   * The value imputed when no row with a defined distance has feature `j`:
+   * the mean of the training column, or its most frequent value when the
+   * column is categorical. A column with no value at all gets 0 (null when
+   * categorical), as sklearn's `keep_empty_features=True`.
+   * @param {number} j - Feature index
+   * @private
+   */
+  _columnFallback(j) {
+    const categorical = this._columnTypes && this._columnTypes[j] === "categorical";
+    const known = this.X_.map((r) => r[j]).filter((v) => !isMissing(v));
+    if (known.length === 0) return categorical ? null : 0;
+    if (categorical) {
+      const counts = new Map();
+      for (const v of known) counts.set(v, (counts.get(v) || 0) + 1);
+      return [...counts.entries()].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    }
+    return calculateMean(known);
+  }
+
+  /**
    * Find k nearest neighbors for a given row
    * @param {number} excludeIdx - Row index to exclude (-1 for none)
+   * @param {number|null} [feature] - Keep only rows where this feature is present
    */
-  _findNeighbors(row, k, excludeIdx = -1) {
+  _findNeighbors(row, k, excludeIdx = -1, feature = null) {
     const distances = [];
 
     for (let i = 0; i < this.X_.length; i++) {
@@ -683,10 +698,16 @@ export class KNNImputer {
         continue;
       }
 
+      // Only rows that have the feature being imputed can donate it (a row
+      // missing it, the imputed row among them, is never a neighbour)
+      if (feature !== null && isMissing(this.X_[i][feature])) {
+        continue;
+      }
+
       const dist = this.metric(row, this.X_[i]);
 
-      // Skip identical rows (distance ~0) to avoid using a row's own NaN values
-      if (dist < 1e-10) {
+      // No feature in common: no defined distance
+      if (!Number.isFinite(dist)) {
         continue;
       }
 
@@ -758,7 +779,9 @@ export class IterativeImputer {
    * @param {boolean} options.verbose - Print progress (default: false)
    * @param {boolean} options.copy - If true, create copy of X (default: true)
    */
-  constructor({
+  constructor(options = {}) {
+    checkOptions('IterativeImputer', options);
+    const {
     initial_strategy = "mean",
     max_iter = 10,
     tol = 1e-3,
@@ -766,7 +789,7 @@ export class IterativeImputer {
     max_value = Infinity,
     verbose = false,
     copy = true,
-  } = {}) {
+  } = options;
     this.initial_strategy = initial_strategy;
     this.max_iter = max_iter;
     this.tol = tol;

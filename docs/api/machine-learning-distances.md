@@ -175,6 +175,89 @@ Canberra distance
 
 ***
 
+### braycurtis()
+
+```ts
+function braycurtis(a, b): number;
+```
+
+Bray-Curtis dissimilarity, as vegan's `vegdist(x, "bray")`: the sum of the
+absolute differences over the sum of the two rows. Meant for abundances
+(counts, covers, biomasses): non-negative values, where a species absent
+from both sites says nothing about their resemblance. Two empty rows give
+NaN, as in vegan.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `a` | `number`[] | First row (non-negative) |
+| `b` | `number`[] | Second row (non-negative) |
+
+#### Returns
+
+`number`
+
+Dissimilarity between 0 and 1
+
+***
+
+### jaccard()
+
+```ts
+function jaccard(
+   a, 
+   b, 
+   options?): number;
+```
+
+Jaccard dissimilarity. On presence-absence (`binary: true`, the default):
+1 minus the species shared over the species present in either row. With
+`binary: false`, vegan's quantitative Jaccard, 2B / (1 + B) where B is the
+Bray-Curtis dissimilarity. Note that vegan's `vegdist(x, "jaccard")`
+defaults to the quantitative form; this function defaults to the classic
+presence-absence one. Two empty rows give NaN.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `a` | `number`[] | First row (non-negative) |
+| `b` | `number`[] | Second row (non-negative) |
+| `options?` | \{ `binary?`: `boolean`; \} | - |
+| `options.binary?` | `boolean` | Presence-absence (any value above 0 is a presence) |
+
+#### Returns
+
+`number`
+
+Dissimilarity between 0 and 1
+
+***
+
+### distanceMatrix()
+
+```ts
+function distanceMatrix(X, metric?): number[][];
+```
+
+Matrix of the distances between every pair of rows.
+
+#### Parameters
+
+| Parameter | Type | Default value | Description |
+| ------ | ------ | ------ | ------ |
+| `X` | `number`[][] | `undefined` | Rows |
+| `metric?` | `string` \| `Function` | `"euclidean"` | A metric name of `getDistanceFunction`, or a function (a, b) => distance |
+
+#### Returns
+
+`number`[][]
+
+Symmetric n x n matrix with zeros on the diagonal
+
+***
+
 ### gower()
 
 ```ts

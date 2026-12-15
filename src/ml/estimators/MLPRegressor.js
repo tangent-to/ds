@@ -7,6 +7,7 @@
  * directly.
  */
 
+import { checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import nn from '@tangent.to/nn';
 import { Regressor, registerSerializable } from '../../core/estimators/estimator.js';
 import { prepareXY, prepareX } from '../../core/table.js';
@@ -53,6 +54,7 @@ export class MLPRegressor extends Regressor {
    * @param {boolean} [params.verbose=false]
    */
   constructor(params = {}) {
+    checkOptions('MLPRegressor', params);
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
     this.params = merged;
@@ -176,13 +178,16 @@ export class MLPRegressor extends Regressor {
   }
 
   static fromJSON(obj = {}) {
-    const inst = new MLPRegressor(obj.params || {});
-    if (obj.model) {
-      inst.model = nn.fromJSON(obj.model);
-      inst.history = obj.history ?? null;
-      inst.fitted = !!obj.fitted;
-    }
-    return inst;
+    return withoutOptionCheck(() => {
+      const inst = new MLPRegressor(obj.params || {});
+      if (obj.model) {
+        inst.model = nn.fromJSON(obj.model);
+        inst.history = obj.history ?? null;
+        inst.fitted = !!obj.fitted;
+      }
+      return inst;
+  
+    });
   }
 }
 

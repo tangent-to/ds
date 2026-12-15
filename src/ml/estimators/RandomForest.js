@@ -2,6 +2,7 @@
  * Random Forest estimators built on top of Decision Trees.
  */
 
+import { checkOptions } from '../../core/estimators/options.js';
 import { createRng } from '@tangent.to/proba';
 import { Classifier, Regressor, Estimator, registerSerializable } from "../../core/estimators/estimator.js";
 import { prepareXY, prepareX } from "../../core/table.js";
@@ -512,6 +513,7 @@ export class RandomForestClassifier extends Classifier {
    * @param {number|null} [opts.seed=null] - Seed; `null` uses `Math.random`
    */
   constructor(opts = {}) {
+    checkOptions('RandomForestClassifier', opts);
     super(opts);
     this.forest = new RandomForestBase({ ...opts, task: "classification" });
   }
@@ -664,6 +666,7 @@ export class RandomForestRegressor extends Regressor {
    * @param {number|null} [opts.seed=null] - Seed; `null` uses `Math.random`
    */
   constructor(opts = {}) {
+    checkOptions('RandomForestRegressor', opts);
     super(opts);
     this.forest = new RandomForestBase({ ...opts, task: "regression" });
   }

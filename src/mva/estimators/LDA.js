@@ -17,6 +17,7 @@
  * exposes .predict(), .transform(), .summary(), .toJSON()/fromJSON().
  */
 
+import { checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { Classifier, registerSerializable } from '../../core/estimators/estimator.js';
 import { LabelEncoder } from '../../core/table.js';
 import * as ldaFn from '../lda.js';
@@ -44,6 +45,7 @@ export class LDA extends Classifier {
    * @param {1|2} [params.scaling=2] - Biplot scaling, as `PCA`'s
    */
   constructor(params = {}) {
+    checkOptions('LDA', params);
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
     this.params = merged;
@@ -200,21 +202,24 @@ export class LDA extends Classifier {
    * @returns {LDA}
    */
   static fromJSON(obj = {}) {
-    const inst = new LDA(obj.params || {});
-    if (obj.model) {
-      inst.model = obj.model;
-      inst.fitted = true;
-      // The label encoder comes back as its JSON: rebuild it, so predict decodes the labels
-      const encoder = obj.model.labelEncoder;
-      if (encoder && !(encoder instanceof LabelEncoder) && Array.isArray(encoder.classes)) {
-        inst.model = { ...obj.model, labelEncoder: LabelEncoder.fromJSON(encoder) };
+    return withoutOptionCheck(() => {
+      const inst = new LDA(obj.params || {});
+      if (obj.model) {
+        inst.model = obj.model;
+        inst.fitted = true;
+        // The label encoder comes back as its JSON: rebuild it, so predict decodes the labels
+        const encoder = obj.model.labelEncoder;
+        if (encoder && !(encoder instanceof LabelEncoder) && Array.isArray(encoder.classes)) {
+          inst.model = { ...obj.model, labelEncoder: LabelEncoder.fromJSON(encoder) };
+        }
+        if (inst.model.labelEncoder instanceof LabelEncoder) {
+          inst.labelEncoder_ = inst.model.labelEncoder;
+          inst.classes_ = inst.labelEncoder_.classes_.slice();
+        }
       }
-      if (inst.model.labelEncoder instanceof LabelEncoder) {
-        inst.labelEncoder_ = inst.model.labelEncoder;
-        inst.classes_ = inst.labelEncoder_.classes_.slice();
-      }
-    }
-    return inst;
+      return inst;
+  
+    });
   }
 }
 

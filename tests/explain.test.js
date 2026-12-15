@@ -108,7 +108,7 @@ describe("SHAP explainers", () => {
     });
 
     it("is additive for a random forest", () => {
-      const forest = new RandomForestRegressor({ nEstimators: 8, maxDepth: 4, random: 42 });
+      const forest = new RandomForestRegressor({ nEstimators: 8, maxDepth: 4, seed: 42 });
       forest.fit(X, y);
       const ex = new explain.TreeExplainer({ model: forest });
       const { values, baseValue } = ex.shapValues(X);

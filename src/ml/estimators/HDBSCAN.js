@@ -2,6 +2,7 @@
  * HDBSCAN estimator - class wrapper around the functional hdbscan module.
  */
 
+import { checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { Estimator, registerSerializable } from '../../core/estimators/estimator.js';
 import * as hdbscanFn from '../hdbscan.js';
 
@@ -42,6 +43,7 @@ export class HDBSCAN extends Estimator {
    * @param {number|null} [params.maxClusterSize=null] - Largest cluster 'eom' may select (null: no limit).
    */
   constructor(params = {}) {
+    checkOptions('HDBSCAN', params);
     const resolved = hdbscanFn.resolveOptions(params);
     super(resolved);
     Object.assign(this, resolved);
@@ -140,15 +142,18 @@ export class HDBSCAN extends Estimator {
    * @returns {HDBSCAN} The restored estimator.
    */
   static fromJSON(obj = {}) {
-    const inst = new HDBSCAN(obj.params || {});
-    if (obj.model) {
-      inst._setModel({
-        ...obj.model,
-        condensedTree: obj.model.condensedTree.map((row) => ({ ...row, lambdaVal: Number(row.lambdaVal) })),
-        stabilities: obj.model.stabilities.map((s) => ({ ...s, stability: Number(s.stability) })),
-      });
-    }
-    return inst;
+    return withoutOptionCheck(() => {
+      const inst = new HDBSCAN(obj.params || {});
+      if (obj.model) {
+        inst._setModel({
+          ...obj.model,
+          condensedTree: obj.model.condensedTree.map((row) => ({ ...row, lambdaVal: Number(row.lambdaVal) })),
+          stabilities: obj.model.stabilities.map((s) => ({ ...s, stability: Number(s.stability) })),
+        });
+      }
+      return inst;
+  
+    });
   }
 }
 

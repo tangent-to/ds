@@ -170,15 +170,14 @@ Scale features to a given range [min, max]
 ##### Constructor
 
 ```ts
-new MinMaxScaler(__namedParameters?): MinMaxScaler;
+new MinMaxScaler(options?): MinMaxScaler;
 ```
 
 ###### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `__namedParameters` | \{ `featureRange?`: `number`[]; \} |
-| `__namedParameters.featureRange?` | `number`[] |
+| `options` | \{ \} |
 
 #### Methods
 
@@ -464,16 +463,14 @@ Generate polynomial and interaction features
 ##### Constructor
 
 ```ts
-new PolynomialFeatures(__namedParameters?): PolynomialFeatures;
+new PolynomialFeatures(options?): PolynomialFeatures;
 ```
 
 ###### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `__namedParameters` | \{ `degree?`: `number`; `includeBias?`: `boolean`; \} |
-| `__namedParameters.degree?` | `number` |
-| `__namedParameters.includeBias?` | `boolean` |
+| `options` | \{ \} |
 
 #### Methods
 

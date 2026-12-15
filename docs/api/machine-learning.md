@@ -238,16 +238,14 @@ Inherited from `Estimator`: `load()`, `isFitted()`, `getState()`, `getMemoryUsag
 ##### Constructor
 
 ```ts
-new DBSCAN(params?): DBSCAN;
+new DBSCAN(options?): DBSCAN;
 ```
 
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `params?` | \{ `eps?`: `number`; `minSamples?`: `number`; \} | - |
-| `params.eps?` | `number` | Neighbourhood radius |
-| `params.minSamples?` | `number` | Points within `eps` (the point included) that make a core point |
+| Parameter | Type |
+| ------ | ------ |
+| `options` | \{ \} |
 
 #### Accessors
 
@@ -1895,18 +1893,14 @@ km.predict([[1, 1], [5, 5]]); // [0, 1]
 ##### Constructor
 
 ```ts
-new KMeans(params?): KMeans;
+new KMeans(options?): KMeans;
 ```
 
 ###### Parameters
 
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `params?` | \{ `k?`: `number`; `maxIter?`: `number`; `tol?`: `number`; `seed?`: `number` \| `null`; \} | - |
-| `params.k?` | `number` | Number of clusters |
-| `params.maxIter?` | `number` | Maximum iterations |
-| `params.tol?` | `number` | Stop when the inertia changes by less than this |
-| `params.seed?` | `number` \| `null` | Seed of the k-means++ start; `null` uses `Math.random` |
+| Parameter | Type |
+| ------ | ------ |
+| `options` | \{ \} |
 
 #### Methods
 
@@ -4430,8 +4424,8 @@ new MahalanobisDistance(options?): MahalanobisDistance;
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `options` | \{ `contamination`: `number`; `use_chi2`: `boolean`; \} | - |
-| `options.contamination` | `number` | Expected proportion of outliers (default: 0.1) |
-| `options.use_chi2` | `boolean` | Use chi-squared distribution for threshold (default: true) |
+| `options.contamination` | `number` | Share of observations to flag (default: 0.1). With `use_chi2`, the share expected beyond the threshold under multivariate normality instead |
+| `options.use_chi2` | `boolean` | Threshold the squared distances at the (1 - contamination) quantile of the chi-squared distribution with one degree of freedom per variable, the convention for normal data (0.975 for contamination 0.025), rather than flagging exactly the contamination share of the most distant rows (default: false) |
 
 #### Accessors
 
@@ -4787,7 +4781,7 @@ new GridSearchCV(
 ##### fit()
 
 ```ts
-fit(X, y?):
+fit(X, y?): 
   | GridSearchCV
 | Promise<GridSearchCV>;
 ```
@@ -5414,7 +5408,7 @@ y: string;
 ###### test
 
 ```ts
-test:
+test: 
   | {
   data: Object[];
   X: string[];

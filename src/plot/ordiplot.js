@@ -11,7 +11,7 @@ import { resolveGroupValues } from './utils.js';
  *
  * @param {Object} result - Fitted `mva.PCA`, `mva.LDA` or `mva.RDA`, or its `.model`
  * @param {Object} [options]
- * @param {'pca'|'lda'|'rda'|null} [options.type=null] - Detected from the result when null
+ * @param {'pca'|'pcoa'|'ca'|'nmds'|'lda'|'rda'|null} [options.type=null] - Detected from the result when null
  * @param {Array|Iterable|Object|string|null} [options.colorBy=null] - Group per point: an array, an iterable
  *   (an Arquero column), `{ data, column }`, or a column name of the table the model was fitted on
  * @param {Array|Iterable|Object|string|null} [options.labels=null] - Point labels, in the same forms as `colorBy`
@@ -192,7 +192,7 @@ export function ordiplot(result, {
   }
 
   // Add loadings for PCA, LDA, and RDA
-  if (showLoadings && loadingsData && (type === 'pca' || type === 'lda' || type === 'rda')) {
+  if (showLoadings && loadingsData && (UNCONSTRAINED[type] || type === 'lda' || type === 'rda')) {
     // Auto-scale (factor 0, the default) fits the longest vector to ARROW_HEADROOM x the score-cloud
     // radius, so arrow tips stay inside the cloud and leave room for their labels rather
     // than landing on the frame edge (which clips the text).
@@ -234,7 +234,13 @@ export function ordiplot(result, {
       return vectors.filter((_, i) => sq[i] / total >= threshold);
     };
 
-    const appliedLoadingFactor = computeFactor(loadingsData, loadingFactor);
+    // CA and NMDS species scores are positions in the sites' space (weighted
+    // averages), not directions: they are drawn as labelled points, at their
+    // own scale
+    const asPoints = type === 'ca' || type === 'nmds' || (type === 'rda' && result.ordination === 'cca');
+    const appliedLoadingFactor = asPoints && loadingFactor === 0
+      ? 1
+      : computeFactor(loadingsData, loadingFactor);
     const scaledLoadings = filterByContribution(
       appliedLoadingFactor === 1
         ? loadingsData
@@ -284,7 +290,14 @@ export function ordiplot(result, {
         stroke, strokeWidth: 2, headLength: 8
       });
     };
-    arrowWithHalo('loadings', loadingStroke);
+    if (asPoints) {
+      config.marks.push({
+        type: 'dot', data: 'loadings', x: 'x2', y: 'y2',
+        fill: loadingStroke, r: 3, symbol: 'diamond'
+      });
+    } else {
+      arrowWithHalo('loadings', loadingStroke);
+    }
 
     // Draw predictor (RDA triplot) arrows now too, so ALL labels can be de-collided
     // together against one another below.
@@ -498,6 +511,14 @@ function unwrapEstimator(result) {
  * Detect ordination type from result structure
  * @private
  */
+/** Unconstrained ordinations drawn like a PCA: the score prefix and the axis label. */
+const UNCONSTRAINED = {
+  pca: { prefix: 'pc', label: 'PC' },
+  pcoa: { prefix: 'pcoa', label: 'PCoA' },
+  ca: { prefix: 'ca', label: 'CA' },
+  nmds: { prefix: 'nmds', label: 'NMDS' },
+};
+
 function detectOrdinationType(result) {
   // Check for LDA first (most specific - has 'class' field in scores)
   if (result.scores && result.scores[0] && 'class' in result.scores[0]) {
@@ -506,6 +527,14 @@ function detectOrdinationType(result) {
   // Check for RDA (has canonical scores/loadings)
   if (result.canonicalScores && result.canonicalLoadings) {
     return 'rda';
+  }
+  // Unconstrained ordinations other than PCA name their axes by prefix:
+  // pcoa1 (principal coordinates), ca1 (correspondence analysis), nmds1
+  const first = result.scores && result.scores[0];
+  if (first) {
+    for (const t of ['pcoa', 'ca', 'nmds']) {
+      if (`${t}1` in first) return t;
+    }
   }
   // Check for PCA (has scores, loadings, eigenvalues)
   if (result.scores && result.loadings && result.eigenvalues) {
@@ -524,31 +553,34 @@ function extractOrdinationData(result, type, axis1, axis2, colorBy, labels, load
   let centroidsData = null;
   let axisLabels = { x: '', y: '' };
 
-  if (type === 'pca') {
+  if (UNCONSTRAINED[type]) {
     const { scores, loadings } = result;
+    const { prefix, label } = UNCONSTRAINED[type];
 
     scoresData = scores.map((score, i) => ({
-      x: score[`pc${axis1}`],
-      y: score[`pc${axis2}`],
+      x: score[`${prefix}${axis1}`],
+      y: score[`${prefix}${axis2}`],
       index: i,
       color: colorBy ? colorBy[i] : 'default',
       label: labels ? labels[i] : `${i}`
     }));
 
     if (loadings) {
+      // CA and NMDS species are positions, drawn where they are
+      const scale = type === 'ca' || type === 'nmds' ? 1 : loadingScale;
       loadingsData = loadings.map((loading, i) => ({
         x1: 0,
         y1: 0,
-        x2: loading[`pc${axis1}`] * loadingScale,
-        y2: loading[`pc${axis2}`] * loadingScale,
+        x2: loading[`${prefix}${axis1}`] * scale,
+        y2: loading[`${prefix}${axis2}`] * scale,
         variable: loading.variable || `Var${i + 1}`,
         index: i
       }));
     }
 
     axisLabels = {
-      x: `PC${axis1}`,
-      y: `PC${axis2}`
+      x: `${label}${axis1}`,
+      y: `${label}${axis2}`
     };
 
   } else if (type === 'lda') {
@@ -599,10 +631,15 @@ function extractOrdinationData(result, type, axis1, axis2, colorBy, labels, load
 
   } else if (type === 'rda') {
     const { canonicalScores, canonicalLoadings, predictorCorrelations } = result;
+    // A canonical correspondence analysis (mva.CCA) is drawn as an RDA triplot,
+    // with its own axis names; its species are positions, kept at their scale
+    const isCCA = result.ordination === 'cca';
+    const prefix = isCCA ? 'cca' : 'rda';
+    const responseScale = isCCA ? 1 : loadingScale;
 
     scoresData = canonicalScores.map((score, i) => ({
-      x: score[`rda${axis1}`],
-      y: score[`rda${axis2}`],
+      x: score[`${prefix}${axis1}`],
+      y: score[`${prefix}${axis2}`],
       index: i,
       color: colorBy ? colorBy[i] : 'default',
       label: labels ? labels[i] : `Site ${i}`
@@ -613,8 +650,8 @@ function extractOrdinationData(result, type, axis1, axis2, colorBy, labels, load
       loadingsData = canonicalLoadings.map((loading, i) => ({
         x1: 0,
         y1: 0,
-        x2: loading[`rda${axis1}`] * loadingScale,
-        y2: loading[`rda${axis2}`] * loadingScale,
+        x2: loading[`${prefix}${axis1}`] * responseScale,
+        y2: loading[`${prefix}${axis2}`] * responseScale,
         variable: loading.variable || `Var${i + 1}`,
         index: i,
         type: 'response'
@@ -627,16 +664,16 @@ function extractOrdinationData(result, type, axis1, axis2, colorBy, labels, load
       predictorData = predictorCorrelations.map((corr, i) => ({
         x1: 0,
         y1: 0,
-        x2: corr[`rda${axis1}`] * loadingScale,
-        y2: corr[`rda${axis2}`] * loadingScale,
+        x2: corr[`${prefix}${axis1}`] * loadingScale,
+        y2: corr[`${prefix}${axis2}`] * loadingScale,
         variable: corr.variable || `Pred${i + 1}`,
         index: i
       }));
     }
 
     axisLabels = {
-      x: `RDA${axis1}`,
-      y: `RDA${axis2}`
+      x: `${prefix.toUpperCase()}${axis1}`,
+      y: `${prefix.toUpperCase()}${axis2}`
     };
 
     return { scoresData, loadingsData, centroidsData, axisLabels, predictorData };

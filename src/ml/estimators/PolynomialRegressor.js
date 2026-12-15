@@ -2,6 +2,7 @@
  * PolynomialRegressor - scikit-like wrapper around ml/polynomial utilities
  */
 
+import { checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { Regressor, registerSerializable } from '../../core/estimators/estimator.js';
 import { prepareXY, prepareX } from '../../core/table.js';
 import * as poly from '../polynomial.js';
@@ -28,6 +29,7 @@ export class PolynomialRegressor extends Regressor {
    * @param {boolean} [params.omit_missing=true] - Table fits: drop rows with a missing value
    */
   constructor(params = {}) {
+    checkOptions('PolynomialRegressor', params);
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
     this.params = merged;
@@ -150,13 +152,16 @@ export class PolynomialRegressor extends Regressor {
   }
 
   static fromJSON(obj = {}) {
-    const inst = new PolynomialRegressor(obj.params || {});
-    if (obj.model) {
-      inst.model = obj.model;
-      inst.coef = obj.coefficients || (obj.model && obj.model.coefficients) || null;
-      inst.fitted = !!obj.fitted;
-    }
-    return inst;
+    return withoutOptionCheck(() => {
+      const inst = new PolynomialRegressor(obj.params || {});
+      if (obj.model) {
+        inst.model = obj.model;
+        inst.coef = obj.coefficients || (obj.model && obj.model.coefficients) || null;
+        inst.fitted = !!obj.fitted;
+      }
+      return inst;
+  
+    });
   }
 }
 

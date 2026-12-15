@@ -8,6 +8,7 @@
  * - lme4-style output (no p-values for mixed models)
  */
 
+import { checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { studentT } from '@tangent.to/proba';
 import { Estimator } from '../../core/estimators/estimator.js';
 import { decodeState, encodeState } from '../../core/estimators/state.js';
@@ -127,6 +128,7 @@ export class GLM extends Estimator {
    *   browser, or many predictors
    */
   constructor(params = {}) {
+    checkOptions('GLM', params);
     super(params);
 
     // Default parameters
@@ -944,6 +946,28 @@ export class GLM extends Estimator {
   _postFitProcessing() {
     if (!this._model) return;
 
+    // Separation in a binomial fit: as R's glm.fit warns "fitted probabilities
+    // numerically 0 or 1 occurred". The maximum-likelihood estimates do not
+    // exist; the coefficients grow until the fit stops and mean nothing.
+    // The threshold is looser than R's 10 * DBL_EPSILON because the IRLS
+    // here stops on the absolute change in deviance, before the
+    // probabilities reach the clamp.
+    const fittedMu = this._model.fitted;
+    if (this.params.family === 'binomial' && !this._isMixed && Array.isArray(fittedMu)) {
+      const eps = 1e-8;
+      const extreme = fittedMu.filter((m) => m < eps || m > 1 - eps).length;
+      if (extreme > 0) {
+        const complete = extreme === fittedMu.length;
+        const message =
+          `GLM: fitted probabilities numerically 0 or 1 occurred for ${extreme} of ${fittedMu.length} ` +
+          `observations (${complete ? 'complete' : 'quasi-complete'} separation). ` +
+          `The predictors separate the outcomes, so the coefficients, standard errors and ` +
+          `p-values are unreliable; remove the separating predictor, or use regularization.`;
+        console.warn(message);
+        this._addWarning('separation', message, { extreme, n: fittedMu.length, complete });
+      }
+    }
+
     // Check convergence and add warning if needed
     if (!this._model.converged && this.params.warnOnNoConvergence) {
       const modelType = this._isMixed ? 'GLMM' : 'GLM';
@@ -1696,6 +1720,7 @@ export class GLM extends Estimator {
     output += `Dispersion: ${m.dispersion.toFixed(4)}\n`;
     output += `Pseudo R²: ${m.pseudoR2.toFixed(4)}\n`;
     output += `Iterations: ${m.iterations}, Converged: ${m.converged}\n`;
+    output += this._warningLines();
 
     return output;
   }
@@ -1843,8 +1868,25 @@ export class GLM extends Estimator {
     output += `Iterations: ${m.iterations}, Converged: ${m.converged}\n`;
     output += `Number of observations: ${m.n}\n`;
     output += `Number of parameters: ${m.nParams}\n`;
+    output += this._warningLines();
 
     return output;
+  }
+
+  /**
+   * The separation and convergence warnings of this fit and of its per-class
+   * models, one "Warning:" line each, for the end of a text summary.
+   * @returns {string}
+   * @private
+   */
+  _warningLines() {
+    const own = this._warnings.map((w) => ({ ...w, label: '' }));
+    const nested = Object.entries(this._models ?? {}).flatMap(([name, model]) =>
+      (model?._warnings ?? []).map((w) => ({ ...w, label: `${name}: ` })));
+    return [...own, ...nested]
+      .filter((w) => w.type === 'separation' || w.type === 'convergence')
+      .map((w) => `Warning: ${w.label}${w.message.split('\n')[0].replace(/^⚠️\s*/, '')}\n`)
+      .join('');
   }
 
   /**
@@ -2252,32 +2294,35 @@ export class GLM extends Estimator {
    * @returns {GLM}
    */
   static fromJSON(obj) {
-    const instance = new GLM(obj.params);
-    instance.fitted = obj.fitted;
-    instance._model = decodeState(obj.model);
-    instance._classes = obj.classes;
-    instance._targetNames = obj.targetNames;
-    instance._isMulticlass = obj.isMulticlass;
-    instance._isMultiOutput = obj.isMultiOutput;
-    instance._isMultinomial = obj.isMultinomial;
-    instance._isMixed = obj.isMixed;
-    instance._columnsX = obj.columnsX;
-    instance._columnY = obj.columnY;
-    if (obj.formula) instance._formula = obj.formula;
-    if (obj.omitted) instance._omitted = obj.omitted;
-    if (obj.xlevels) instance._xlevels = obj.xlevels;
-    if (obj.formulaIntercept != null) instance._formulaIntercept = obj.formulaIntercept;
-    if (obj.responseLevels) instance._responseLevels = obj.responseLevels;
+    return withoutOptionCheck(() => {
+      const instance = new GLM(obj.params);
+      instance.fitted = obj.fitted;
+      instance._model = decodeState(obj.model);
+      instance._classes = obj.classes;
+      instance._targetNames = obj.targetNames;
+      instance._isMulticlass = obj.isMulticlass;
+      instance._isMultiOutput = obj.isMultiOutput;
+      instance._isMultinomial = obj.isMultinomial;
+      instance._isMixed = obj.isMixed;
+      instance._columnsX = obj.columnsX;
+      instance._columnY = obj.columnY;
+      if (obj.formula) instance._formula = obj.formula;
+      if (obj.omitted) instance._omitted = obj.omitted;
+      if (obj.xlevels) instance._xlevels = obj.xlevels;
+      if (obj.formulaIntercept != null) instance._formulaIntercept = obj.formulaIntercept;
+      if (obj.responseLevels) instance._responseLevels = obj.responseLevels;
 
-    // Deserialize multiclass/multi-output models
-    if (obj.models) {
-      instance._models = {};
-      for (const [cls, modelJSON] of Object.entries(obj.models)) {
-        instance._models[cls] = GLM.fromJSON(modelJSON);
+      // Deserialize multiclass/multi-output models
+      if (obj.models) {
+        instance._models = {};
+        for (const [cls, modelJSON] of Object.entries(obj.models)) {
+          instance._models[cls] = GLM.fromJSON(modelJSON);
+        }
       }
-    }
 
-    return instance;
+      return instance;
+  
+    });
   }
 }
 

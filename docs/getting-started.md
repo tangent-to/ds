@@ -110,7 +110,7 @@ ds.plot.ordiplot(pca.model, { colorBy: complete.map((d) => d.Species), showLoadi
 
 ## Save a model
 
-Estimators with `toJSON()` / `fromJSON()` (GLM, PCA, LDA, RDA, CCA, k-means,
+Estimators with `toJSON()` / `fromJSON()` (GLM, PCA, LDA, RDA, CA, CCA, PCoA, NMDS, CanCor, k-means,
 DBSCAN, HCA, polynomial, Gaussian process, MLP, `Pipeline`, `StandardScaler`) round-trip
 through JSON:
 

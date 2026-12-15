@@ -175,8 +175,8 @@ Whether the model has an intercept (the `intercept` option).
 
 ```ts
 fit(
-   formula,
-   data,
+   formula, 
+   data, 
    options?): GLM;
 ```
 
@@ -238,9 +238,9 @@ fit(spec): GLM;
 
 ```ts
 fit(
-   X,
-   y,
-   weights?,
+   X, 
+   y, 
+   weights?, 
    offset?): GLM;
 ```
 
@@ -416,7 +416,7 @@ cooksDistance: number[];
 
 ```ts
 score(
-   yTrue,
+   yTrue, 
    yPred?, ...
    args): number;
 ```

@@ -24,6 +24,7 @@
  *   console.log(consensus.labels);
  */
 
+import { checkOptions, withoutOptionCheck } from '../core/estimators/options.js';
 import { Estimator } from '../core/estimators/estimator.js';
 import { prepareX } from '../core/table.js';
 import { adjustedRandIndex } from '../ml/metrics.js';
@@ -72,6 +73,7 @@ export class ConsensusCluster extends Estimator {
    * @param {string} [options.linkage='single'] - Stored only; the final step is always connected components (single linkage)
    */
   constructor(options = {}) {
+    checkOptions('ConsensusCluster', options);
     const {
       estimators = [],
       threshold = 0.5,
@@ -404,11 +406,12 @@ export class ConsensusCluster extends Estimator {
    * @returns {ConsensusCluster}
    */
   static fromJSON(obj) {
-    const instance = new ConsensusCluster({
-      estimators: [],
-      threshold: obj.threshold,
-      linkage: obj.linkage,
-      [RESTORE]: true
+    return withoutOptionCheck(() => {
+      const instance = new ConsensusCluster({
+        estimators: [],
+        threshold: obj.threshold,
+        linkage: obj.linkage,
+        [RESTORE]: true
     });
 
     instance.fitted = obj.fitted;
@@ -418,6 +421,8 @@ export class ConsensusCluster extends Estimator {
     instance.estimatorLabels = obj.estimatorLabels ?? null;
 
     return instance;
+  
+    });
   }
 }
 

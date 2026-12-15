@@ -9,6 +9,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-15
+
+### Added
+
+- **Community ecology, checked against vegan**
+  (`tests_compare-to-R/pcoa_reference.R`, on `dune` and `varespec`):
+  - `ml.distances.braycurtis` and `ml.distances.jaccard` (presence-absence
+    by default; `{ binary: false }` for vegan's quantitative form), both
+    accepted as a `metric` name; `ml.distances.distanceMatrix(X, metric)`.
+  - `mva.decostand`: `hellinger`, `total`, `presenceAbsence`, `chiSquare`,
+    named after vegan's `decostand`, on a matrix or the columns of a table.
+  - `mva.PCoA`, principal coordinates analysis (R's `cmdscale`) from any
+    dissimilarity or a precomputed matrix. It reports the negative
+    eigenvalues of non-Euclidean dissimilarities, and correlates the columns
+    with the axes for the biplot arrows.
+  - `mva.CA`, correspondence analysis, as vegan's unconstrained `cca(X)`:
+    eigenvalues, inertia, and site and species scores in scalings 1 and 2
+    (Legendre and Legendre, 2012), within 1e-12 of vegan
+    (`tests_compare-to-R/ca_reference.R`); `transform` places new sites.
+    Not to be confused with `mva.CanCor`, canonical correlation analysis.
+  - `mva.NMDS`, non-metric multidimensional scaling as vegan's `metaMDS`:
+    Kruskal's stress-1 minimized by SMACOF with isotonic regression, from a
+    classical-scaling start and seeded random starts, then centred and
+    rotated to principal components; species scores as `wascores`. On
+    `dune` and `varespec` it reaches vegan's stress (0.1183, 0.1000) with a
+    Procrustes correlation above 0.9999 (`tests_compare-to-R/nmds_reference.R`).
+    The Shepard data come with the fit.
+  - `mva.CCA`, canonical correspondence analysis (ter Braak, 1986), as
+    vegan's `cca(Y ~ X)`: constrained and unconstrained eigenvalues, site
+    scores (`wa` and `lc`), species scores and predictor biplot scores in
+    scalings 1 and 2, and a permutation test of the constrained inertia,
+    within 1e-13 of vegan (`tests_compare-to-R/cca_reference.R`). Numeric
+    predictors only; no partial CCA yet.
+  - `plot.ordiplot` draws PCoA, CA, NMDS and CCA models (axes `PCoA1`,
+    `CA1`, `NMDS1`, `CCA1`); CA, NMDS and CCA species are drawn as points,
+    at their own scale.
+
+### Changed
+
+- **Breaking: canonical correlation analysis is renamed `mva.CanCor`** (and
+  the functional `mva.cancor`), as R's `cancor`; its axes are keyed `cc1`,
+  `cc2`... instead of `cca1`. In ecology, and in vegan, CCA is canonical
+  *correspondence* analysis, which `mva.CCA` now is. A model saved as `CCA`
+  by an earlier version restores with `CanCor.fromJSON`.
+
+- **Unknown options are an error.** The public estimators, and the fit
+  objects of `KMeans`, `DBSCAN` and `HCA`, throw a `TypeError` naming an
+  option they do not read, the closest accepted name and the full list.
+  They used to drop it: `KMeans.fit({ data, columns, standardize: true })`
+  clustered the raw columns, and `KNNClassifier({ weight: 'distance' })`
+  voted uniformly. Restoring a saved model does not check its parameters.
+
+### Fixed
+
+- `KNNImputer` imputes each feature from the nearest rows that have it, as
+  scikit-learn's donors; it imputed 0 when the nearest rows overall lacked
+  the feature. With no donor at a defined distance, it imputes the training
+  column's mean (mode for a categorical column).
+- `IsolationForest` uses `random_state`: it seeds the samples and the cuts
+  of every tree, from proba's generator as `RandomForest`. The option was
+  stored and never used, so a seeded forest flagged different rows on each
+  run.
+- `MahalanobisDistance({ use_chi2: true })` thresholds the squared distances
+  at the chi-squared quantile of `1 - contamination`, with one degree of
+  freedom per variable. The option was documented, on by default, and
+  ignored: the threshold always flagged the `contamination` share of rows,
+  which stays the behaviour by default (`use_chi2: false`).
+- `crossValidate` on a table and `kFold` take `seed` with `shuffle: true`:
+  the folds are the same on every call. The seed was ignored, so the folds,
+  and the scores, changed from one run to the next.
+- `recipe().imputeKNN(columns, { k })` and `imputeIterative(columns,
+  { maxIter })` pass their option on; the imputers ran with their defaults.
+- A binomial `GLM` warns, and its summary says, when fitted probabilities
+  are numerically 0 or 1: the predictors separate the outcomes, and the
+  coefficients and standard errors mean nothing (R's `glm.fit` warning).
+
+## [0.18.0] - 2026-11-29
+
 ### Added
 
 - Type definitions, generated from the JSDoc.

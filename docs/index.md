@@ -35,7 +35,7 @@ ds.plot.ordiplot(pca.model).show(Plot);
 |--------|----------|
 | [`stats`](api/statistics) | Distributions, GLM and GLMM, hypothesis tests, effect sizes, multiple-comparison corrections, model comparison |
 | [`ml`](api/machine-learning) | k-NN, trees, forests, gradient boosting, GAM, Gaussian process, MLP; clustering; imputation, outliers, preprocessing, pipelines, validation, tuning, metrics, SHAP |
-| [`mva`](api/multivariate) | PCA, LDA, RDA, CCA, compositional data |
+| [`mva`](api/multivariate) | PCA, LDA, RDA, CA, CCA, PCoA, NMDS, canonical correlation, compositional data |
 | [`plot`](api/visualization) | Observable Plot specifications: ordination plots, ROC, confusion matrix, diagnostics, dendrograms |
 | [`core`](api/core) | Linear algebra, tables, math, optimization, formulas, persistence, spatial indexes |
 

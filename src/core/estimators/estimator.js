@@ -13,6 +13,7 @@
 import { LabelEncoder, OneHotEncoder, prepareX, prepareXY, sortedLabels } from "../table.js";
 import { decodeState, encodeState, registerSerializable, restoreFields, serializableName } from "./state.js";
 import { mean } from "../math.js";
+import { withoutOptionCheck } from "./options.js";
 
 /**
  * Whether a classifier fit without a label encoder codes its classes by their
@@ -345,7 +346,7 @@ export class Estimator {
    * @returns {Estimator}
    */
   static fromJSON(obj = {}) {
-    const inst = this._fromParams(decodeState(obj.params || {}));
+    const inst = withoutOptionCheck(() => this._fromParams(decodeState(obj.params || {})));
     if (obj.fields) {
       restoreFields(inst, obj.fields);
       if (typeof inst._afterRestore === "function") inst._afterRestore();

@@ -1,422 +1,384 @@
 /**
- * Canonical Correlation Analysis (CCA)
+ * Canonical correspondence analysis (CCA; ter Braak, 1986), as vegan's
+ * `cca(Y ~ X)`: correspondence analysis constrained by explanatory variables.
  *
- * Computes pairs of canonical variates that maximise correlation between
- * two multivariate datasets X and Y.
+ * Not canonical correlation analysis, which is `mva.cancor` / `mva.CanCor`.
+ *
+ * CCA is to correspondence analysis what RDA is to PCA. Following Legendre and
+ * Legendre (2012, section 11.2), with P = Y / N, row weights r and column
+ * weights c:
+ *
+ *   Qbar = D_r^(-1/2) (P - r c') D_c^(-1/2)                     (as in CA)
+ *   Xw   = D_r^(1/2) (X - weighted means of X)                  (weighted, centred)
+ *   Qhat = Xw (Xw' Xw)^-1 Xw' Qbar = U W U2'                     (weighted regression, SVD)
+ *
+ * The constrained eigenvalues are the squared singular values of Qhat; their
+ * sum is the constrained inertia. The residuals Qbar - Qhat, ordinated as in
+ * CA, give the unconstrained axes. Raw scores, vegan's `CCA$u`, `$v`, `$wa`,
+ * `$biplot`:
+ *
+ * - species: v = D_c^(-1/2) U2
+ * - sites as linear combinations of the predictors ("lc"): u = D_r^(-1/2) U
+ * - sites as weighted averages of the species ("wa"): D_r^(-1/2) Qbar U2 W^(-1)
+ * - predictors ("biplot"): weighted correlations (weights r) of each predictor with u
+ *
+ * Scaling 1 multiplies the site scores and the biplot scores by sqrt(eigenvalue)
+ * and leaves the species; scaling 2 multiplies the species and leaves the
+ * sites and the biplot, as vegan's `scores()` up to its constants.
  */
 
-import { Matrix, covarianceMatrix, svd, symmetricInverseSqrt } from '../core/linalg.js';
-import { normalize } from '../core/table.js';
+import { Matrix, solveLeastSquares, svd } from '../core/linalg.js';
+import { prepareX, attachSourceRows } from '../core/table.js';
+import { createRng } from '@tangent.to/proba';
+import { normalizeScaling, toScoreObjects, toLoadingObjects } from './scaling.js';
 
-const EPSILON = 1e-10;
+/** Singular values below this share of the largest count as zero (dropped axes). */
+const RANK_TOLERANCE = 1e-10;
+
+/** True for a table `{ data, response, predictors }` (aliases `responses`, `Y`, `X`). */
+function isTableSpec(Y) {
+  return Y && typeof Y === 'object' && !Array.isArray(Y) &&
+    (Y.data || Y.response || Y.responses || Y.predictors || Y.Y);
+}
 
 /**
- * Fit CCA model.
- *
- * Accepts either numeric matrices (fit(XMatrix, YMatrix, options)) or a declarative
- * object: fit({ X: ['col1', ...], Y: ['colA', ...], data, omit_missing, center, scale }).
- *
- * @param {Array<Array<number>>|Object} X - Design matrix (n × p) for the first dataset, or a declarative config object
- * @param {Array<Array<number>>} Y - Design matrix (n × q) for the second dataset (ignored when X is declarative)
- * @param {Object} options - Fitting options
- * @param {boolean} [options.center] - Center columns to zero mean (default true)
- * @param {boolean} [options.scale] - Scale columns to unit variance (default false)
- * @param {Array<string>} [options.columnsX] - Column names for X
- * @param {Array<string>} [options.columnsY] - Column names for Y
- * @returns {Object} Fitted CCA model
+ * Response and predictor matrices of a table; rows missing a value in either
+ * dropped when `omit_missing`.
+ * @private
  */
-export function fit(X, Y = null, options = {}) {
-  if (
-    X &&
-    typeof X === 'object' &&
-    !Array.isArray(X) &&
-    (X.data || X.X || X.Y || X.columnsX || X.columnsY)
-  ) {
-    const opts = { ...X };
-    return fitFromDeclarative(opts);
+function tableMatrices(opts, omitMissing) {
+  const data = opts.data;
+  const responseCols = opts.response || opts.responses || opts.Y;
+  const predictorCols = opts.predictors || opts.X;
+  if (!data || !responseCols || !predictorCols) {
+    throw new Error('CCA.fit requires data, response columns (the species), and predictor columns.');
   }
-
-  if (!Array.isArray(X) || !Array.isArray(Y)) {
-    throw new Error('CCA.fit expects numeric arrays or a declarative object with data/X/Y.');
-  }
-
-  return computeCCA(
-    X,
-    Y,
-    {
-      center: options.center !== undefined ? options.center : true,
-      scale: options.scale !== undefined ? options.scale : false,
-      columnsX: options.columnsX || null,
-      columnsY: options.columnsY || null
-    }
-  );
-}
-
-function fitFromDeclarative({
-  data,
-  X,
-  Y,
-  columnsX,
-  columnsY,
-  omit_missing = true,
-  center = true,
-  scale = false
-} = {}) {
-  if (!data) {
-    throw new Error('CCA.fit declarative usage requires `data`.');
-  }
-
-  const xCols = normalizeColumns(X || columnsX);
-  const yCols = normalizeColumns(Y || columnsY);
-
-  const rows = normalize(data);
-  const filtered = [];
-
-  for (const row of rows) {
-    if (!row) continue;
-    let skip = false;
-    for (const col of xCols) {
-      const value = row[col];
-      if (!isFiniteNumber(value)) {
-        skip = true;
-        break;
-      }
-    }
-    if (skip && omit_missing) continue;
-
-    for (const col of yCols) {
-      const value = row[col];
-      if (!isFiniteNumber(value)) {
-        skip = true;
-        break;
-      }
-    }
-
-    if (skip) {
-      if (!omit_missing) {
-        throw new Error('CCA.fit found missing or non-numeric values. Set omit_missing=true to skip rows.');
-      }
-      continue;
-    }
-
-    filtered.push(row);
-  }
-
-  if (filtered.length === 0) {
-    throw new Error('CCA.fit: no valid rows after filtering.');
-  }
-
-  const XMatrix = filtered.map(row => xCols.map(col => row[col]));
-  const YMatrix = filtered.map(row => yCols.map(col => row[col]));
-
-  return computeCCA(XMatrix, YMatrix, {
-    center,
-    scale,
-    columnsX: xCols,
-    columnsY: yCols
-  });
-}
-
-function computeCCA(X, Y, {
-  center = true,
-  scale = false,
-  columnsX = null,
-  columnsY = null
-} = {}) {
-  if (!Array.isArray(X) || !Array.isArray(Y)) {
-    throw new Error('CCA.fit expects numeric matrices.');
-  }
-  if (X.length !== Y.length) {
-    throw new Error('CCA.fit requires X and Y to have the same number of observations.');
-  }
-  if (X.length < 2) {
-    throw new Error('CCA.fit requires at least two observations.');
-  }
-
-  const processedX = preprocessMatrix(X, center, scale);
-  const processedY = preprocessMatrix(Y, center, scale);
-
-  const n = processedX.matrix.length;
-  const p = processedX.matrix[0].length;
-  const q = processedY.matrix[0].length;
-
-  if (n <= Math.max(p, q)) {
-    throw new Error('CCA.fit requires more observations than variables in each set.');
-  }
-
-  const XMat = new Matrix(processedX.matrix);
-  const YMat = new Matrix(processedY.matrix);
-
-  const Sxx = covarianceMatrix(XMat, false);
-  const Syy = covarianceMatrix(YMat, false);
-  const Sxy = XMat.transpose().mmul(YMat).div(n - 1);
-  const _Syx = Sxy.transpose();
-
-  const invSqrtSxx = symmetricInverseSqrt(Sxx);
-  const invSqrtSyy = symmetricInverseSqrt(Syy);
-
-  const T = invSqrtSxx.mmul(Sxy).mmul(invSqrtSyy);
-  const { U, s, V } = svd(T);
-
-  const components = Math.min(p, q);
-  const correlations = s.slice(0, components).map((value) => clamp(Math.abs(value), 0, 1));
-
-  const Ax = invSqrtSxx.mmul(U);
-  const Ay = invSqrtSyy.mmul(V);
-
-  const xWeightsMat = Ax.subMatrix(0, Ax.rows - 1, 0, components - 1);
-  const yWeightsMat = Ay.subMatrix(0, Ay.rows - 1, 0, components - 1);
-
-  const xScoresMat = XMat.mmul(xWeightsMat);
-  const yScoresMat = YMat.mmul(yWeightsMat);
-
-  const columnNamesX = columnsX || defaultNames('x', p);
-  const columnNamesY = columnsY || defaultNames('y', q);
-
-  const xWeights = matrixToVariableLoadings(xWeightsMat, columnNamesX, components, 'cca');
-  const yWeights = matrixToVariableLoadings(yWeightsMat, columnNamesY, components, 'cca');
-
-  const xScores = matrixToScoreObjects(xScoresMat, components, 'cca');
-  const yScores = matrixToScoreObjects(yScoresMat, components, 'cca');
-
+  const responseList = Array.isArray(responseCols) ? responseCols : [responseCols];
+  const predictorList = Array.isArray(predictorCols) ? predictorCols : [predictorCols];
+  const responsePrep = prepareX({ columns: responseList, data, naOmit: omitMissing });
+  const predictorPrep = prepareX({ columns: predictorList, data: responsePrep.rows, naOmit: omitMissing });
+  const responseAligned = prepareX({ columns: responseList, data: predictorPrep.rows, naOmit: false });
   return {
-    type: 'cca',
-    nSamples: n,
-    nFeaturesX: p,
-    nFeaturesY: q,
-    nComponents: components,
-    correlations,
-    xWeights,
-    yWeights,
-    xScores,
-    yScores,
-    xMeans: processedX.means,
-    xSds: processedX.sds,
-    yMeans: processedY.means,
-    ySds: processedY.sds,
-    center,
-    scale,
-    columnsX: columnNamesX,
-    columnsY: columnNamesY
+    Y: responseAligned.X,
+    X: predictorPrep.X,
+    prepared: predictorPrep,
+    responseNames: responseAligned.columns.map(String),
+    predictorNames: predictorPrep.columns.map(String),
   };
 }
 
 /**
- * Project new X data onto the fitted X canonical variates
- * @param {Object} model - Fitted CCA model
- * @param {Array<Array<number>>} X - New X data matrix (n × p)
- * @param {Object} options - Transform options
- * @returns {Array<Object>} Canonical score objects, one per row
+ * Check the species table: finite, non-negative, no empty row or column.
+ * @private
  */
-export function transformX(model, X, options = {}) {
-  ensureModel(model);
-  const matrix = prepareNewData(
-    X,
-    model.columnsX,
-    model.xMeans,
-    model.xSds,
-    model.center,
-    model.scale,
-    options
-  );
-
-  const weights = loadingsMatrix(model.xWeights, model.columnsX.length, model.nComponents, 'cca');
-  const scores = matrix.mmul(weights);
-  return matrixToScoreObjects(scores, model.nComponents, 'cca');
-}
-
-/**
- * Project new Y data onto the fitted Y canonical variates
- * @param {Object} model - Fitted CCA model
- * @param {Array<Array<number>>} Y - New Y data matrix (n × q)
- * @param {Object} options - Transform options
- * @returns {Array<Object>} Canonical score objects, one per row
- */
-export function transformY(model, Y, options = {}) {
-  ensureModel(model);
-  const matrix = prepareNewData(
-    Y,
-    model.columnsY,
-    model.yMeans,
-    model.ySds,
-    model.center,
-    model.scale,
-    options,
-    'Y'
-  );
-
-  const weights = loadingsMatrix(model.yWeights, model.columnsY.length, model.nComponents, 'cca');
-  const scores = matrix.mmul(weights);
-  return matrixToScoreObjects(scores, model.nComponents, 'cca');
-}
-
-/**
- * Project new X and Y data onto their fitted canonical variates
- * @param {Object} model - Fitted CCA model
- * @param {Array<Array<number>>|Object} X - New X data matrix (n × p), or `{ data, X }`; or a table
- *   `{ data, X, Y }` for both sets, as `fit` takes (then no `Y`)
- * @param {Array<Array<number>>|Object} [Y] - New Y data matrix (n × q), or `{ data, Y }`
- * @param {Object} options - Transform options
- * @returns {Object} Object with xScores and yScores arrays of score objects
- */
-export function transform(model, X, Y, options = {}) {
-  ensureModel(model);
-  if ((Y === null || Y === undefined) && X && typeof X === 'object' && !Array.isArray(X) && X.data) {
-    Y = X;
+function checkTable(Y) {
+  const n = Y.length;
+  if (n < 3) throw new Error('CCA: need at least 3 rows');
+  const p = Y[0].length;
+  if (p < 2) throw new Error('CCA: need at least 2 response columns (species)');
+  const rowSums = new Array(n).fill(0);
+  const colSums = new Array(p).fill(0);
+  for (let i = 0; i < n; i++) {
+    if (Y[i].length !== p) throw new Error('CCA: all rows must have the same number of columns');
+    for (let j = 0; j < p; j++) {
+      const v = Y[i][j];
+      if (!Number.isFinite(v)) throw new Error(`CCA: response value at row ${i + 1}, column ${j + 1} is not a finite number`);
+      if (v < 0) throw new Error(`CCA: the response table must be non-negative (counts or abundances); found ${v} at row ${i + 1}, column ${j + 1}`);
+      rowSums[i] += v;
+      colSums[j] += v;
+    }
   }
-  const xScores = transformX(model, X, options);
-  const yScores = transformY(model, Y, options);
-  return { xScores, yScores };
+  const emptyRows = rowSums.map((s, i) => (s > 0 ? null : i + 1)).filter((i) => i !== null);
+  if (emptyRows.length) {
+    throw new Error(`CCA: row(s) ${emptyRows.join(', ')} sum to zero; remove the empty rows (vegan refuses them too)`);
+  }
+  const emptyCols = colSums.map((s, j) => (s > 0 ? null : j + 1)).filter((j) => j !== null);
+  if (emptyCols.length) {
+    throw new Error(`CCA: column(s) ${emptyCols.join(', ')} sum to zero; remove the empty columns`);
+  }
+  return { n, p, rowSums, colSums };
 }
 
-function preprocessMatrix(data, center, scale) {
-  const n = data.length;
-  const p = data[0].length;
+/** Numerical rank of a matrix (singular values above a scaled tolerance). @private */
+function numericRank(M) {
+  const { s } = svd(M);
+  const maxSv = s.reduce((a, b) => Math.max(a, b), 0);
+  if (maxSv === 0) return 0;
+  const tol = Math.max(M.length, M[0].length) * 2.220446049250313e-16 * maxSv;
+  return s.filter((v) => v > tol).length;
+}
 
-  const means = new Array(p).fill(0);
-  data.forEach(row => {
-    row.forEach((value, idx) => {
-      means[idx] += value;
+/** Projection of the columns of Q on the column space of Xw. @private */
+function project(Xw, Q) {
+  const beta = solveLeastSquares(new Matrix(Xw), new Matrix(Q));
+  return new Matrix(Xw).mmul(beta).to2DArray();
+}
+
+/** SVD of an n x p matrix, keeping the axes above the rank tolerance. @private */
+function axes(M) {
+  const { U, s, V } = svd(M);
+  const maxSv = s.length ? s[0] : 0;
+  const k = maxSv > 0 ? s.filter((sv) => sv > maxSv * RANK_TOLERANCE).length : 0;
+  return { U, V, s: s.slice(0, k), k };
+}
+
+/**
+ * Fit a canonical correspondence analysis.
+ *
+ * @param {number[][]|{data: Array<Object>|Object, response: string|string[], predictors: string|string[],
+ *   scaling?: 1|2, omit_missing?: boolean}} Y - Non-negative species table (rows: sites), or
+ *   `{ data, response, predictors }`
+ * @param {number[][]|null} [X] - Numeric predictor matrix (rows: sites), with a species matrix
+ * @param {Object} [options]
+ * @param {1|2} [options.scaling=2] - 1 preserves the distances between sites, 2 between species
+ * @param {boolean} [options.omit_missing=true] - Table fits: drop rows with a missing value
+ * @param {string[]} [options.responseNames] - Species names, with matrices
+ * @param {string[]} [options.predictorNames] - Predictor names, with matrices
+ * @returns {Object} The model: `scores` (sites as weighted averages, `{ cca1, ... }`), `lcScores` (sites as
+ *   linear combinations of the predictors), `loadings` (species, `{ variable, cca1, ... }`), `constraintScores`
+ *   (predictor arrows, `{ variable, cca1, ... }`), `eigenvalues` (constrained), `unconstrainedEigenvalues`,
+ *   `varianceExplained` (share of the constrained inertia per axis), `totalInertia`, `constrainedInertia`,
+ *   `residualInertia`, `constrainedProportion`, `dfModel`, `dfResidual`, `pseudoF`, the raw matrices
+ *   (`rawScores` = vegan's `CCA$wa`, `rawLcScores` = `$u`, `rawLoadings` = `$v`, `rawConstraintScores` =
+ *   `$biplot`, `unconstrained.rawScores` / `rawLoadings` = `CA$u` / `CA$v`) and `scaling`
+ *
+ * @example
+ * const model = mva.cca.fit({ data: sites, response: species, predictors: ['pH', 'N'] });
+ * model.constrainedProportion;  // share of the total inertia the predictors explain
+ * model.eigenvalues;            // one constrained axis per predictor (at most)
+ */
+export function fit(Y, X = null, options = {}) {
+  let opts = options;
+  let responseMatrix = Y;
+  let predictorMatrix = X;
+  let sourcePrepared = null;
+  let responseNames = Array.isArray(options.responseNames) ? options.responseNames.map(String) : null;
+  let predictorNames = Array.isArray(options.predictorNames) ? options.predictorNames.map(String) : null;
+
+  if (isTableSpec(Y)) {
+    opts = { ...options, ...Y };
+    const omitMissing = opts.omit_missing !== undefined ? opts.omit_missing
+      : (opts.naOmit !== undefined ? opts.naOmit : true);
+    const table = tableMatrices(opts, omitMissing);
+    responseMatrix = table.Y;
+    predictorMatrix = table.X;
+    sourcePrepared = table.prepared;
+    responseNames = table.responseNames;
+    predictorNames = table.predictorNames;
+  }
+  if (!responseMatrix || !predictorMatrix) {
+    throw new Error('CCA.fit requires a species table and a predictor matrix.');
+  }
+
+  const scaling = normalizeScaling(opts.scaling ?? 2);
+  const Ydata = responseMatrix.map((row) => (Array.isArray(row) ? row.map(Number) : [Number(row)]));
+  const Xdata = predictorMatrix.map((row) => (Array.isArray(row) ? row.map(Number) : [Number(row)]));
+  const { n, p, rowSums, colSums } = checkTable(Ydata);
+  if (Xdata.length !== n) throw new Error('CCA: the species table and the predictors must have the same rows');
+  const q = Xdata[0].length;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < q; j++) {
+      if (!Number.isFinite(Xdata[i][j])) {
+        throw new Error(`CCA: predictor value at row ${i + 1}, column ${j + 1} is not a finite number (factors must be coded as numbers or dummy columns)`);
+      }
+    }
+  }
+
+  const grand = rowSums.reduce((a, b) => a + b, 0);
+  const r = rowSums.map((s) => s / grand);
+  const c = colSums.map((s) => s / grand);
+  const sqrtR = r.map(Math.sqrt);
+  const sqrtC = c.map(Math.sqrt);
+
+  // Qbar, as in CA
+  const Q = Ydata.map((row, i) => row.map((v, j) => (v / grand - r[i] * c[j]) / (sqrtR[i] * sqrtC[j])));
+  let totalInertia = 0;
+  for (const row of Q) for (const v of row) totalInertia += v * v;
+
+  // Weighted, centred predictors
+  const xMeans = Array.from({ length: q }, (_, j) => Xdata.reduce((s, row, i) => s + r[i] * row[j], 0));
+  const Xc = Xdata.map((row) => row.map((v, j) => v - xMeans[j]));
+  const Xw = Xc.map((row, i) => row.map((v) => v * sqrtR[i]));
+  const rank = numericRank(Xw);
+  if (rank === 0) throw new Error('CCA: the predictors are constant');
+  if (n < rank + 2) throw new Error('CCA: need more sites than independent predictors plus one');
+
+  // Weighted regression of Qbar on the predictors; constrained and residual parts
+  const fitted = project(Xw, Q);
+  const residual = Q.map((row, i) => row.map((v, j) => v - fitted[i][j]));
+
+  const con = axes(fitted);
+  const k = Math.min(con.k, rank);
+  const singularValues = con.s.slice(0, k);
+  const eigenvalues = singularValues.map((sv) => sv * sv);
+  const constrainedInertia = eigenvalues.reduce((a, b) => a + b, 0);
+  const residualInertia = totalInertia - constrainedInertia;
+
+  const lc = Array.from({ length: n }, (_, i) => Array.from({ length: k }, (_, a) => con.U.get(i, a) / sqrtR[i]));
+  const species = Array.from({ length: p }, (_, j) => Array.from({ length: k }, (_, a) => con.V.get(j, a) / sqrtC[j]));
+  // wa = D_r^-1/2 Qbar U2 W^-1
+  const wa = Array.from({ length: n }, (_, i) => Array.from({ length: k }, (_, a) => {
+    let sum = 0;
+    for (let j = 0; j < p; j++) sum += Q[i][j] * con.V.get(j, a);
+    return sum / (singularValues[a] * sqrtR[i]);
+  }));
+  // Predictor arrows: weighted correlations with the lc scores (weighted mean 0, weighted variance 1)
+  const biplot = Array.from({ length: q }, (_, j) => {
+    const ss = Xc.reduce((s, row, i) => s + r[i] * row[j] * row[j], 0);
+    return Array.from({ length: k }, (_, a) => {
+      if (ss === 0) return 0;
+      let cov = 0;
+      for (let i = 0; i < n; i++) cov += r[i] * Xc[i][j] * lc[i][a];
+      return cov / Math.sqrt(ss);
     });
   });
-  if (center) {
-    for (let j = 0; j < p; j++) {
-      means[j] /= n;
-    }
-  } else {
-    for (let j = 0; j < p; j++) {
-      means[j] = 0;
-    }
-  }
 
-  const centered = data.map(row =>
-    row.map((value, idx) => value - means[idx])
-  );
-
-  const sds = new Array(p).fill(1);
-  if (scale) {
+  // Sign convention, as CA: the largest absolute species score of each axis is positive
+  for (let a = 0; a < k; a++) {
+    let maxAbs = 0;
+    let sign = 1;
     for (let j = 0; j < p; j++) {
-      let sumSq = 0;
-      for (let i = 0; i < n; i++) {
-        sumSq += centered[i][j] ** 2;
+      if (Math.abs(species[j][a]) > maxAbs) {
+        maxAbs = Math.abs(species[j][a]);
+        sign = Math.sign(species[j][a]) || 1;
       }
-      const variance = sumSq / (n - 1);
-      sds[j] = variance > EPSILON ? Math.sqrt(variance) : 1;
+    }
+    if (sign < 0) {
+      for (const M of [lc, wa, species, biplot]) for (const row of M) row[a] = -row[a];
     }
   }
 
-  const processed = centered.map(row =>
-    row.map((value, idx) =>
-      scale ? value / sds[idx] : value
-    )
-  );
+  // Unconstrained axes, on the residuals, as in CA
+  const res = axes(residual);
+  const unconstrainedEigenvalues = res.s.map((sv) => sv * sv);
+  const unconstrained = {
+    eigenvalues: unconstrainedEigenvalues,
+    rawScores: Array.from({ length: n }, (_, i) => Array.from({ length: res.k }, (_, a) => res.U.get(i, a) / sqrtR[i])),
+    rawLoadings: Array.from({ length: p }, (_, j) => Array.from({ length: res.k }, (_, a) => res.V.get(j, a) / sqrtC[j])),
+  };
 
-  return { matrix: processed, means, sds };
+  const half = singularValues;
+  const siteFactors = scaling === 1 ? half.slice() : new Array(k).fill(1);
+  const loadingFactors = scaling === 2 ? half.slice() : new Array(k).fill(1);
+  const scale = (M, f) => M.map((row) => row.map((v, a) => v * f[a]));
+
+  const speciesNames = responseNames && responseNames.length === p
+    ? responseNames : Array.from({ length: p }, (_, j) => `sp${j + 1}`);
+  const predictorNamesFinal = predictorNames && predictorNames.length === q
+    ? predictorNames : Array.from({ length: q }, (_, j) => `x${j + 1}`);
+
+  const scores = toScoreObjects(scale(wa, siteFactors), 'cca');
+  const loadings = toLoadingObjects(scale(species, loadingFactors), speciesNames, 'cca');
+  const constraintScores = toLoadingObjects(scale(biplot, siteFactors), predictorNamesFinal, 'cca');
+
+  const dfModel = rank;
+  const dfResidual = n - rank - 1;
+  const pseudoF = residualInertia > 0 ? (constrainedInertia / dfModel) / (residualInertia / dfResidual) : NaN;
+
+  const model = {
+    ordination: 'cca',
+    scores,
+    lcScores: toScoreObjects(scale(lc, siteFactors), 'cca'),
+    loadings,
+    constraintScores,
+    // RDA-compatible names, for plot.ordiplot's triplot
+    canonicalScores: scores,
+    canonicalLoadings: loadings,
+    predictorCorrelations: constraintScores,
+    eigenvalues,
+    unconstrainedEigenvalues,
+    varianceExplained: eigenvalues.map((e) => e / constrainedInertia),
+    totalInertia,
+    constrainedInertia,
+    residualInertia,
+    constrainedProportion: constrainedInertia / totalInertia,
+    constrainedVariance: constrainedInertia / totalInertia,
+    dfModel,
+    dfResidual,
+    pseudoF,
+    scaling,
+    siteFactors,
+    loadingFactors,
+    singularValues,
+    rawScores: wa,
+    rawLcScores: lc,
+    rawLoadings: species,
+    rawConstraintScores: biplot,
+    unconstrained,
+    rowWeights: r,
+    columnWeights: c,
+    predictorMeans: xMeans,
+    responseNames: speciesNames,
+    predictorNames: predictorNamesFinal,
+    n,
+    p: q,
+    q: p,
+  };
+
+  // Kept for permutationTest(); non-enumerable so JSON skips it
+  Object.defineProperty(model, '_work', { value: { Q, Xw }, enumerable: false });
+  attachSourceRows(model, sourcePrepared);
+  return model;
 }
 
+/**
+ * Permutation test of the constrained inertia, as vegan's `anova.cca` on a
+ * CCA: the rows of Qbar are permuted, the weighted predictors are kept, and
+ * pseudo-F = (constrained inertia / dfModel) / (residual inertia /
+ * dfResidual). The p-value is `(1 + #{F* >= F}) / (permutations + 1)`.
+ *
+ * @param {Object} model - A model from `fit()`
+ * @param {Object} [options]
+ * @param {number} [options.permutations=999]
+ * @param {number} [options.seed=42]
+ * @returns {Object} `{ pseudoF, pValue, permutations, dfModel, dfResidual, constrainedInertia,
+ *   residualInertia, totalInertia, constrainedProportion, eigenvalues }`
+ */
+export function permutationTest(model, options = {}) {
+  const permutations = options.permutations ?? 999;
+  const seed = options.seed ?? 42;
+  const work = model && model._work;
+  if (!work) {
+    throw new Error('CCA.permutationTest requires a model from cca.fit() (the working matrices are missing).');
+  }
+  const { Q, Xw } = work;
+  const n = Q.length;
+  const { dfModel, dfResidual, totalInertia } = model;
+  const XwM = new Matrix(Xw);
+  const B = solveLeastSquares(XwM, Matrix.eye(n)); // (Xw'Xw)^-1 Xw'
+  const explained = (rows) => {
+    const R = new Matrix(rows);
+    const fittedM = XwM.mmul(B.mmul(R)).to2DArray();
+    let ss = 0;
+    for (const row of fittedM) for (const v of row) ss += v * v;
+    return ss;
+  };
+  const fStat = (ss) => (ss / dfModel) / ((totalInertia - ss) / dfResidual);
+  const observed = explained(Q);
+  const Fobs = fStat(observed);
 
-function matrixToVariableLoadings(matrix, names, components, prefix) {
-  const result = [];
-  for (let i = 0; i < matrix.rows; i++) {
-    const entry = { variable: names[i] || `${prefix}${i + 1}` };
-    for (let j = 0; j < components; j++) {
-      entry[`${prefix}${j + 1}`] = matrix.get(i, j);
+  const rand = createRng(seed).float;
+  const idx = Array.from({ length: n }, (_, i) => i);
+  let ge = 0;
+  for (let b = 0; b < permutations; b++) {
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [idx[i], idx[j]] = [idx[j], idx[i]];
     }
-    result.push(entry);
+    if (fStat(explained(idx.map((i) => Q[i]))) >= Fobs - 1e-9) ge++;
   }
-  return result;
+  return {
+    pseudoF: Fobs,
+    pValue: (ge + 1) / (permutations + 1),
+    permutations,
+    dfModel,
+    dfResidual,
+    constrainedInertia: observed,
+    residualInertia: totalInertia - observed,
+    totalInertia,
+    constrainedProportion: observed / totalInertia,
+    eigenvalues: model.eigenvalues,
+  };
 }
 
-function matrixToScoreObjects(matrix, components, prefix) {
-  const scores = [];
-  for (let i = 0; i < matrix.rows; i++) {
-    const entry = {};
-    for (let j = 0; j < components; j++) {
-      entry[`${prefix}${j + 1}`] = matrix.get(i, j);
-    }
-    scores.push(entry);
-  }
-  return scores;
-}
-
-function loadingsMatrix(loadings, rows, cols, prefix) {
-  const data = Array.from({ length: rows }, (_, r) =>
-    Array.from({ length: cols }, (_, c) =>
-      loadings[r][`${prefix}${c + 1}`]
-    )
-  );
-  return new Matrix(data);
-}
-
-function prepareNewData(raw, columns, means, sds, center, scale, _options, key = 'X') {
-  if (
-    raw &&
-    typeof raw === 'object' &&
-    !Array.isArray(raw) &&
-    (raw.data || raw[key] || raw.columns)
-  ) {
-    const opts = { ...raw };
-    const data = opts.data;
-    if (!data) {
-      throw new Error('CCA.transform requires `data` when using declarative format.');
-    }
-    // `X` (or `Y`, for the Y set) names the columns, as in fit
-    const cols = normalizeColumns(opts[key] || opts.columns || columns);
-    const rows = normalize(data);
-    const matrix = rows.map(row => cols.map(col => row[col]));
-    return preprocessForTransform(matrix, columns, means, sds, center, scale);
-  }
-
-  if (!Array.isArray(raw)) {
-    throw new Error('CCA.transform expects numeric arrays or a declarative object with data.');
-  }
-  return preprocessForTransform(raw, columns, means, sds, center, scale);
-}
-
-function preprocessForTransform(data, columns, means, sds, center, scale) {
-  if (!Array.isArray(data) || data.length === 0) {
-    throw new Error('CCA.transform received empty data.');
-  }
-  if (data[0].length !== columns.length) {
-    throw new Error('CCA.transform data has incorrect number of columns.');
-  }
-
-  const processed = data.map(row =>
-    row.map((value, idx) => {
-      let centered = value;
-      if (center) centered -= means[idx];
-      if (scale) centered /= sds[idx] || 1;
-      return centered;
-    })
-  );
-
-  return new Matrix(processed);
-}
-
-function normalizeColumns(columns) {
-  if (!columns) {
-    throw new Error('CCA.fit requires column names for both X and Y.');
-  }
-  if (typeof columns === 'string') {
-    return [columns];
-  }
-  return columns.slice();
-}
-
-function isFiniteNumber(value) {
-  return typeof value === 'number' && Number.isFinite(value);
-}
-
-function defaultNames(prefix, count) {
-  return Array.from({ length: count }, (_, idx) => `${prefix}${idx + 1}`);
-}
-
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function ensureModel(model) {
-  if (!model || model.type !== 'cca') {
-    throw new Error('CCA model is invalid. Fit before calling transform.');
-  }
-}
+export default { fit, permutationTest };

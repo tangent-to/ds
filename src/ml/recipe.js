@@ -655,7 +655,7 @@ export class Recipe {
       fn: (data, transformer) => {
         if (!transformer) {
           // Fit imputer
-          const imputer = new KNNImputer({ k });
+          const imputer = new KNNImputer({ n_neighbors: k });
           imputer.fit({ data, columns });
           return {
             data: imputer.transform({ data, columns }),
@@ -692,7 +692,7 @@ export class Recipe {
       fn: (data, transformer) => {
         if (!transformer) {
           // Fit imputer
-          const imputer = new IterativeImputer({ maxIter, tol });
+          const imputer = new IterativeImputer({ max_iter: maxIter, tol });
           imputer.fit({ data, columns });
           return {
             data: imputer.transform({ data, columns }),

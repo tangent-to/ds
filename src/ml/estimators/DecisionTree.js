@@ -2,6 +2,7 @@
  * Decision Tree estimators (classification & regression) using CART-style splits.
  */
 
+import { checkOptions } from '../../core/estimators/options.js';
 import { Classifier, Regressor, Estimator, registerSerializable } from "../../core/estimators/estimator.js";
 import { prepareXY, prepareX } from "../../core/table.js";
 import {
@@ -560,6 +561,7 @@ export class DecisionTreeClassifier extends Classifier {
    * @param {() => number} [opts.random=Math.random] - Generator for `maxFeatures`
    */
   constructor(opts = {}) {
+    checkOptions('DecisionTreeClassifier', opts);
     super(opts);
     this.tree = new DecisionTreeBase({ ...opts, task: "classification" });
   }
@@ -684,6 +686,7 @@ export class DecisionTreeRegressor extends Regressor {
    * @param {() => number} [opts.random=Math.random] - Generator for `maxFeatures`
    */
   constructor(opts = {}) {
+    checkOptions('DecisionTreeRegressor', opts);
     super(opts);
     this.tree = new DecisionTreeBase({ ...opts, task: "regression" });
   }

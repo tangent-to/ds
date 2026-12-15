@@ -652,3 +652,34 @@ describe('Imputation (compared with sklearn)', () => {
     });
   });
 });
+
+describe('KNNImputer donors (sklearn: only rows that have the feature)', () => {
+  it('imputes from the nearest rows that have the value, not the nearest rows overall', () => {
+    // Row 4 lacks column 1. Its two nearest rows (0 and 1) lack it too; the
+    // donors are rows 2 and 3. The old search took the 2 nearest rows overall,
+    // found no value among them, and imputed 0.
+    const X = [
+      [1.0, NaN],
+      [1.1, NaN],
+      [5.0, 10],
+      [6.0, 20],
+      [1.05, NaN],
+    ];
+    const result = new KNNImputer({ n_neighbors: 2 }).fit(X).transform([[1.05, NaN]]);
+    expect(result[0][1]).toBeCloseTo(15, 10);
+    const all = new KNNImputer({ n_neighbors: 2 }).fit_transform(X);
+    for (const row of all) expect(row[1]).toBeGreaterThanOrEqual(10);
+  });
+
+  it('falls back to the column mean when no row with a defined distance has the value', () => {
+    // Column 0 is missing where column 1 is present, so row 2 shares no
+    // feature with the donors of column 0.
+    const X = [
+      [2, NaN],
+      [4, NaN],
+      [NaN, 7],
+    ];
+    const result = new KNNImputer({ n_neighbors: 1 }).fit(X).transform(X);
+    expect(result[2][0]).toBeCloseTo(3, 12);
+  });
+});

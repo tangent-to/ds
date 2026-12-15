@@ -19,6 +19,7 @@
  * such as summary(), toJSON(), and fromJSON().
  */
 
+import { checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { Transformer, registerSerializable } from '../../core/estimators/estimator.js';
 import { prepareX } from '../../core/table.js';
 import * as pcaFn from '../pca.js';
@@ -60,6 +61,7 @@ export class PCA extends Transformer {
    *   (correlation biplot), 1 the scores (distance biplot)
    */
   constructor(params = {}) {
+    checkOptions('PCA', params);
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
     this.params = merged;
@@ -217,12 +219,15 @@ export class PCA extends Transformer {
    * @returns {PCA}
    */
   static fromJSON(obj = {}) {
-    const inst = new PCA(obj.params || {});
-    if (obj.model) {
-      inst.model = obj.model;
-      inst.fitted = !!obj.fitted;
-    }
-    return inst;
+    return withoutOptionCheck(() => {
+      const inst = new PCA(obj.params || {});
+      if (obj.model) {
+        inst.model = obj.model;
+        inst.fitted = !!obj.fitted;
+      }
+      return inst;
+  
+    });
   }
 }
 

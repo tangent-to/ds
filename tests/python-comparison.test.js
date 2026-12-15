@@ -289,7 +289,7 @@ describe('GLM ridge - Comparison with sklearn', () => {
 
 describe('Safeguards - Verify new functionality', () => {
   it('should throw Observable-friendly error when predict called before fit', () => {
-    const pca = new PCA({ n_components: 2 });
+    const pca = new PCA();
 
     expect(() => pca.transform([[1, 2, 3]])).toThrow(/requires a fitted model/);
     expect(() => pca.transform([[1, 2, 3]])).toThrow(/Observable Tip/);
@@ -321,7 +321,7 @@ describe('Safeguards - Verify new functionality', () => {
   });
 
   it('should provide getMemoryUsage() method', () => {
-    const pca = new PCA({ n_components: 2 });
+    const pca = new PCA();
 
     pca.fit({ data: Array(100).fill(0).map(() => Array(5).fill(0).map(() => Math.random())) });
 

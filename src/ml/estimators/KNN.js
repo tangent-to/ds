@@ -8,6 +8,7 @@
  * - Weighted predictions
  */
 
+import { checkOptions } from '../../core/estimators/options.js';
 import { Classifier, Regressor, Estimator, registerSerializable } from '../../core/estimators/estimator.js';
 import { LabelEncoder as _LabelEncoder, prepareX, prepareXY } from '../../core/table.js';
 import { mean } from '../../core/math.js';
@@ -304,6 +305,7 @@ export class KNNClassifier extends Classifier {
    * @param {number} [opts.p=2] - Minkowski power
    */
   constructor(opts = {}) {
+    checkOptions('KNNClassifier', opts);
     super(opts);
     this.knn = new KNNBase(opts);
   }
@@ -457,6 +459,7 @@ export class KNNRegressor extends Regressor {
    * @param {number} [opts.p=2] - Minkowski power
    */
   constructor(opts = {}) {
+    checkOptions('KNNRegressor', opts);
     super(opts);
     this.knn = new KNNBase(opts);
   }

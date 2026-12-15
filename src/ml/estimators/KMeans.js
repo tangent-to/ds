@@ -10,6 +10,7 @@
  * supported by the core table utilities.
  */
 
+import { OPTIONS, TABLE_FIT_KEYS, checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { Estimator, registerSerializable } from '../../core/estimators/estimator.js';
 import * as kmeansFn from '../kmeans.js';
 import { prepareX } from '../../core/table.js';
@@ -39,7 +40,9 @@ export class KMeans extends Estimator {
    * @param {number} [params.tol=1e-4] - Stop when the inertia changes by less than this
    * @param {number|null} [params.seed=null] - Seed of the k-means++ start; `null` uses `Math.random`
    */
-  constructor({ k = 3, maxIter = 300, tol = 1e-4, seed = null } = {}) {
+  constructor(options = {}) {
+    checkOptions('KMeans', options);
+    const { k = 3, maxIter = 300, tol = 1e-4, seed = null } = options;
     super({ k, maxIter, tol, seed });
     this.k = k;
     this.maxIter = maxIter;
@@ -68,6 +71,7 @@ export class KMeans extends Estimator {
       !Array.isArray(X) &&
       (X.data || X.columns)
     ) {
+      checkOptions('KMeans.fit', X, [...OPTIONS.KMeans, ...TABLE_FIT_KEYS]);
       const callOpts = {
         // pass through provided options, falling back to instance defaults
         k: X.k !== undefined ? X.k : this.k,
@@ -179,17 +183,20 @@ export class KMeans extends Estimator {
   }
 
   static fromJSON(obj = {}) {
-    const inst = new KMeans(obj.params || {});
-    if (obj.model) {
-      inst.model = obj.model;
-      inst.labels = obj.model.labels;
-      inst.centroids = obj.model.centroids;
-      inst.inertia = obj.model.inertia;
-      inst.iterations = obj.model.iterations;
-      inst.converged = obj.model.converged;
-      inst.fitted = true;
-    }
-    return inst;
+    return withoutOptionCheck(() => {
+      const inst = new KMeans(obj.params || {});
+      if (obj.model) {
+        inst.model = obj.model;
+        inst.labels = obj.model.labels;
+        inst.centroids = obj.model.centroids;
+        inst.inertia = obj.model.inertia;
+        inst.iterations = obj.model.iterations;
+        inst.converged = obj.model.converged;
+        inst.fitted = true;
+      }
+      return inst;
+  
+    });
   }
 }
 

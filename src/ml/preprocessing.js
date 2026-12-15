@@ -2,6 +2,7 @@
  * Machine Learning Data Preprocessing Utilities
  */
 
+import { checkOptions, withoutOptionCheck } from '../core/estimators/options.js';
 import * as table from '../core/table.js';
 import { registerSerializable } from '../core/estimators/estimator.js';
 import { mean, stddev } from '../core/math.js';
@@ -181,22 +182,25 @@ export class StandardScaler {
 
   /** Restore a fitted scaler from JSON. */
   static fromJSON(state) {
-    if (state?.__class__ !== 'StandardScaler' ||
-      !Array.isArray(state.means) || state.means.length === 0 || !state.means.every(Number.isFinite) ||
-      !Array.isArray(state.stds) || state.stds.length !== state.means.length ||
-      !state.stds.every((std) => Number.isFinite(std) && std >= 0) ||
-      (state.columns !== null && (!Array.isArray(state.columns) ||
-        state.columns.length !== state.means.length || !state.columns.every((c) => typeof c === 'string'))) ||
-      typeof state.naOmit !== 'boolean') {
-      throw new Error('Invalid StandardScaler state');
-    }
-    const scaler = new StandardScaler();
-    scaler.means = state.means.slice();
-    scaler.stds = state.stds.slice();
-    scaler.nFeatures = scaler.means.length;
-    scaler._tableColumns = state.columns?.slice() ?? null;
-    scaler._tableNaOmit = state.naOmit;
-    return scaler;
+    return withoutOptionCheck(() => {
+      if (state?.__class__ !== 'StandardScaler' ||
+        !Array.isArray(state.means) || state.means.length === 0 || !state.means.every(Number.isFinite) ||
+        !Array.isArray(state.stds) || state.stds.length !== state.means.length ||
+        !state.stds.every((std) => Number.isFinite(std) && std >= 0) ||
+        (state.columns !== null && (!Array.isArray(state.columns) ||
+          state.columns.length !== state.means.length || !state.columns.every((c) => typeof c === 'string'))) ||
+        typeof state.naOmit !== 'boolean') {
+        throw new Error('Invalid StandardScaler state');
+      }
+      const scaler = new StandardScaler();
+      scaler.means = state.means.slice();
+      scaler.stds = state.stds.slice();
+      scaler.nFeatures = scaler.means.length;
+      scaler._tableColumns = state.columns?.slice() ?? null;
+      scaler._tableNaOmit = state.naOmit;
+      return scaler;
+  
+    });
   }
 }
 
@@ -206,7 +210,9 @@ export class StandardScaler {
  * Scale features to a given range [min, max]
  */
 export class MinMaxScaler {
-  constructor({ featureRange = [0, 1] } = {}) {
+  constructor(options = {}) {
+    checkOptions('MinMaxScaler', options);
+    const { featureRange = [0, 1] } = options;
     this.featureRange = featureRange;
     this.dataMin = null;
     this.dataMax = null;
@@ -630,7 +636,9 @@ export class OneHotEncoder {
  * Generate polynomial and interaction features
  */
 export class PolynomialFeatures {
-  constructor({ degree = 2, includeBias = false } = {}) {
+  constructor(options = {}) {
+    checkOptions('PolynomialFeatures', options);
+    const { degree = 2, includeBias = false } = options;
     this.degree = degree;
     this.includeBias = includeBias;
     this.nInputFeatures = null;

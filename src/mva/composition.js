@@ -12,6 +12,7 @@
 // Most operations use built-in Math functions; the CoDA diagnostics
 // (compositionalOutliers) additionally use a pseudo-inverse and the chi-squared
 // distribution.
+import { checkOptions } from '../core/estimators/options.js';
 import { special } from "@tangent.to/proba";
 import { pseudoInverse } from "../core/linalg.js";
 
@@ -560,7 +561,9 @@ export class CompositionalImputer {
    * @param {number} [opts.maxIter=100] - EM iterations for the training fit.
    * @param {number} [opts.tol=1e-9] - Convergence tolerance for the training fit.
    */
-  constructor({ maxIter = 100, tol = 1e-9 } = {}) {
+  constructor(options = {}) {
+    checkOptions('CompositionalImputer', options);
+    const { maxIter = 100, tol = 1e-9 } = options;
     this.maxIter = maxIter;
     this.tol = tol;
     this.fitted = false;
@@ -651,7 +654,9 @@ export class CompositionalOutlierDetector {
    * @param {"clr"|"ilr"} [opts.transform="clr"] - Log-ratio coordinates to use.
    * @param {number} [opts.alpha=0.05] - Significance level for the outlier flag.
    */
-  constructor({ transform = "clr", alpha = 0.05 } = {}) {
+  constructor(options = {}) {
+    checkOptions('CompositionalOutlierDetector', options);
+    const { transform = "clr", alpha = 0.05 } = options;
     this.transform = transform;
     this.alpha = alpha;
     this.fitted = false;

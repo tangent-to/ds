@@ -10,6 +10,7 @@
  * supported by the core table utilities.
  */
 
+import { OPTIONS, TABLE_FIT_KEYS, checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { Estimator, registerSerializable } from '../../core/estimators/estimator.js';
 import * as dbscanFn from '../dbscan.js';
 import { prepareX } from '../../core/table.js';
@@ -28,7 +29,9 @@ export class DBSCAN extends Estimator {
    * @param {number} [params.eps=0.5] - Neighbourhood radius
    * @param {number} [params.minSamples=5] - Points within `eps` (the point included) that make a core point
    */
-  constructor({ eps = 0.5, minSamples = 5 } = {}) {
+  constructor(options = {}) {
+    checkOptions('DBSCAN', options);
+    const { eps = 0.5, minSamples = 5 } = options;
     super({ eps, minSamples });
     this.eps = eps;
     this.minSamples = minSamples;
@@ -59,6 +62,7 @@ export class DBSCAN extends Estimator {
       !Array.isArray(X) &&
       (X.data || X.columns)
     ) {
+      checkOptions('DBSCAN.fit', X, [...OPTIONS.DBSCAN, ...TABLE_FIT_KEYS]);
       callOpts = {
         eps: X.eps !== undefined ? X.eps : this.eps,
         minSamples: X.minSamples !== undefined ? X.minSamples : this.minSamples,
@@ -191,17 +195,20 @@ export class DBSCAN extends Estimator {
   }
 
   static fromJSON(obj = {}) {
-    const inst = new DBSCAN(obj.params || {});
-    if (obj.model) {
-      inst.model = obj.model;
-      inst.labels = obj.model.labels;
-      inst.nClusters = obj.model.nClusters;
-      inst.nNoise = obj.model.nNoise;
-      inst.coreSampleIndices = obj.model.coreSampleIndices;
-      inst.X_train = obj.X_train;
-      inst.fitted = true;
-    }
-    return inst;
+    return withoutOptionCheck(() => {
+      const inst = new DBSCAN(obj.params || {});
+      if (obj.model) {
+        inst.model = obj.model;
+        inst.labels = obj.model.labels;
+        inst.nClusters = obj.model.nClusters;
+        inst.nNoise = obj.model.nNoise;
+        inst.coreSampleIndices = obj.model.coreSampleIndices;
+        inst.X_train = obj.X_train;
+        inst.fitted = true;
+      }
+      return inst;
+  
+    });
   }
 }
 

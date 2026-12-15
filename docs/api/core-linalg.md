@@ -59,12 +59,12 @@ get rightSingularVectors(): Matrix;
 ###### Get Signature
 
 ```ts
-get diagonal(): any;
+get diagonal(): number[];
 ```
 
 ###### Returns
 
-`any`
+`number`[]
 
 #### Methods
 

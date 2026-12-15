@@ -122,11 +122,15 @@ describe('GLM ridge regularization', () => {
     it('ignores a top-level alpha — that is the CI significance level', () => {
       // `alpha` at the top level sets confidence-interval coverage, NOT a
       // penalty. Regularization has to be nested under `regularization`.
-      const top = new GLM({ family: 'gaussian', alpha: 100, l1_ratio: 0 });
+      const top = new GLM({ family: 'gaussian', alpha: 100 });
       top.fit(X, y);
       const plain = new GLM({ family: 'gaussian' });
       plain.fit(X, y);
       coefs(top).forEach((c, i) => expect(c).toBeCloseTo(coefs(plain)[i], 12));
+    });
+
+    it('rejects a top-level l1_ratio, which belongs under regularization', () => {
+      expect(() => new GLM({ family: 'gaussian', l1_ratio: 0 })).toThrow(/unknown option "l1_ratio"/);
     });
 
     it('rejects an L1 component with a message pointing at ridge', () => {

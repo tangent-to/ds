@@ -138,7 +138,7 @@ function GridSearchCV(
    X, 
    y, 
    paramGrid, 
-   options?):
+   options?): 
   | SearchResult
 | Promise<SearchResult>;
 ```
@@ -184,7 +184,7 @@ function RandomSearchCV(
    X, 
    y, 
    paramDistributions, 
-   options?):
+   options?): 
   | SearchResult
 | Promise<SearchResult>;
 ```

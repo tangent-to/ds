@@ -251,7 +251,7 @@ export function trainTestSplit(X, y = null, options = {}) {
   return baseTrainTestSplit(X, y, options);
 }
 
-function baseKFold(n, k = 5, shuffle = false) {
+function baseKFold(n, k = 5, shuffle = false, seed = null) {
   if (!Number.isInteger(k) || k < 2 || k > n) {
     throw new Error(`k must be between 2 and ${n}`);
   }
@@ -259,6 +259,9 @@ function baseKFold(n, k = 5, shuffle = false) {
   let indices = Array.from({ length: n }, (_, i) => i);
 
   if (shuffle) {
+    // A seed makes the shuffled folds the same on every call, as
+    // trainTestSplit's seed does for its split
+    if (seed !== null && seed !== undefined) setSeed(seed);
     indices = shuffleUtil(indices);
   }
 
@@ -433,7 +436,8 @@ export function kFold(X, y, k = 5, shuffle = false) {
   if (isTableSplitInput(X)) {
     const dataset = prepareDescriptorDataset(X);
     const { k: resolvedK, shuffle: resolvedShuffle } = resolveFoldOptions(y, k);
-    const folds = baseKFold(dataset.X.length, resolvedK, resolvedShuffle);
+    const seed = y && typeof y === 'object' && !Array.isArray(y) ? y.seed ?? null : null;
+    const folds = baseKFold(dataset.X.length, resolvedK, resolvedShuffle, seed);
     return attachTableDataToFolds(folds, dataset);
   }
 
@@ -563,7 +567,7 @@ export function shuffleSplit(X, y, options = {}) {
  *
  * Call it as `crossValidate(fitFn, scoreFn, X, y, folds?, options?)` on
  * arrays, or `crossValidate(fitFn, scoreFn, { data, X, y }, { k, shuffle,
- * folds, workers })` on a table (then `metadata` and `tableFolds` carry the
+ * seed, folds, workers })` on a table (then `metadata` and `tableFolds` carry the
  * encoders and per-fold rows).
  *
  * With `workers` (an integer above 1, or 'auto') it returns a Promise of the
@@ -616,7 +620,7 @@ export function crossValidate(fitFn, scoreFn, X, y = null, folds = null, options
         ? descriptorOptions.k
         : 5;
       const resolvedShuffle = descriptorOptions?.shuffle ?? false;
-      foldDefs = baseKFold(dataX.length, resolvedK, resolvedShuffle);
+      foldDefs = baseKFold(dataX.length, resolvedK, resolvedShuffle, descriptorOptions?.seed ?? null);
     }
   } else {
     if (!Array.isArray(dataX) || !Array.isArray(dataY)) {

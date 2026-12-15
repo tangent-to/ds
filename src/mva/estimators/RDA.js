@@ -1,4 +1,5 @@
 import { Transformer, registerSerializable } from '../../core/estimators/estimator.js';
+import { checkOptions, withoutOptionCheck } from '../../core/estimators/options.js';
 import { normalize } from '../../core/table.js';
 import * as rda from '../rda.js';
 import { normalizeScaling, toLoadingObjects, toScoreObjects } from '../scaling.js';
@@ -75,6 +76,7 @@ export class RDA extends Transformer {
    * @param {boolean} [params.omit_missing=true] - Drop rows with a missing value (table fits)
    */
   constructor(params = {}) {
+    checkOptions('RDA', params);
     const merged = { ...DEFAULT_PARAMS, ...params };
     super(merged);
     this.params = merged;
@@ -300,12 +302,15 @@ export class RDA extends Transformer {
    * @returns {RDA}
    */
   static fromJSON(obj = {}) {
-    const inst = new RDA(obj.params || {});
-    if (obj.model) {
-      inst.model = obj.model;
-      inst.fitted = !!obj.fitted;
-    }
-    return inst;
+    return withoutOptionCheck(() => {
+      const inst = new RDA(obj.params || {});
+      if (obj.model) {
+        inst.model = obj.model;
+        inst.fitted = !!obj.fitted;
+      }
+      return inst;
+  
+    });
   }
 }
 

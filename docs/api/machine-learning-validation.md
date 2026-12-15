@@ -201,7 +201,7 @@ rows (5 unshuffled folds by default).
 
 Call it as `crossValidate(fitFn, scoreFn, X, y, folds?, options?)` on
 arrays, or `crossValidate(fitFn, scoreFn, { data, X, y }, { k, shuffle,
-folds, workers })` on a table (then `metadata` and `tableFolds` carry the
+seed, folds, workers })` on a table (then `metadata` and `tableFolds` carry the
 encoders and per-fold rows).
 
 With `workers` (an integer above 1, or 'auto') it returns a Promise of the

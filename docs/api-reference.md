@@ -15,6 +15,6 @@ Generated from the JSDoc in `src/`. Input conventions are in
 |--------|-----------|----------|
 | [Statistics](api/statistics) | `ds.stats` | GLM, hypothesis tests, distributions, model comparison |
 | [Machine Learning](api/machine-learning) | `ds.ml` | Estimators, clustering, preprocessing, pipelines, validation, metrics |
-| [Multivariate Analysis](api/multivariate) | `ds.mva` | PCA, LDA, RDA, CCA, compositional data |
+| [Multivariate Analysis](api/multivariate) | `ds.mva` | PCA, LDA, RDA, CA, CCA, PCoA, NMDS, canonical correlation, compositional data |
 | [Visualization](api/visualization) | `ds.plot` | Observable Plot specifications |
 | [Core Utilities](api/core) | `ds.core` | Linear algebra, tables, math, optimization, formulas |

@@ -1,111 +1,118 @@
+/**
+ * Canonical correspondence analysis against vegan's cca(Y ~ X)
+ * (tests_compare-to-R/cca_reference.R): varespec ~ N + P + K + pH + Al,
+ * varespec ~ Al, and dune ~ A1 + Moisture.
+ */
 import { describe, it, expect } from 'vitest';
-import { cca, CCA } from '../src/mva/index.js';
+import { readFileSync } from 'node:fs';
+import { fit, permutationTest } from '../src/mva/cca.js';
+import { CCA } from '../src/mva/estimators/CCA.js';
+import { ordiplot } from '../src/plot/ordiplot.js';
 
-function generateData() {
-  const X = [];
-  const Y = [];
-
-  for (let i = 0; i < 12; i++) {
-    const x1 = i;
-    const x2 = Math.sin(i / 2) + i * 0.1;
-    const x3 = Math.cos(i / 3);
-
-    const y1 = 0.6 * x1 + 0.2 * x2 + 0.1 * x3;
-    const y2 = -0.3 * x1 + 0.8 * x2 + 0.05 * x3;
-
-    X.push([x1, x2, x3]);
-    Y.push([y1, y2]);
+const ref = JSON.parse(readFileSync(new URL('./fixtures/cca-vegan.json', import.meta.url)));
+// write_json(auto_unbox = TRUE) turns one-element vectors into scalars
+const arr = (v) => (Array.isArray(v) ? v : [v]);
+/** Largest difference between two matrices, each column matched up to its sign. */
+const diffUpToSign = (A, B) => {
+  let worst = 0;
+  for (let a = 0; a < B[0].length; a++) {
+    const same = Math.max(...A.map((row, i) => Math.abs(row[a] - B[i][a])));
+    const flipped = Math.max(...A.map((row, i) => Math.abs(row[a] + B[i][a])));
+    worst = Math.max(worst, Math.min(same, flipped));
   }
+  return worst;
+};
+const matrix = (objects, prefix, k) =>
+  objects.map((o) => Array.from({ length: k }, (_, a) => o[`${prefix}${a + 1}`]));
+const TOL = 1e-8;
 
-  return { X, Y };
-}
+for (const [name, r] of Object.entries(ref)) {
+  describe(`CCA ${name}`, () => {
+    const model = fit(r.Y, r.X);
+    const eig = arr(r.eig);
+    const k = eig.length;
 
-describe('CCA - functional API', () => {
-  it('should compute canonical correlations for numeric matrices', () => {
-    const { X, Y } = generateData();
-    const model = cca.fit(X, Y);
+    it('has vegan\'s constrained and unconstrained eigenvalues and inertias', () => {
+      expect(model.eigenvalues.length).toBe(k);
+      model.eigenvalues.forEach((v, i) => expect(v).toBeCloseTo(eig[i], 12));
+      arr(r.ca_eig).forEach((v, i) => expect(model.unconstrainedEigenvalues[i]).toBeCloseTo(v, 12));
+      expect(model.totalInertia).toBeCloseTo(r.tot_chi, 12);
+      expect(model.constrainedInertia).toBeCloseTo(r.constrained_chi, 12);
+      expect(model.residualInertia).toBeCloseTo(r.residual_chi, 12);
+    });
 
-    expect(model.type).toBe('cca');
-    expect(model.correlations.length).toBe(2);
-    expect(model.correlations[0]).toBeGreaterThan(0.99);
-    expect(model.xScores.length).toBe(X.length);
-    expect(model.yScores.length).toBe(Y.length);
-  });
+    it('has vegan\'s raw u (lc), v, wa and biplot scores', () => {
+      expect(diffUpToSign(model.rawLcScores, r.u)).toBeLessThan(TOL);
+      expect(diffUpToSign(model.rawLoadings, r.v)).toBeLessThan(TOL);
+      expect(diffUpToSign(model.rawScores, r.wa)).toBeLessThan(TOL);
+      expect(diffUpToSign(model.rawConstraintScores, r.biplot)).toBeLessThan(TOL);
+      expect(diffUpToSign(model.unconstrained.rawScores.map((row) => row.slice(0, 3)),
+        r.ca_u.map((row) => row.slice(0, 3)))).toBeLessThan(TOL);
+    });
 
-  it('should support declarative input with table data', () => {
-    const rows = [];
-    for (let i = 0; i < 10; i++) {
-      const x1 = i * 0.5;
-      const x2 = i - 1;
-      const y1 = x1 * 0.8 + x2 * 0.2;
-      const y2 = x1 * -0.2 + x2 * 0.9;
-      rows.push({
-        x1,
-        x2,
-        y1,
-        y2
+    for (const scaling of [1, 2]) {
+      it(`scales the scores as Legendre and Legendre, scaling ${scaling}`, () => {
+        const m = fit(r.Y, r.X, { scaling });
+        const s = r[`scaling${scaling}`];
+        expect(diffUpToSign(matrix(m.scores, 'cca', k), s.wa)).toBeLessThan(TOL);
+        expect(diffUpToSign(matrix(m.lcScores, 'cca', k), s.lc)).toBeLessThan(TOL);
+        expect(diffUpToSign(matrix(m.loadings, 'cca', k), s.species)).toBeLessThan(TOL);
+        expect(diffUpToSign(matrix(m.constraintScores, 'cca', k), s.biplot)).toBeLessThan(TOL);
       });
     }
 
-    const model = cca.fit({
-      data: rows,
-      X: ['x1', 'x2'],
-      Y: ['y1', 'y2']
+    it('has vegan\'s anova.cca F, and a small permutation p-value', () => {
+      expect(model.pseudoF).toBeCloseTo(r.F, 9);
+      expect(model.dfModel).toBe(arr(r.df)[0]);
+      const test = permutationTest(model, { permutations: 199, seed: 1 });
+      expect(test.pseudoF).toBeCloseTo(r.F, 9);
+      expect(test.pValue).toBeLessThan(0.05);
+      expect(permutationTest(model, { permutations: 99, seed: 7 }))
+        .toEqual(permutationTest(model, { permutations: 99, seed: 7 }));
     });
+  });
+}
 
-    expect(model.correlations[0]).toBeGreaterThan(0.99);
-    expect(model.columnsX).toEqual(['x1', 'x2']);
-    expect(model.columnsY).toEqual(['y1', 'y2']);
+describe('CCA checks and estimator', () => {
+  const r = ref.varespec;
+  const rows = r.Y.map((y, i) => Object.fromEntries([
+    ...r.species.map((s, j) => [s, y[j]]),
+    ...r.predictors.map((p, j) => [p, r.X[i][j]]),
+    ['site', `s${i}`],
+  ]));
+
+  it('refuses negative values, empty rows and non-numeric predictors', () => {
+    expect(() => fit([[1, 2], [3, -1], [2, 2], [1, 1]], [[1], [2], [3], [4]])).toThrow(/non-negative/);
+    expect(() => fit([[1, 2], [0, 0], [2, 2], [1, 1]], [[1], [2], [3], [4]])).toThrow(/sum to zero/);
+    expect(() => fit([[1, 2], [3, 1], [2, 2], [1, 1]], [[1], [NaN], [3], [4]])).toThrow(/predictor/);
   });
 
-  it('transform should reproduce fitted scores on training data', () => {
-    const { X, Y } = generateData();
-    const model = cca.fit(X, Y);
-
-    const transformed = cca.transform(model, X, Y);
-
-    expect(transformed.xScores[0].cca1).toBeCloseTo(model.xScores[0].cca1, 6);
-    expect(transformed.yScores[5].cca1).toBeCloseTo(model.yScores[5].cca1, 6);
-  });
-});
-
-describe('CCA - estimator class', () => {
-  it('should fit and provide summary', () => {
-    const { X, Y } = generateData();
-    const estimator = new CCA();
-    estimator.fit(X, Y);
-
-    const summary = estimator.summary();
-    expect(summary.nComponents).toBe(2);
-    expect(summary.correlations[0]).toBeGreaterThan(0.99);
+  it('fits a table, with species and predictor names, as the matrix fit', () => {
+    const est = new CCA().fit({ data: rows, response: r.species, predictors: r.predictors });
+    const plain = fit(r.Y, r.X);
+    expect(est.model.loadings[0].variable).toBe(r.species[0]);
+    expect(est.model.constraintScores.map((d) => d.variable)).toEqual(r.predictors);
+    expect(est.model.eigenvalues).toEqual(plain.eigenvalues);
+    expect(est.summary().constrainedProportion).toBeCloseTo(r.constrained_chi / r.tot_chi, 12);
+    expect(est.getScores('lc')).toEqual(est.model.lcScores);
+    expect(est.anova({ permutations: 49, seed: 3 }).pseudoF).toBeCloseTo(r.F, 9);
   });
 
-  it('should transform X and Y using estimator methods', () => {
-    const { X, Y } = generateData();
-    const estimator = new CCA();
-    estimator.fit(X, Y);
-
-    const xScores = estimator.transformX(X);
-    const yScores = estimator.transformY(Y);
-
-    expect(xScores.length).toBe(X.length);
-    expect(yScores.length).toBe(Y.length);
-    expect(xScores[0].cca1).toBeCloseTo(estimator.model.xScores[0].cca1, 6);
+  it('is drawn by ordiplot as a triplot with CCA axes', () => {
+    const est = new CCA().fit({ data: rows, response: r.species, predictors: r.predictors });
+    const spec = ordiplot(est.model);
+    expect(spec.axes.x.label).toBe('CCA1');
+    expect(spec.data.scores[0].x).toBeCloseTo(est.model.scores[0].cca1, 12);
+    // species are points at their own scale, predictors are arrows
+    expect(spec.data.loadings[0].x2).toBeCloseTo(est.model.loadings[0].cca1, 12);
+    expect(spec.marks.filter((m) => m.type === 'arrow').length).toBeGreaterThan(0);
+    expect(spec.data.predictors.length).toBe(r.predictors.length);
   });
-});
 
-describe('CCA input forms', () => {
-  const rows = Array.from({ length: 14 }, (_, i) => ({
-    a: (i % 7) + Math.sin(i), b: ((i * 3) % 5) + Math.cos(i), c: Math.cos(2 * i), d: Math.sin(3 * i) + i / 7, g: 'xyz'[i % 3],
-  }));
-
-  it('transform takes the { data, X, Y } table fit takes, and transformY its Y columns', () => {
-    const model = new CCA().fit({ data: rows, X: ['a', 'b'], Y: ['c', 'd'] });
-    const expected = model.transform(rows.map((r) => [r.a, r.b]), rows.map((r) => [r.c, r.d]));
-    expect(model.transform({ data: rows, X: ['a', 'b'], Y: ['c', 'd'] })).toEqual(expected);
-    expect(model.transformY({ data: rows, Y: ['c', 'd'] })).toEqual(expected.yScores);
-    // Y columns given in another order are read by name
-    const swapped = rows.map((r) => ({ ...r, c: r.d, d: r.c }));
-    expect(model.transformY({ data: swapped, Y: ['d', 'c'] })).toEqual(expected.yScores);
+  it('round-trips through JSON', () => {
+    const est = new CCA({ scaling: 1 }).fit({ data: rows, response: r.species, predictors: r.predictors });
+    const back = CCA.fromJSON(JSON.parse(JSON.stringify(est.toJSON())));
+    expect(back.model.scores).toEqual(est.model.scores);
+    expect(back.params.scaling).toBe(1);
   });
 });
