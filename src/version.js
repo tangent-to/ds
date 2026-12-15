@@ -1,2 +1,2 @@
 /** This package's version. */
-export const version = '0.19.0';
+export const version = '0.20.0';
