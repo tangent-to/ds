@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-15
+
+### Fixed
+
+- `core.math.sum`, `mean`, `variance` and `sd` counted a missing value as 0 when called without options, so `mean([6, 1, 7, 4, 9, null, 1])` returned 4. They now throw on `null`, `undefined` or `NaN` unless `{ naOmit: true }` is passed, as `quantile`, `median`, `min` and `max` already did. Numbers written as text are read as numbers instead of being concatenated.
+- The docstring of `mva.CA` named canonical correlation analysis as its constrained counterpart. It is `mva.CCA`, canonical correspondence analysis.
+
 ## [0.19.0] - 2026-12-15
 
 ### Added
@@ -526,7 +533,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   also covers a Matérn summed with a `WhiteKernel`, in either child order, so
   learning a noise level does not fall back to the derivative-free search.
 
-[Unreleased]: https://github.com/tangent-to/ds/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/tangent-to/ds/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/tangent-to/ds/compare/v0.19.0...v0.20.0
 [0.17.0]: https://github.com/tangent-to/ds/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/tangent-to/ds/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/tangent-to/ds/compare/v0.15.0...v0.16.0

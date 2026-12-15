@@ -35,9 +35,9 @@ const DEFAULT_PARAMS = {
  * averages of the species. Scaling 2 preserves the distances between species:
  * species sit at the weighted averages of the sites.
  *
- * Not to be confused with `mva.CCA`, which is canonical *correlation*
- * analysis; vegan's `cca(Y ~ X)`, canonical correspondence analysis, isn't in
- * ds.
+ * Its constrained counterpart, vegan's `cca(Y ~ X)`, is `mva.CCA`
+ * (canonical correspondence analysis). Canonical *correlation* analysis is
+ * `mva.CanCor`.
  *
  * @example
  * const ca = new mva.CA({ scaling: 1 }).fit({ data: sites, columns: speciesNames });

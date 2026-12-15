@@ -64,6 +64,23 @@ export function guardProbability(value, name = 'value') {
 }
 
 /**
+ * True when every entry is a number that is not NaN, so the fast path can add
+ * them as they are.
+ *
+ * The fast path used to run whenever no options were passed, without looking:
+ * `mean([6, 1, 7, 4, 9, null, 1])` returned 4, because `null` adds as 0, and
+ * strings were concatenated. Entries that are missing or not numbers now go
+ * through `sanitizeNumericArray`, which throws unless `{ naOmit: true }`, as
+ * `quantile`, `min` and `max` always did.
+ */
+function allNumbers(arr) {
+  for (const value of arr) {
+    if (typeof value !== 'number' || Number.isNaN(value)) return false;
+  }
+  return true;
+}
+
+/**
  * Sum of array
  * @param {number[]} arr - Array of numbers
  * @returns {number} Sum
@@ -72,7 +89,7 @@ export function sum(arr, options = {}) {
   if (!Array.isArray(arr)) {
     throw new Error('Expected an array of numbers');
   }
-  if (!options || Object.keys(options).length === 0) {
+  if ((!options || Object.keys(options).length === 0) && allNumbers(arr)) {
     return arr.reduce((a, b) => a + b, 0);
   }
   const data = sanitizeNumericArray(arr, options);
@@ -89,7 +106,7 @@ export function mean(arr, options = {}) {
   if (!Array.isArray(arr)) {
     throw new Error('Expected an array of numbers');
   }
-  if (!options || Object.keys(options).length === 0) {
+  if ((!options || Object.keys(options).length === 0) && allNumbers(arr)) {
     if (arr.length === 0) return NaN;
     return arr.reduce((a, b) => a + b, 0) / arr.length;
   }
@@ -116,7 +133,7 @@ export function variance(arr, sample = true, options = {}) {
     useSample = sample.sample !== undefined ? !!sample.sample : true;
   }
 
-  const needsSanitizing = opts && Object.keys(opts).length > 0;
+  const needsSanitizing = (opts && Object.keys(opts).length > 0) || !allNumbers(arr);
   const data = needsSanitizing ? sanitizeNumericArray(arr, opts) : arr;
   if (!data.length) {
     return NaN;
@@ -172,7 +189,9 @@ function sanitizeNumericArray(arr, options = {}) {
   arr.forEach((value, index) => {
     if (value === null || value === undefined || Number.isNaN(value)) {
       if (!naOmit) {
-        throw new Error(`Non-numeric value at index ${index}: ${value}`);
+        throw new Error(
+          `Missing value at index ${index}: ${value}. Pass { naOmit: true } to leave missing values out.`
+        );
       }
       return;
     }
